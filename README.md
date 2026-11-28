@@ -94,7 +94,7 @@ app = create_app({
 ### مرورگر
 Chrome/Chromium headless نصب‌شده لازم است؛ مسیر اختیاری با `CHROME_BINARY` مشخص می‌شود. Selenium ابتدا امتحان می‌شود و به ChromeDriver سازگار در PATH یا دسترسی Selenium Manager نیاز دارد. فقط اگر startup آن شکست بخورد، تست‌ها به Playwright headless روی Chromium موجود تغییر می‌کنند. در نبود مرورگر می‌توان از نصب رسمی سیستم یا `python -m playwright install chromium` استفاده کرد؛ دریافت فایل‌ها به دسترسی شبکه نیاز دارد.
 
-**علت استفاده از Playwright در این محیط:** cache پیش‌فرض Selenium فقط‌خواندنی بود؛ با cache قابل نوشتن نیز دریافت metadata درایور از `googlechromelabs.github.io` با خطای اتصال tunnel شکست خورد. Chromium با Playwright واقعاً اجرا شد. خطای assertion باعث تعویض backend نمی‌شود؛ اگر هر دو backend اجرا نشوند، تست error می‌شود، نه skip یا pass. گزینه `--no-sandbox` فقط برای مرورگر تست در container استفاده شده است.
+**علت استفاده از Playwright در اجرای مرحله‌های ۶ تا ۸:** cache پیش‌فرض Selenium فقط‌خواندنی بود؛ با cache قابل نوشتن نیز دریافت metadata درایور از `googlechromelabs.github.io` با خطای اتصال tunnel شکست خورد. Chromium با Playwright واقعاً اجرا شد. خطای assertion باعث تعویض backend نمی‌شود؛ اگر هر دو backend اجرا نشوند، تست error می‌شود، نه skip یا pass. گزینه `--no-sandbox` فقط برای مرورگر تست در container استفاده شده است.
 
 ### فرمان‌ها
 ```bash
@@ -104,13 +104,21 @@ python -m pytest tests/unit tests/integration
 python -m pytest tests/system tests/acceptance -v
 # همه تست‌ها و بازتولید گزارش مرحله ۶
 python scripts/run_test_reports.py
-# اجرای همه تست‌ها و بازتولید گزارش تجمیعی نهایی
-python scripts/run_final_report.py
+# اجرای همه تست‌ها و تولید گزارش مرحلهٔ ۸ و گزارش‌های تجمیعی
+python scripts/run_final_report.py --stage-8
 ```
 
 تست‌های مرورگر برای هر آزمون سرور HTTP واقعی روی پورت آزاد و SQLite فایل موقت می‌سازند؛ داده‌ها و cookie مستقل‌اند و همه منابع در teardown بسته می‌شوند. مراحل خرید با test client دور زده نمی‌شوند. پرداخت خود MockGateway برنامه اجرا می‌شود و اثر آن در دیتابیس هم بررسی می‌شود.
 
-گزارش مرحله ۷ از XML اجرای تازه، metadata واقعی مرورگر و تاریخچه Git تولید می‌شود؛ کد خروج pytest حفظ می‌شود. نتایج پیشین جایگزین نتیجه جدید نمی‌شوند. [گزارش نهایی MD](docs/final-report.md) و [HTML](docs/final-report.html) شامل شمارش هر نوع تست، خلاصه مراحل، کامیت‌ها و محدودیت‌ها هستند. خروجی کامل در `docs/test-reports/stage-7.html` و `stage-7.xml` ثبت می‌شود.
+گزارش مرحلهٔ ۸ از XML همان اجرا، اطلاعات مرورگر و تاریخچهٔ Git تولید می‌شود. فرمان بازتولید کد خروج pytest را حفظ می‌کند. [گزارش نهایی Markdown](docs/final-report.md) و [HTML](docs/final-report.html) شمارش انواع تست و خلاصهٔ مراحل را دارند. [خروجی تاریخی مرحلهٔ ۷](docs/test-reports/stage-7.html) · [JUnit XML مرحلهٔ ۷](docs/test-reports/stage-7.xml)
+
+## تحقیقات و مستندات تکمیلی
+
+- تحقیق Trello × Jira، مینو اصلانی. [PDF اصلی](docs/research/trello-vs-jira.pdf) · [خلاصهٔ فارسی](docs/research/trello-vs-jira.md)
+- تحقیق ابزارهای تست خودکار نرم‌افزار، مینو اصلانی. [PDF اصلی](docs/research/test-automation-tools.pdf) · [خلاصهٔ فارسی](docs/research/test-automation-tools.md)
+- [نگاشت مدیریت پروژه و برد پیشنهادی Kanban](docs/project-management.md)
+- [نگاشت ابزارها به تست‌های فروشگاه](docs/test-tools-mapping.md)
+- [نتیجهٔ اجرای کامل تست‌ها در مرحلهٔ ۸](docs/test-reports/stage-8.md)
 
 ## ساختار پوشه‌ها
 ```text
