@@ -12,14 +12,22 @@
 | ۴ | سبد، checkout اتمیک، پرداخت Mock، تأیید و تاریخچه با مالکیت. | ۸۳ تست موفق: ۲۳ واحد و ۶۰ یکپارچه؛ منبع: stage-4.xml. |
 | ۵ | پنل ادمین، مدیریت موجودی و سفارش، UI مینیمال، وزیرمتن و خطاهای فارسی. | ۱۱۵ تست موفق: ۲۳ واحد و ۹۲ یکپارچه؛ منبع: stage-5.xml. |
 | ۶ | یک فرآیند System و سه سناریوی پذیرش روی سایت زنده؛ Selenium و fallback به Playwright. | ۱۱۹ تست موفق: ۲۳ واحد، ۹۲ یکپارچه، ۱ سیستم، ۳ پذیرش؛ منبع: stage-6.xml. |
-| ۷ | README یکپارچه، اجرای دوباره کل suite و گزارش تجمیعی قابل بازتولید. | نتیجه این مرحله فقط از XML اجرای جدید در جدول زیر محاسبه می‌شود. |
+| ۷ | README یکپارچه، اجرای دوباره کل suite و گزارش تجمیعی قابل بازتولید. | منبع تاریخی: stage-7.xml. |
+| ۸ | آرشیو و خلاصهٔ دو تحقیق و نگاشت آن‌ها به مدیریت پروژه و تست‌های فروشگاه. | نتیجهٔ اجرای مرحلهٔ ۸ در stage-8.md ثبت می‌شود. |
 
 منابع تاریخی در [test-reports](test-reports/) نگهداری می‌شوند؛ این اعداد به اجرای فعلی نسبت داده نشده‌اند.
 
-## اجرای نهایی مرحله ۷
-- شروع (Asia/Tehran): 2026-11-10T16:17:50.721890+03:30
-- نسخه پایه هنگام اجرا: `cb01cd31dcc0c749ed4457201b5466ffd020bfc1`؛ فایل‌های مستندات و گزارش‌ساز مرحله ۷ در working tree بودند.
-- فرمان بازتولید: `python scripts/run_final_report.py`
+## مرحلهٔ ۸ و تحقیقات تکمیلی
+
+فایل‌های اصلی و خلاصه‌های فارسی دو تحقیق مینو اصلانی به مستندات فروشگاه اضافه شدند. نگاشت مدیریت پروژه از داستان‌های کاربر و شواهد Git و نگاشت تست از آزمون‌های موجود و اجرای واقعی استفاده می‌کند.
+
+[خلاصهٔ Trello و Jira](research/trello-vs-jira.md) · [خلاصهٔ ابزارهای تست خودکار](research/test-automation-tools.md) · [نگاشت مدیریت پروژه](project-management.md) · [نگاشت ابزارهای تست](test-tools-mapping.md) · [گزارش اجرای مرحلهٔ ۸](test-reports/stage-8.md)
+
+## اجرای نهایی مرحلهٔ ۸
+
+- شروع (Asia/Tehran): 2026-11-28T17:59:37.269019+03:30
+- کامیت مبنای اجرا: `8d01773e37fcd081dba4a2e0e9c975e74e3652d0`
+- فرمان بازتولید: `python scripts/run_final_report.py --stage-8`
 - کد خروج واقعی pytest: **0**
 - مرورگر: **Playwright headless / Chromium 156.0.8078.79**
 
@@ -31,7 +39,7 @@
 | Acceptance | 3 | 0 | 0 | 0 | 3 |
 | کل | 119 | 0 | 0 | 0 | 119 |
 
-[خروجی کامل HTML pytest](test-reports/stage-7.html) · [JUnit XML اجرای تازه](test-reports/stage-7.xml) · [metadata مرورگر](test-reports/stage-7-browser.json)
+[جزئیات اجرای مرحلهٔ ۸](test-reports/stage-8.md)
 
 Unit شامل مدل‌ها، قیود، کارخانه و ماندگاری دیتابیس است. Integration شامل احراز هویت، کاتالوگ، سبد، پرداخت، rollback، خرید هم‌زمان و مجوز ادمین است. System فرآیند حساب‌دار ثبت‌نام تا جستجو، سبد، پرداخت Mock، تأیید، تاریخچه و سبد خالی را اجرا می‌کند. Acceptance شامل US-01 جستجو، US-02 افزودن/تغییر/حذف و US-03 تکمیل خرید با حالت خطا است.
 
@@ -41,7 +49,7 @@ Unit شامل مدل‌ها، قیود، کارخانه و ماندگاری دی
 در بررسی مرحله ۶ cache پیش‌فرض فقط‌خواندنی بود؛ مسیر موقت قابل نوشتن تنظیم شد. علت واقعی انتخاب backend در اجرای نهایی:
 ```text
 NoSuchDriverException: Unable to obtain driver for chrome; For documentation on this error, please visit: https://www.selenium.dev/documentation/webdriver/troubleshooting/errors/driver_location
-[2026-11-10T12:47:51Z ERROR selenium_manager::logger] error sending request for url (https://googlechromelabs.github.io/chrome-for-testing/known-good-versions-with-downloads.json)
+[2026-11-28T14:29:38Z ERROR selenium_manager::logger] error sending request for url (https://googlechromelabs.github.io/chrome-for-testing/known-good-versions-with-downloads.json)
 
     Caused by:
         0: client error (Connect)
@@ -53,7 +61,7 @@ NoSuchDriverException: Unable to obtain driver for chrome; For documentation on 
 کارخانه Flask، blueprintهای فروشگاه/سفارش/ادمین، شش مدل رابطه‌ای و مرز PaymentGateway، همراه با checkout تراکنشی SQLite استفاده می‌شوند. برای نصب، کلید نشست، upgrade-db، ثبت حساب و اعطای نقش CLI، [README](../README.md) را ببینید. تصاویر محصول محلی‌اند و وزیرمتن با مجوز OFL در مخزن قرار دارد.
 
 ## کامیت‌ها
-تاریخچه زیر هنگام تولید گزارش از Git خوانده شد؛ شامل کامیت‌های اولیه، mergeهای مراحل ۱ تا ۶ و کامیت راهنمای نهایی مرحله ۷ است. کامیت حاوی خودِ نتیجه اجرای نهایی پس از تولید گزارش به تاریخچه اضافه می‌شود و عمداً به عنوان کامیت از پیش موجود درج نشده است.
+تاریخچهٔ زیر تا کامیت مبنای اجرا از Git خوانده شد.
 
 - `abb733c` — Initial commit
 - `cc409f9` — docs: define Persian shop requirements and architecture
@@ -74,8 +82,10 @@ NoSuchDriverException: Unable to obtain driver for chrome; For documentation on 
 - `e8e26a3` — test: add live browser purchase and user story acceptance suites
 - `2528241` — docs: publish actual stage 6 results for all test levels
 - `cb01cd3` — Merge pull request #6 from minooaslani137853-boop/test/stage-6-browser-workflows
-
 - `1545f4e` — docs: finalize project guide and reproducible aggregate reporting
+- `6e83b00` — docs: record final aggregate report and actual full-suite results
+- `072d114` — Merge pull request #7 from minooaslani137853-boop/docs/stage-7-final-report
+- `8d01773` — docs: archive and summarize stage 8 research slides
 
 ## محدودیت‌های شناخته‌شده
 - پرداخت فقط Mock است؛ زرین‌پال، callback و verify واقعی فعال نیستند. هیچ اطلاعات کارت دریافت یا ذخیره نمی‌شود.
@@ -90,4 +100,6 @@ NoSuchDriverException: Unable to obtain driver for chrome; For documentation on 
 - نتیجه Playwright به معنی موفقیت Selenium نیست؛ ابزار جایگزین و علت واقعی آن پایین ثبت شده‌اند.
 
 ## شواهد و بازتولید
-گزارش HTML تجمیعی [اینجاست](final-report.html). XML و metadata نهایی در test-reports ثبت شده‌اند؛ تصاویر `stage-7-test_*.png` نیز متعلق به همین اجرا هستند. گزارش‌ساز فایل‌های تاریخی مرحله ۶ را پس از اجرای fixture حفظ می‌کند و کد خروج pytest را برمی‌گرداند. قبولی آزمون‌ها فقط قابلیت‌های بررسی‌شده را اثبات می‌کند؛ انتشار محیط یا استقرار تولید انجام نشده است.
+گزارش‌ساز فایل‌های تاریخی مرحلهٔ ۶ را پس از اجرای fixture بازمی‌گرداند و کد خروج pytest را حفظ می‌کند. شواهد مرحلهٔ ۷ شامل XML، اطلاعات مرورگر و تصاویر `stage-7-test_*.png` است. قبولی آزمون‌ها فقط قابلیت‌های بررسی‌شده را اثبات می‌کند.
+
+[نسخهٔ HTML گزارش تجمیعی](final-report.html) · [HTML مرحلهٔ ۷](test-reports/stage-7.html) · [JUnit XML مرحلهٔ ۷](test-reports/stage-7.xml) · [metadata مرورگر مرحلهٔ ۷](test-reports/stage-7-browser.json)
