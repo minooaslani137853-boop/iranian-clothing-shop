@@ -23,7 +23,7 @@
 | ۵ · پنل ادمین و رابط فارسی | `feat/stage-5-admin-ui` | [`dceee17`][c5a]، [`481aa32`][c5b] | [#5][pr5] |
 | ۶ · آزمون‌های سیستم و پذیرش در مرورگر | `test/stage-6-browser-workflows` | [`e8e26a3`][c6a]، [`2528241`][c6b] | [#6][pr6] |
 | ۷ · راهنمای پروژه و گزارش تجمیعی | `docs/stage-7-final-report` | [`1545f4e`][c7a]، [`6e83b00`][c7b] | [#7][pr7] |
-| ۸ · تحقیقات، نگاشت‌ها و گزارش اجرای تست | `docs/stage-8-research` | [`8d01773`][c8a] | [مقایسهٔ شاخه با main][pr8] |
+| ۸ · تحقیقات، نگاشت‌ها و گزارش اجرای تست | `docs/stage-8-research` | [`8d01773`][c8a]، [`eefa77a`][c8b]، [`bf49e09`][c8c] | [#8][pr8] |
 
 ## Epicها و Storyهای پیشنهادی
 
@@ -56,6 +56,8 @@
 [c7a]: https://github.com/minooaslani137853-boop/iranian-clothing-shop/commit/1545f4e559904224dd72f779378c6b1c40c99b65
 [c7b]: https://github.com/minooaslani137853-boop/iranian-clothing-shop/commit/6e83b002b5ab28843d5cd6edd1fc74d6bc5e9645
 [c8a]: https://github.com/minooaslani137853-boop/iranian-clothing-shop/commit/8d01773e37fcd081dba4a2e0e9c975e74e3652d0
+[c8b]: https://github.com/minooaslani137853-boop/iranian-clothing-shop/commit/eefa77a8c3e319ef049c7b117eca2749aebff2f5
+[c8c]: https://github.com/minooaslani137853-boop/iranian-clothing-shop/commit/bf49e0924b851fba3d696e8bb892aa610d28a4b6
 [pr1]: https://github.com/minooaslani137853-boop/iranian-clothing-shop/pull/1
 [pr2]: https://github.com/minooaslani137853-boop/iranian-clothing-shop/pull/2
 [pr3]: https://github.com/minooaslani137853-boop/iranian-clothing-shop/pull/3
@@ -63,4 +65,4 @@
 [pr5]: https://github.com/minooaslani137853-boop/iranian-clothing-shop/pull/5
 [pr6]: https://github.com/minooaslani137853-boop/iranian-clothing-shop/pull/6
 [pr7]: https://github.com/minooaslani137853-boop/iranian-clothing-shop/pull/7
-[pr8]: https://github.com/minooaslani137853-boop/iranian-clothing-shop/compare/main...docs/stage-8-research
+[pr8]: https://github.com/minooaslani137853-boop/iranian-clothing-shop/pull/8

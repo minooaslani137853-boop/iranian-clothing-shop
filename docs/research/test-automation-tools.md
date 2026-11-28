@@ -19,7 +19,7 @@
 | Jest | چارچوب تست واحد و یکپارچه برای JavaScript و TypeScript | JavaScript و TypeScript | سادگی، Assertion و Mocking | محدود به سطح کد |
 | pytest | چارچوب تست واحد و یکپارچه برای Python | Python | نحو ساده، Fixture، پارامتردهی و افزونه‌های گسترده | محدودیت سطح کد در ردهٔ تست واحد و یکپارچه |
 | JUnit | چارچوب استاندارد آزمون سمت توسعه‌دهنده در JVM | Java و JVM | Annotation و اکوسیستم بالغ | محدود به سطح کد |
-| Postman | ابزار تست APIهای HTTP، GraphQL و gRPC برای بررسی وضعیت، سرآیند، بدنه، قرارداد و منطق پاسخ | Collections و JavaScript | سازمان‌دهی سناریوها با Collection و متغیرهای محیطی، اجرای خط فرمان در CI/CD | تمرکز بر API، با کاربرد محدود به این لایه در جدول تحقیق |
+| Postman | ابزار تست APIهای HTTP، GraphQL و gRPC برای بررسی وضعیت، سرآیند، بدنه، قرارداد و منطق پاسخ | Collections و JavaScript | سازمان‌دهی سناریوها با Collection و متغیرهای محیطی، اجرای خط فرمان در CI/CD | تناسب کم با تست رابط کاربری |
 | JMeter | ابزار Apache برای تست بار و کارایی با Test Plan، Thread Group، Sampler، Timer و Assertion | Java | رابط گرافیکی برای ساخت و دیباگ، CLI برای اجرای بار و مناسب سناریوهای پروتکل‌محور | نیاز به طراحی الگوی بار |
 | k6 | ابزار تست کارایی با اسکریپت‌نویسی JavaScript برای Load، Stress، Spike و Soak | JavaScript API | سبک و سازگار با CI و رویکرد Test-as-Code | نیاز به طراحی الگوی بار |
 | ZAP | ابزار خودکارسازی تست امنیت وب با امکان اسکن غیرفعال، اسکن فعال و Spider | وب و API | Automation Framework برای اجرای خودکار بررسی‌های امنیتی | نیاز به مجوز و محیط کنترل‌شده، به‌ویژه برای اسکن فعال |
