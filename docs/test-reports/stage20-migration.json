@@ -1,0 +1,39 @@
+{
+  "base": "b22ddcf",
+  "runs": [
+    {
+      "output": "Split 2 product rows.\nDatabase upgraded.\n",
+      "inventory": {
+        "آبی": {
+          "S": 3,
+          "M": 3,
+          "L": 2
+        },
+        "سبز": {
+          "38": 1,
+          "40": 1,
+          "42": 0
+        }
+      },
+      "legacy_cart_needs_size": true,
+      "old_order_unit_price": 470000
+    },
+    {
+      "output": "Split 0 product rows.\nDatabase upgraded.\n",
+      "inventory": {
+        "آبی": {
+          "S": 3,
+          "M": 3,
+          "L": 2
+        },
+        "سبز": {
+          "38": 1,
+          "40": 1,
+          "42": 0
+        }
+      },
+      "legacy_cart_needs_size": true,
+      "old_order_unit_price": 470000
+    }
+  ]
+}
