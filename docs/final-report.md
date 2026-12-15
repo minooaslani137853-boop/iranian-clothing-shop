@@ -166,4 +166,3 @@ NoSuchDriverException: Unable to obtain driver for chrome; For documentation on 
 گزارش‌ساز فایل‌های تاریخی مرحلهٔ ۶ را پس از اجرای fixture بازمی‌گرداند و کد خروج pytest را حفظ می‌کند. شواهد مرحلهٔ ۷ شامل XML، اطلاعات مرورگر و تصاویر `stage-7-test_*.png` است. قبولی آزمون‌ها فقط قابلیت‌های بررسی‌شده را اثبات می‌کند.
 
 [نسخهٔ HTML گزارش تجمیعی](final-report.html) · [HTML مرحلهٔ ۷](test-reports/stage-7.html) · [JUnit XML مرحلهٔ ۷](test-reports/stage-7.xml) · [metadata مرورگر مرحلهٔ ۷](test-reports/stage-7-browser.json)
-
