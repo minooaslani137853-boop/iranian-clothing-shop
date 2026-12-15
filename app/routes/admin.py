@@ -7,7 +7,7 @@ from flask import Blueprint, abort, flash, g, redirect, render_template, request
 from sqlalchemy.exc import IntegrityError
 
 from app.extensions import db
-from app.services.editorial import append_gallery, gallery_files, set_photo_order
+from app.services.editorial import append_gallery, current_photo_keys, gallery_files, set_photo_order
 from app.models import CustomerOrder, Product
 
 admin = Blueprint('admin', __name__, url_prefix='/admin')
@@ -302,6 +302,16 @@ def showcase():
                 save_image(slot, upload.stream)
             except (OSError, ValueError, Image.DecompressionBombError):
                 abort(400, description='تصویر معتبر تا ۲۰ مگاپیکسل انتخاب کنید.')
+        if slot.startswith(('product-', 'back-')):
+            kind, pid = slot.split('-')
+            product = db.get_or_404(Product, int(pid))
+            if product.photo_order:
+                order = current_photo_keys(product)
+                if slot in order:
+                    order.remove(slot)
+                    order.insert(0 if kind == 'product' else 1, slot)
+                product.photo_order = order
+                db.session.commit()
         flash('ویترین به‌روز شد.')
         return redirect(url_for('admin.showcase'))
     return render_template('admin/showcase.html', slots=slots)
@@ -325,11 +335,14 @@ def edit_details(pid):
 @admin.post('/products/<int:product_id>/photos/<slot>/delete')
 def delete_photo(product_id, slot):
     from app.services.editorial import directory
-    db.get_or_404(Product, product_id)
+    product = db.get_or_404(Product, product_id)
     allowed = {f'product-{product_id}', f'back-{product_id}'}
     allowed.update(path.stem for path in gallery_files(product_id))
     if slot not in allowed:
         abort(404)
     (directory() / f'{slot}.webp').unlink(missing_ok=True)
+    if slot in product.photo_order:
+        product.photo_order = [key for key in product.photo_order if key != slot]
+        db.session.commit()
     flash('عکس حذف شد.', 'success')
     return redirect(url_for('admin.edit_product', product_id=product_id))

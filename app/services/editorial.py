@@ -140,15 +140,19 @@ def gallery_entries(product, uploads):
     return ordered | entries
 
 
-def set_photo_order(product, tokens, added):
-    if not tokens:
-        return
+def current_photo_keys(product):
     root = directory()
     uploads = {path.stem: path for path in gallery_files(product.id)}
     for key in (f'product-{product.id}', f'back-{product.id}'):
         if (root / f'{key}.webp').is_file():
             uploads[key] = root / f'{key}.webp'
-    allowed = set(gallery_entries(product, uploads))
+    return list(gallery_entries(product, uploads))
+
+
+def set_photo_order(product, tokens, added):
+    if not tokens:
+        return
+    allowed = set(current_photo_keys(product))
     new_keys = {f'new:{i}': key for i, key in enumerate(added)}
     requested = [new_keys.get(token, token) for token in tokens]
     if len(set(requested)) != len(requested) or set(requested) != allowed:
