@@ -12,9 +12,9 @@
 </section>
 <div class="perks">
 {% for icon,label,link in [('truck','ارسال سریع','/orders'),('lock','پرداخت امن' if config.BANK else 'پرداخت آزمایشی','/info/terms'),('return','بازگشت کالا','/info/terms'),('chat','پشتیبانی','/info/contact')] %}
-<a href="{{ link }}"><svg class="ui"><use href="/static/images/ui.svg#{{ icon }}"/></svg>{{ label }}</a>
+<a href="{{ link }}"><svg class="ui"><use href="/static/images/ui.svg#{{ icon }}"/></svg><span>{{ label }}<small>{{ ["پیگیری وضعیت سفارش","بررسی مبلغ پیش از تأیید","راهنمای مرجوعی و تعویض","گفت‌وگو با تیم پوشه"][loop.index0] }}</small></span></a>
 {% endfor %}</div>
-<h2 id="categories">دسته‌بندی کالاها</h2>
+<div class="category-band"><h2 id="categories">دسته‌بندی کالاها</h2>
 <nav class="departments">
 {% for name in options.category %}
 {% set src = media.get(category_slot(name)) %}
@@ -22,11 +22,11 @@
 {% if src %}<img src="{{ src }}" alt="">{% elif loop.index<=4 %}<svg class="outline" viewBox="0 0 24 24"><path d="{{ icons.get(name,icons['عمومی']) }}"/></svg>{% endif %}
 <span>{{ name }}　←</span></a>
 {% endfor %}
-</nav>
+</nav></div>
 {% for heading,items in [('محصولات جدید',home.latest),('پرفروش‌ها',home.best)] %}
 <section><h2 {% if loop.first %}id="new" title="تازه‌های پوشه"{% endif %}>{{ heading }}</h2>
 {% set shelf = true %}<div class="grid showcase">{% for product in items %}{% include 'card.html' %}{% else %}<p class="muted">این بخش پس از ثبت {{ 'محصول' if heading == 'محصولات جدید' else 'فروش' }} به‌روز می‌شود.</p>{% endfor %}</div></section>
-{% endfor %}
+{% if loop.first %}
 <h2 id="offers">پیشنهادهای ویژه</h2>
 <div class="promos">
 {% for title,link in [('پیشنهاد ویژه','#catalog' if promo else '#join'),('خرید اقتصادی','/products?sort=low'),('یک ست تازه','/style')] %}
@@ -35,6 +35,8 @@
 <div><small dir="ltr">۰{{ '۱۲۳'[loop.index0] }} / ۰۳</small><h3>{{ title }}　←</h3>
 {% if loop.first %}<div class="deal">{% if promo %}۱۰٪ با کد {{ config.DISCOUNT_CODE }} <strong dir="ltr" data-end="{{ promo }}"></strong>{% else %}عضویت در خبرنامه{% endif %}</div>{% endif %}</div></a>
 {% endfor %}</div>
+{% endif %}
+{% endfor %}
 <h2>دستیار استایل و سایز</h2><div class="advisor"><p>قد، وزن و فرم دلخواهت را بگو تا سایز تقریبی و ترکیب‌های هماهنگ را پیشنهاد کنیم.</p><a class="button" href="/style">ست من را بساز ←</a></div>
 <section class="voices"><h2>از زبان مشتریان</h2>
 {% for review,p in home.voices %}<blockquote>{{ review.body }}<br><a href="/products/{{ p.id }}">{{ p.name }} · {{ review.stars }} از ۵</a></blockquote>

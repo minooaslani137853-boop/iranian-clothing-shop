@@ -3,13 +3,13 @@
 {% set source = picture(product) or fallback %}
 {% set saved = product.id in session.get('saved', []) %}
 <article class="product-card">
-  <a class="product-visual" href="/products/{{ product.id }}">
+  <div class="card-photo"><a class="product-visual" href="/products/{{ product.id }}">
     <img loading="lazy" alt="{{ product.name }}" src="{{ source }}" data-base="{{ source }}" data-next="{{ alternate(product) }}" data-fallback="{{ fallback }}">
     {% if not product.stock %}<span class="ribbon">ناموجود</span>
     {% elif promo %}<span class="ribbon">۱۰٪ با کد {{ config.DISCOUNT_CODE }}</span>
     {% elif not shelf and product.id in recent %}<span class="ribbon">جدید</span>{% endif %}
   </a>
-  <form class="wish" method="post" action="/products/{{ product.id }}/save">
+  <button type="button" class="quick" data-id="{{ product.id }}">نمایش سریع</button></div><form class="wish" method="post" action="/products/{{ product.id }}/save">
     <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}">
     <button aria-pressed="{{ 'true' if saved else 'false' }}" aria-label="علاقه‌مندی {{ product.name }}">{{ '♥' if saved else '♡' }}</button>
   </form>

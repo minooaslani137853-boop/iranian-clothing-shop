@@ -88,3 +88,39 @@ function wireCards(root) {
   })
 }
 wireCards(document)
+
+// Reuse the actual server-rendered purchase form, including stock and CSRF.
+const preview = document.querySelector('#preview')
+preview.querySelector('button').onclick = () => preview.close()
+preview.onclose = () => preview.querySelector('div').replaceChildren()
+document.addEventListener('click', async event => {
+  const step = event.target.dataset.step
+  if (step) event.target.form.elements.quantity.stepUp(Number(step))
+  const trigger = event.target.closest('.quick')
+  if (!trigger) return
+  const path = '/products/' + trigger.dataset.id
+  const content = preview.querySelector('div')
+  preview.showModal()
+  content.textContent = 'در حال دریافت محصول…'
+  const request = new AbortController()
+  preview.addEventListener('close', () => request.abort(), {once:true})
+  try {
+    const response = await fetch(path, {signal:request.signal})
+    const doc = new DOMParser().parseFromString(await response.text(), 'text/html')
+    const section = doc.querySelector('.product-detail')
+    if (!section) throw Error()
+    section.querySelectorAll('.thumbnail').forEach(button => button.remove())
+    const quantity = section.querySelector('#quantity')
+    if (quantity) {
+      quantity.id = 'preview-quantity'
+      section.querySelector('label[for=quantity]').htmlFor = quantity.id
+    }
+    const link = document.createElement('a')
+    link.href = path
+    link.textContent = 'مشخصات کامل محصول ←'
+    section.querySelector('article').append(link)
+    content.replaceChildren(section)
+  } catch {
+    if (!request.signal.aborted) content.textContent = 'محصول در دسترس نیست.'
+  }
+})
