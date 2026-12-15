@@ -47,3 +47,32 @@ def test_private_support(app):
     post(admin, '/admin/threads/1', action='close')
     assert post(guest, '/support', body='more').status_code == 409
     assert not post(admin, '/admin/threads/1', action='open').json['closed']
+
+
+def test_provider(app):
+    from unittest.mock import Mock
+    provider = Mock()
+    app.config['AI_PROVIDER'] = provider
+    db.session.add_all([Product(name='blue', stock=1, price_toman=20, size='M'),
+                        Product(name='gone', stock=0, price_toman=30)])
+    db.session.commit()
+    c = app.test_client()
+    assert not post(c, '/style', question='حسابان').json['items']
+    provider.choose.assert_not_called()
+    provider.choose.return_value = [1]
+    response = post(c, '/style', question='لباس زمستان', height='170', weight='65').json
+    assert response['mode'] == 'هوش مصنوعی'
+    assert response['items'][0]['url'] == '/products/1'
+    provider.choose.return_value = [2]
+    assert 'قانون' in post(c, '/style', question='لباس').json['mode']
+    provider.choose.side_effect = TimeoutError()
+    assert 'قانون' in post(c, '/style', question='سایز').json['mode']
+
+
+def test_style_rate(app):
+    app.config['AI_API_KEY'] = None
+    c = app.test_client()
+    assert post(c, '/style', question='سایز', height='12').status_code == 400
+    for _ in range(9):
+        assert 'آبی' in post(c, '/style', question='لباس آبی').json['answer']
+    assert post(c, '/style', question='لباس').status_code == 429
