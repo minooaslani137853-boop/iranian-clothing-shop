@@ -1,4 +1,5 @@
 """Flask application factory and explicit database initialization."""
+import os
 from pathlib import Path
 
 import click
@@ -20,6 +21,13 @@ def create_app(config=None):
             app.config.from_mapping(config)
         else:
             app.config.from_object(config)
+    if os.getenv("SHOP_ENV") == "production" and not app.testing:
+        from app.config import ProductionConfig
+        app.config.from_object(ProductionConfig)
+    from app.security import install
+    install(app)
+    if app.testing:
+        app.config.update(AI_API_KEY=None, DISCOUNT_CODE=None)
     if not app.config.get('SECRET_KEY'):
         from secrets import token_hex
         app.config['SECRET_KEY'] = token_hex(32)

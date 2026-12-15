@@ -1,5 +1,8 @@
 """Configuration shared by independently created applications."""
 import os
+from dotenv import load_dotenv
+
+load_dotenv()
 
 
 class Config:
@@ -14,3 +17,9 @@ class TestingConfig(Config):
     TESTING = True
     SECRET_KEY = 'testing-only-key'
     SQLALCHEMY_DATABASE_URI = 'sqlite:///:memory:'
+
+
+class ProductionConfig(Config):
+    SESSION_COOKIE_SECURE = True
+    MAX_CONTENT_LENGTH = 65536
+    PRODUCTION = True
