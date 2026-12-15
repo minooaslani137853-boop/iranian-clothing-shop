@@ -5,7 +5,12 @@ filters?.querySelector('#q').addEventListener('input', () => {
   const id = ++version
   timer = setTimeout(async () => {
     const url = '/products?' + new URLSearchParams(new FormData(filters))
-    const html = await (await fetch(url)).text()
+    const results = document.querySelector("#results")
+    results.setAttribute("aria-busy", "true")
+    let html
+    try { html = await (await fetch(url)).text() }
+    catch { if(id === version) filters.requestSubmit(); return }
+    finally { if(id === version) results.removeAttribute("aria-busy") }
     if (id !== version) return
     const doc = new DOMParser().parseFromString(html, 'text/html')
     for (const selector of ['#results', '#catalog .muted']) {
@@ -20,3 +25,13 @@ document.querySelectorAll('.thumbnail').forEach(button => {
     document.querySelector('.detail-visual img').src = button.querySelector('img').src
   }
 })
+
+if ('IntersectionObserver' in window) {
+  const observer = new IntersectionObserver(entries => {
+    for (const entry of entries) if (entry.isIntersecting) {
+      entry.target.classList.add('bloom')
+      observer.unobserve(entry.target)
+    }
+  })
+  document.querySelectorAll('.product-card,main > section').forEach(node => observer.observe(node))
+}
