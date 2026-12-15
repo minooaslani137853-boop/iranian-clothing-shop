@@ -20,6 +20,7 @@ class Product(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     name = db.Column(db.Text, nullable=False)
     description = db.Column(db.Text, nullable=False, default='')
+    photo_order = db.Column(db.JSON, nullable=False, default=list, server_default='[]')
     image_path = db.Column(db.Text, nullable=False, default='')
     price_toman = db.Column(db.Integer, nullable=False)
     category = db.Column(db.Text, nullable=False, default='')

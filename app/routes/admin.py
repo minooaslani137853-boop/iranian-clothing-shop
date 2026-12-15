@@ -7,7 +7,7 @@ from flask import Blueprint, abort, flash, g, redirect, render_template, request
 from sqlalchemy.exc import IntegrityError
 
 from app.extensions import db
-from app.services.editorial import append_gallery, gallery_files
+from app.services.editorial import append_gallery, gallery_files, set_photo_order
 from app.models import CustomerOrder, Product
 
 admin = Blueprint('admin', __name__, url_prefix='/admin')
@@ -120,7 +120,8 @@ def save_variants(product, values, rows):
     with ExitStack() as batch:
         for item, _, field in entries:
             uploads = [f for f in request.files.getlist(field) if f.filename]
-            batch.enter_context(append_gallery(item.id, uploads))
+            added = batch.enter_context(append_gallery(item.id, uploads))
+            set_photo_order(item, request.form.getlist(field + '_order'), added)
         db.session.commit()
 
 

@@ -95,7 +95,7 @@ def gallery_files(pid):
 def append_gallery(pid, uploads):
     """Validate the entire batch before publishing. Undo additions on commit failure."""
     if not uploads:
-        yield
+        yield []
         return
     root = directory()
     root.mkdir(parents=True, exist_ok=True)
@@ -116,8 +116,41 @@ def append_gallery(pid, uploads):
                 target = root / path.name
                 path.replace(target)
                 published.append(target)
-            yield
+            yield [path.stem for path in published]
         except Exception:
             for path in published:
                 path.unlink(missing_ok=True)
             raise
+
+
+def gallery_entries(product, uploads):
+    # Stable keys survive cache-busting URL changes. Ignore removed sources and
+    # append newly discovered images in their original order.
+    entries = {}
+    if f'product-{product.id}' not in uploads and (local := photo(product.image_path)):
+        entries['local'] = '/' + local
+    entries.update(uploads)
+    folder = Path(current_app.static_folder) / 'images' / str(product.id)
+    for path in sorted(folder.glob('*')):
+        if path.suffix.lower() in ('.jpg', '.jpeg', '.webp', '.png'):
+            url = f'/static/images/{product.id}/{path.name}'
+            if url not in entries.values():
+                entries['file:' + path.name] = url
+    ordered = {key: entries[key] for key in product.photo_order if key in entries}
+    return ordered | entries
+
+
+def set_photo_order(product, tokens, added):
+    if not tokens:
+        return
+    root = directory()
+    uploads = {path.stem: path for path in gallery_files(product.id)}
+    for key in (f'product-{product.id}', f'back-{product.id}'):
+        if (root / f'{key}.webp').is_file():
+            uploads[key] = root / f'{key}.webp'
+    allowed = set(gallery_entries(product, uploads))
+    new_keys = {f'new:{i}': key for i, key in enumerate(added)}
+    requested = [new_keys.get(token, token) for token in tokens]
+    if len(set(requested)) != len(requested) or set(requested) != allowed:
+        raise ValueError('فهرست عکس‌ها تغییر کرده است. صفحه را تازه کنید و ترتیب را دوباره بررسی کنید.')
+    product.photo_order = requested
