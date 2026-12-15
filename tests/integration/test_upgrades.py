@@ -86,3 +86,25 @@ def test_headers_and_throttle(app):
     for _ in range(12):
         assert post(c, '/login', email='bad', password='x').status_code == 400
     assert post(c, '/login').status_code == 429
+
+
+def test_variant_and_category_links(app):
+    db.session.add_all([Product(name='coat', category='outer', color=c, size=s, stock=1, price_toman=10)
+                        for c, s in [('black', 'S'), ('blue', 'M')]])
+    db.session.commit()
+    client = app.test_client()
+    assert b'category=outer#catalog' in client.get('/products').data
+    assert b'/products/2' in client.get('/products/1').data
+    assert b'blue' in client.get('/products/2').data
+
+
+def test_local_gallery(app, tmp_path, monkeypatch):
+    db.session.add(Product(name='coat', stock=1, price_toman=30, image_path='images/coat.jpg'))
+    db.session.commit()
+    monkeypatch.setattr(app, "static_folder", str(tmp_path))
+    folder = tmp_path / "images" / "1"
+    folder.mkdir(parents=True)
+    (folder / "back.webp").touch()
+    html = app.test_client().get('/products/1').data
+    assert b'/static/images/coat.jpg' in html
+    assert b'/static/images/1/back.webp' in html

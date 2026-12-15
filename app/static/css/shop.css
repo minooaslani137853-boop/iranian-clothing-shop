@@ -19,3 +19,10 @@ footer nav {justify-content:center;padding:1rem}
 #messages p {background:#f4efe6;padding:.7rem;border-radius:14px}
 [hidden]{display:none!important}
 footer {padding-bottom:6rem}
+.collections {display:flex;flex-wrap:wrap;gap:.7rem;margin-top:1.6rem}
+.collections a {border-radius:3rem;border:1px solid #c4b291;padding:.55rem 1.4rem;background:#fffaf1}
+.collections a:hover,.collections a:focus-visible {background:#e9dfcb}
+.thumbnail {padding:.2rem;background:#eee5d6}
+.thumbnail img {height:68px;object-fit:cover;display:block}
+#answers article {border-inline-start:3px solid #ae9159;padding:1rem;background:#faf6ef;margin-bottom:1rem}
+#style-form fieldset {min-width:0;border:1px solid var(--line);border-radius:12px}
