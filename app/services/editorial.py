@@ -73,7 +73,7 @@ def color_posts(products):
     """Retain the first position of a color, preferring a purchasable size."""
     posts = {}
     for item in products:
-        key = (item.category, item.name, item.color)
+        key = (*item.model_key, item.color)
         if key not in posts or (not posts[key].stock and item.stock):
             posts[key] = item
     return list(posts.values())

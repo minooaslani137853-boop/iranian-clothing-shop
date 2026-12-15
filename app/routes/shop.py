@@ -99,7 +99,7 @@ def logout():
 
 @shop.get('/products')
 def products():
-    filters = {key: request.args.get(key, '').strip() for key in ('q', 'category', 'size', 'color', 'min_price', 'max_price')}
+    filters = {key: request.args.get(key, '').strip() for key in ('q', 'gender', 'category', 'size', 'color', 'min_price', 'max_price')}
     enabled = db.and_(Product.is_active.is_(True), Product.category.not_in(hidden()))
     categories = {c.name:c for c in ordered()}
     query = db.select(Product).where(enabled)
@@ -117,7 +117,7 @@ def products():
                 error = 'قیمت باید عدد صحیح نامنفی باشد.'
     if bounds.get('min_price', 0) > bounds.get('max_price', 9223372036854775807):
         error = 'حداقل قیمت نباید بیشتر از حداکثر باشد.'
-    for key in ('category', 'size', 'color'):
+    for key in ('category', 'gender', 'size', 'color'):
         if key == 'category' and filters[key] in categories:
             parent = categories[filters[key]]
             query = query.where(Product.category.in_([parent.name]+[c.name for c in categories.values() if c.parent_id == parent.id]))
@@ -131,7 +131,7 @@ def products():
     if filters['q']:
         term = normalize(filters['q'])
         results = [p for p in results if term in normalize(p.name + ' ' + p.description)]
-    options = {key: list(db.session.scalars(db.select(getattr(Product, key)).where(enabled, getattr(Product, key) != '').distinct().order_by(getattr(Product, key)))) for key in ('category', 'size', 'color')}
+    options = {key: list(db.session.scalars(db.select(getattr(Product, key)).where(enabled, getattr(Product, key) != '').distinct().order_by(getattr(Product, key)))) for key in ('category', 'gender', 'size', 'color')}
     names = options['category']
     parents = {categories[n].parent_id for n in names if n in categories}
     options['category'] = [name for name,c in categories.items() if name in names or c.id in parents] + [n for n in names if n not in categories]
@@ -142,7 +142,7 @@ def products():
         results.sort(key=lambda p: p.price_toman, reverse=sort == 'high')
     groups = {}
     for item in db.session.scalars(db.select(Product).where(enabled)):
-        groups.setdefault((item.category, item.name), []).append(item)
+        groups.setdefault(item.model_key, []).append(item)
     home = landing(results) if not request.args else None
     if home:
         results = color_posts(results)
@@ -154,16 +154,16 @@ def product_detail(product_id):
     product = db.session.get(Product, product_id)
     if product is None or not visible(product):
         abort(404)
-    variants = Product.query.filter_by(name=product.name, category=product.category, is_active=True).all()
+    variants = Product.query.filter_by(name=product.name, category=product.category, gender=product.gender, is_active=True).all()
     if request.args.get('view') == 'card':
         recent = db.session.scalars(db.select(Product.id).where(
             Product.is_active, Product.category.not_in(hidden())).order_by(Product.id.desc()).limit(4))
         return render_template('card.html', product=product, recent=set(recent),
                                shelf=request.args.get('shelf') == '1', promo=public_offer(),
-                               groups={(product.category, product.name): variants})
+                               groups={product.model_key: variants})
     gallery = storefront()['product_gallery'](product, variants)
-    similar = Product.query.filter(Product.is_active, Product.category == product.category, Product.name != product.name, Product.stock > 0).limit(4).all()
-    groups = {(p.category, p.name): Product.query.filter_by(category=p.category, name=p.name, is_active=True).all() for p in similar}
+    similar = Product.query.filter(Product.is_active, Product.category == product.category, Product.gender == product.gender, Product.name != product.name, Product.stock > 0).limit(4).all()
+    groups = {p.model_key: Product.query.filter_by(category=p.category, name=p.name, gender=p.gender, is_active=True).all() for p in similar}
     return render_template('product.html', similar=similar, groups=groups, info=details(product.id), fields=ITEM_FIELDS, recent=set(), gallery=gallery, product=product, variants=variants, reviews=Review.query.filter_by(product_id=product.id).all())
 
 
@@ -241,9 +241,9 @@ def landing(products):
     reviews = (db.session.query(Review, Product).join(Product)
                .filter(Product.id.in_(available.keys())).order_by(Review.id.desc()).limit(3).all())
     latest = color_posts(reversed(available.values()))
-    models = list(dict.fromkeys((p.category, p.name) for p in latest))[:4]
+    models = list(dict.fromkeys(p.model_key for p in latest))[:4]
     return dict(best=color_posts(available[i] for i, _ in sales if i in available)[:4],
-                latest=[p for p in latest if (p.category, p.name) in models], voices=reviews)
+                latest=[p for p in latest if p.model_key in models], voices=reviews)
 
 
 @shop.get('/media/<slot>.webp')

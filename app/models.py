@@ -23,6 +23,12 @@ class Product(db.Model):
     image_path = db.Column(db.Text, nullable=False, default='')
     price_toman = db.Column(db.Integer, nullable=False)
     category = db.Column(db.Text, nullable=False, default='')
+    gender = db.Column(db.Text, nullable=False, default='', server_default='')
+
+    @property
+    def model_key(self):
+        return self.category, self.name, self.gender
+
     size = db.Column(db.Text, nullable=False, default='')
     color = db.Column(db.Text, nullable=False, default='')
     stock = db.Column(db.Integer, nullable=False, default=0)
