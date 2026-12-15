@@ -18,7 +18,13 @@ value="{{ value(field) if primary else row.get(field,'') }}"></label>
 <label>عکس‌های این رنگ
 <input id="{{ prefix }}photos" type="file" name="{{ prefix }}photos" multiple accept="image/jpeg,image/png,image/webp">
 </label>
-<div class="photo-list pending" {% if primary %}id="pending"{% endif %}></div>
+<div class="photo-list pending" {% if primary %}id="pending"{% endif %}>
+{% if primary and product %}
+{% for key,src in ordered_images(product).items() %}
+<div class="photo-tile" data-key="{{ key }}"><img src="{{ src }}" alt="عکس {{ loop.index }}"></div>
+{% endfor %}
+{% endif %}
+</div>
 <div class="actions">
 <input class="button-quiet inspect-row" type="button" value="پیش‌نمایش این رنگ">
 {% if not primary %}<input class="button-quiet discard" type="button" value="حذف ردیف">{% endif %}
@@ -35,7 +41,7 @@ value="{{ value(field) if primary else row.get(field,'') }}"></label>
 <aside class="sample panel" aria-label="پیش‌نمایش زنده">
 <header><b>پیش‌نمایش زنده</b><small id="sample-status"></small></header>
 <div class="sample-body">
-<img id="sample-image" alt="پیش‌نمایش محصول" src="{{ picture(product) if product and picture(product) else '/outline.svg' }}" data-original="{{ picture(product) if product else '' }}">
+<img id="sample-image" alt="پیش‌نمایش محصول" src="{{ picture(product) if product and picture(product) else '/outline.svg' }}">
 <div><small id="sample-meta"></small>
 <h2 id="sample-title">نام محصول</h2>
 <strong id="sample-price"></strong>
@@ -66,6 +72,7 @@ value="{{ value(field) if primary else row.get(field,'') }}"></label>
 <h2>رنگ‌ها و موجودی</h2>
 <p class="muted">برای هر رنگ یا سایز یک ردیف بسازید. برای چند سایز از یک رنگ، یک گالری کافی است.</p>
 <small>هر تصویر JPEG، PNG یا WebP تا ۸ مگابایت و ۲۰ مگاپیکسل. مجموع درخواست تا ۶۴ مگابایت. عکس‌های جدید به گالری قبلی اضافه می‌شوند.</small>
+<p class="gallery-hint">عکس اول، تصویر اصلی محصول است. با «انتخاب اصلی» آن را عوض کنید یا با دکمه‌های «قبل» و «بعد» ترتیب را تغییر دهید. عکس دوم با حرکت نشانگر روی کارت نمایش داده می‌شود.</p>
 <div id="variants">
 {{ variant('main', {}, true) }}
 {% for row in rows %}{{ variant(row.key,row) }}{% endfor %}
@@ -82,11 +89,11 @@ value="{{ value(field) if primary else row.get(field,'') }}"></label>
 </div>
 <template id="variant-template">{{ variant('INDEX',{}) }}</template>
 <script defer src="/static/js/category.js"></script>
-{% if product and upload_slots(product.id) %}
+{% if product and upload_slots(product) %}
 <section class="panel">
 <h2>عکس‌های بارگذاری‌شده</h2>
 <div class="photo-list">
-{% for slot in upload_slots(product.id) %}
+{% for slot in upload_slots(product) %}
 <form action="{{ url_for('admin.delete_photo',product_id=product.id,slot=slot) }}" method="post">
 <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}">
 <img src="{{ media[slot] }}" alt="عکس {{ loop.index }}">

@@ -48,11 +48,8 @@ function renderSample() {
   output('price', price ? Number(price).toLocaleString('fa-IR')+' تومان' : 'قیمت محصول')
   output('color', [color,part(activeRow,'size').value].filter(Boolean).join(' · '))
   output('status', !fields.is_active.checked ? 'پیش‌نویس' : !stock ? '' : Number(stock)>0 ? stock+' عدد' : 'ناموجود')
-  const local = fields.image_path.value
-  const saved = activeRow === rows.firstElementChild && (sampleImage.dataset.original ||
-    (local.startsWith('images/') && !local.includes('..') && !local.startsWith('images/catalog/') && local !== 'images/cover.webp' ? '/static/'+local : ''))
-  const pending = activeRow.querySelector('.pending img')
-  sampleImage.src = pending?.src || saved || '/outline.svg?category='+encodeURIComponent(category)
+  const first = activeRow.querySelector('.pending img')
+  sampleImage.src = first?.src || '/outline.svg?category='+encodeURIComponent(category)
   sampleImage.style.backgroundColor = palette[color] ? '#'+palette[color]+'55' : ''
   const tabs = document.getElementById('sample-tabs')
   tabs.replaceChildren(...Array.from(rows.children, (row,index) => {
@@ -77,25 +74,85 @@ document.getElementById('add-color').onclick = () => {
   part(next,'color').focus()
   renderSample()
 }
+function photoTile(key, src, alt) {
+  const tile = document.createElement('div')
+  tile.className = 'photo-tile'
+  tile.dataset.key = key
+  const img = document.createElement('img')
+  img.src = src
+  img.alt = alt
+  tile.append(img)
+  return tile
+}
+
+function updateGallery(row) {
+  const gallery = row.querySelector('.pending')
+  const name = row.querySelector('[type=file]').name + '_order'
+  Array.from(gallery.children).forEach((tile, index) => {
+    if (!tile.querySelector('.photo-controls')) {
+      const field = document.createElement('input')
+      field.type = 'hidden'
+      field.name = name
+      field.value = tile.dataset.key
+      const position = document.createElement('span')
+      position.className = 'photo-index'
+      const actions = document.createElement('div')
+      actions.className = 'photo-controls'
+      for (const action of ['cover', 'earlier', 'later']) {
+        const input = document.createElement('input')
+        input.type = 'button'
+        input.dataset.move = action
+        actions.append(input)
+      }
+      tile.append(field, position, actions)
+    }
+    const number = (index+1).toLocaleString('fa-IR')
+    tile.querySelector('.photo-index').textContent = number
+    const [cover, earlier, later] = tile.querySelectorAll('[data-move]')
+    cover.value = index ? 'انتخاب اصلی' : '✓ عکس اصلی'
+    cover.disabled = earlier.disabled = index === 0
+    later.disabled = index === gallery.children.length - 1
+    earlier.value = 'قبل'
+    later.value = 'بعد'
+    for (const button of [cover, earlier, later]) {
+      button.setAttribute('aria-label', button.value + '، عکس ' + number)
+    }
+  })
+}
+
 function clearPhotos(row) {
-  row.querySelectorAll('.pending img').forEach(img => URL.revokeObjectURL(img.src))
-  row.querySelector('.pending').replaceChildren()
+  row.querySelectorAll('.photo-tile[data-key^="new:"]').forEach(tile => {
+    URL.revokeObjectURL(tile.querySelector('img').src)
+    tile.remove()
+  })
 }
 rows.onchange = event => {
   if (event.target.type !== 'file') return
   activeRow = event.target.closest('.variant')
   clearPhotos(activeRow)
-  for (const file of event.target.files) {
-    const img = document.createElement('img')
-    img.alt = file.name
-    img.src = URL.createObjectURL(file)
-    activeRow.querySelector('.pending').append(img)
-  }
+  Array.from(event.target.files).forEach((file, index) => {
+    const tile = photoTile('new:'+index, URL.createObjectURL(file), file.name)
+    activeRow.querySelector('.pending').append(tile)
+  })
+  updateGallery(activeRow)
   renderSample()
 }
 rows.onclick = event => {
   const row = event.target.closest('.variant')
   if (!row) return
+  const move = event.target.dataset.move
+  if (move) {
+    const tile = event.target.closest('.photo-tile')
+    if (move === 'cover') tile.parentNode.prepend(tile)
+    if (move === 'earlier') tile.previousElementSibling.before(tile)
+    if (move === 'later') tile.nextElementSibling.after(tile)
+    activeRow = row
+    updateGallery(row)
+    renderSample()
+    const focus = event.target.disabled ? tile.querySelector('[data-move]:enabled') : event.target
+    focus?.focus({preventScroll:true})
+    return
+  }
   if (event.target.matches('.discard')) {
     clearPhotos(row)
     row.remove()
@@ -106,6 +163,22 @@ rows.onclick = event => {
   if (event.target.matches('.pending img')) sampleImage.src = event.target.src
   if (matchMedia('(max-width:800px)').matches) sampleImage.closest('aside').scrollIntoView({block:'center'})
 }
+
+function syncLocalPhoto() {
+  const row = rows.firstElementChild
+  const gallery = row.querySelector('.pending')
+  if (gallery.querySelector('[data-key^="product-"]')) return
+  const existing = gallery.querySelector('[data-key="local"]')
+  const path = studio.elements.image_path.value.trim()
+  if (path.startsWith('images/') && !path.includes('..') &&
+      !path.startsWith('images/catalog/') && path !== 'images/cover.webp') {
+    if (existing) existing.querySelector('img').src = '/static/'+path
+    else gallery.prepend(photoTile('local', '/static/'+path, 'عکس محلی'))
+  } else existing?.remove()
+  updateGallery(row)
+}
+studio.elements.image_path.addEventListener('input', syncLocalPhoto)
+syncLocalPhoto()
 renderSample()
 document.querySelectorAll('.photo-list form').forEach(form => {
   form.onsubmit = () => window.confirm('این عکس از گالری حذف شود؟ تغییرات ذخیره‌نشدهٔ فرم از دست می‌رود.')

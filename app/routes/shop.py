@@ -2,8 +2,6 @@
 from app.services.catalog import ordered, hidden, visible, ICONS
 from app.services.offer import public_offer
 from app.services.editorial import details, ITEM_FIELDS, color_posts, color_target
-from pathlib import Path
-from flask import current_app
 import hmac
 import re
 import secrets
@@ -257,7 +255,7 @@ def media_file(slot):
 def storefront():
     from app.models import Cart
     from app.routes.orders import total
-    from app.services.editorial import directory, category_slot, photo
+    from app.services.editorial import directory, category_slot, gallery_entries
     cart = db.session.get(Cart, session['cart_id']) if session.get('cart_id') else None
     media = {}
     for p in directory().glob('*.webp'):
@@ -271,18 +269,15 @@ def storefront():
         if key.startswith('gallery-'):
             galleries.setdefault(key.split('-')[1], []).append(key)
 
-    def upload_slots(pid):
-        keys = [f'product-{pid}', f'back-{pid}', *galleries.get(str(pid), [])]
-        return [key for key in keys if key in media]
+    def ordered_images(p):
+        keys = [f'product-{p.id}', f'back-{p.id}', *galleries.get(str(p.id), [])]
+        return gallery_entries(p, {key: media[key] for key in keys if key in media})
+
+    def upload_slots(p):
+        return [key for key in ordered_images(p) if key in media]
 
     def product_gallery(p, variants=()):
-        slots = upload_slots(p.id)
-        urls = [media[key] for key in slots]
-        if f'product-{p.id}' not in media and (local := photo(p.image_path)):
-            urls.insert(0, '/' + local)
-        folder = Path(current_app.static_folder) / 'images' / str(p.id)
-        urls.extend(f'/static/images/{p.id}/{f.name}' for f in sorted(folder.glob('*'))
-                    if f.suffix.lower() in ('.jpg', '.jpeg', '.webp', '.png'))
+        urls = list(ordered_images(p).values())
         if not urls:
             for other in variants:
                 if other.id != p.id and other.color == p.color:
@@ -303,7 +298,7 @@ def storefront():
 
     store = details()
     has_branches = any(value for key, value in store.items() if key.startswith("branch-"))
-    return dict(upload_slots=upload_slots, product_gallery=product_gallery, color_photo=color_photo, color_target=color_target, store=store, has_branches=has_branches, alternate=alternate, media=media, category_slot=category_slot, picture=picture,
+    return dict(ordered_images=ordered_images, upload_slots=upload_slots, product_gallery=product_gallery, color_photo=color_photo, color_target=color_target, store=store, has_branches=has_branches, alternate=alternate, media=media, category_slot=category_slot, picture=picture,
                 bag_count=sum(i.quantity for i in cart.items) if cart else 0,
                 bag_total=total(cart) if cart else 0)
 
