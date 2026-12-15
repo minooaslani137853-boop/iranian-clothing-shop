@@ -1,0 +1,10 @@
+<section class="panel" id="conversation">
+<h3 id="chat-status">گفتگو</h3>
+<div role="log" id="messages"></div>
+<form id="send" class="stack">
+<input name="csrf_token" type="hidden" value="{{ session.csrf_token }}">
+<label>پیام<input name="body" required maxlength="1000" autocomplete="off"></label>
+<button>ارسال</button></form>
+{% if request.endpoint=='support.inbox' %}<button id="state">بستن</button>{% endif %}
+<p id="chat-error" role="alert"></p>
+</section>
