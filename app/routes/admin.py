@@ -95,12 +95,15 @@ def edit_product_form(product):
 @admin.post('/products/<int:product_id>/delete')
 def delete_product(product_id):
     product = db.get_or_404(Product, product_id)
+    from app.services.editorial import directory
+    uploaded = directory() / f"product-{product.id}.webp"
     db.session.delete(product)
     try:
         db.session.commit()
     except IntegrityError:
         db.session.rollback()
         return render_template('error.html', code=409, message='این محصول در سبد یا سفارش استفاده شده است؛ به جای حذف، آن را غیرفعال کنید.'), 409
+    uploaded.unlink(missing_ok=True)
     flash('محصول حذف شد.', 'success')
     return redirect(url_for('admin.products'))
 

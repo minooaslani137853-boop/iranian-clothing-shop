@@ -33,7 +33,6 @@ def save_image(slot, stream):
 
 def photo(path):
     if (path and path.startswith('images/') and '..' not in path and
-            not path.startswith(('images/catalog/', 'images/cover.webp')) and
-            (Path(current_app.static_folder) / path).is_file()):
+            not path.startswith(('images/catalog/', 'images/cover.webp'))):
         return 'static/' + path
     return None

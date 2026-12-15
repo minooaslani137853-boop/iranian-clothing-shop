@@ -138,7 +138,10 @@ def products():
     sort = request.args.get('sort')
     if sort in ('low', 'high'):
         results.sort(key=lambda p: p.price_toman, reverse=sort == 'high')
-    return render_template('products.html', products=results, categories=categories, icons=ICONS, promo=public_offer(), home=landing(results) if not request.args else None, recent=set(db.session.scalars(db.select(Product.id).where(enabled).order_by(Product.id.desc()).limit(4))), filters=filters, options=options, error=error), 400 if error else 200
+    groups = {}
+    for item in db.session.scalars(db.select(Product).where(enabled)):
+        groups.setdefault((item.category, item.name), []).append(item)
+    return render_template('products.html', groups=groups, products=results, categories=categories, icons=ICONS, promo=public_offer(), home=landing(results) if not request.args else None, recent=set(db.session.scalars(db.select(Product.id).where(enabled).order_by(Product.id.desc()).limit(4))), filters=filters, options=options, error=error), 400 if error else 200
 
 
 @shop.get('/products/<int:product_id>')
@@ -245,12 +248,32 @@ def storefront():
     from app.routes.orders import total
     from app.services.editorial import directory, category_slot, photo
     cart = db.session.get(Cart, session['cart_id']) if session.get('cart_id') else None
-    media = {p.stem: url_for('shop.media_file', slot=p.stem, v=p.stat().st_mtime_ns)
-             for p in directory().glob('*.webp')}
+    media = {}
+    for p in directory().glob('*.webp'):
+        try:
+            media[p.stem] = url_for('shop.media_file', slot=p.stem, v=p.stat().st_mtime_ns)
+        except FileNotFoundError:
+            continue
 
     def picture(p):
         return media.get(f'product-{p.id}') or ('/' + local if (local := photo(p.image_path)) else '')
 
-    return dict(media=media, category_slot=category_slot, picture=picture,
+    def alternate(p):
+        folder = Path(current_app.static_folder) / 'images' / str(p.id)
+        return next((f'/static/images/{p.id}/{f.name}' for f in sorted(folder.glob('*'))
+                     if f.suffix.lower() in ('.jpg', '.jpeg', '.webp', '.png') and
+                     f'/static/images/{p.id}/{f.name}' != picture(p)), '')
+
+    return dict(alternate=alternate, media=media, category_slot=category_slot, picture=picture,
                 bag_count=sum(i.quantity for i in cart.items) if cart else 0,
                 bag_total=total(cart) if cart else 0)
+
+
+@shop.get('/outline.svg')
+def outline():
+    from flask import Response
+    path = ICONS.get(request.args.get('category'), ICONS['عمومی'])
+    return Response(f'<svg xmlns="http://www.w3.org/2000/svg" width="480" height="620" '
+                    f'viewBox="-12 -19 48 62"><path d="{path}" stroke="#505050" '
+                    'stroke-width=".45" stroke-linejoin="round" fill="none"/></svg>',
+                    mimetype='image/svg+xml')
