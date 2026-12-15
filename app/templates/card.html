@@ -1,0 +1,32 @@
+{% set variants = groups[product.category, product.name] %}
+{% set fallback = url_for('shop.outline',category=product.category) %}
+{% set source = picture(product) or fallback %}
+{% set saved = product.id in session.get('saved', []) %}
+<article class="product-card">
+  <a class="product-visual" href="/products/{{ product.id }}">
+    <img loading="lazy" alt="{{ product.name }}" src="{{ source }}" data-base="{{ source }}" data-next="{{ alternate(product) }}" data-fallback="{{ fallback }}">
+    {% if not product.stock %}<span class="ribbon">ناموجود</span>
+    {% elif promo %}<span class="ribbon">۱۰٪ با کد {{ config.DISCOUNT_CODE }}</span>
+    {% elif not shelf and product.id in recent %}<span class="ribbon">جدید</span>{% endif %}
+  </a>
+  <form class="wish" method="post" action="/products/{{ product.id }}/save">
+    <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}">
+    <button aria-pressed="{{ 'true' if saved else 'false' }}" aria-label="علاقه‌مندی {{ product.name }}">{{ '♥' if saved else '♡' }}</button>
+  </form>
+  <div class="product-info">
+    <h3><a href="/products/{{ product.id }}">{{ product.name }}</a></h3>
+    <p class="price">{{ '{:,}'.format(product.price_toman) }} تومان</p>
+    <div class="sizes">
+      {% for size,items in variants|groupby('size') if size %}
+        {% set available = items|selectattr('stock')|first %}
+        <a href="/products/{{ (available or items[0]).id }}">{% if available %}{{ size }}{% else %}<s>{{ size }}</s>{% endif %}</a>
+      {% endfor %}
+    </div>
+    <div class="tones">
+      {% for color,items in variants|groupby('color') if color %}
+      {% set item = items|selectattr('stock')|first or items[0] %}
+      <a href="/products/{{ item.id }}" title="{{ color }}" data-tone="{{ color }}" data-photo="{{ picture(item) or fallback }}">{{ color }}</a>
+      {% endfor %}
+    </div>
+  </div>
+</article>

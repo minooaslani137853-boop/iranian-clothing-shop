@@ -1,0 +1,13 @@
+{% extends 'admin/base.html' %}
+{% block admin_title %}تصاویر ویترین{% endblock %}
+{% block admin_content %}
+<p>اسلاید افقی، بنر مربعی و دسته یا محصول عمودی انتخاب کنید. حداکثر حجم درخواست ۸ مگابایت، تا ۲۰ مگاپیکسل.</p>
+<form method="post" enctype="multipart/form-data" class="panel stack">
+<input type="hidden" name="csrf_token" value="{{ session.csrf_token }}">
+<label>جایگاه یا محصول<select name="slot">{% for key,label in slots.items() %}<option value="{{ key }}">{{ label }}</option>{% endfor %}</select></label>
+<label>تصویر<input name="photo" type="file" accept="image/jpeg,image/png,image/webp" required></label>
+<button>ذخیره تصویر</button>
+<button name="remove" value="1" formnovalidate class="button-quiet">حذف تصویر بارگذاری‌شده</button>
+</form>
+{% for key,label in slots.items() if key in media %}<article>{{ label }}<img width="160" loading="lazy" src="{{ media[key] }}" alt="{{ label }}"></article>{% endfor %}
+{% endblock %}

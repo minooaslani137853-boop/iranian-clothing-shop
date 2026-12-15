@@ -25,6 +25,8 @@ def normalize(value):
 
 @shop.before_app_request
 def prepare_request():
+    if request.endpoint == "admin.showcase":
+        request.max_content_length = 8 * 1024 * 1024
     g.user = db.session.get(User, session['user_id']) if session.get('user_id') else None
     if 'csrf_token' not in session:
         session['csrf_token'] = secrets.token_urlsafe(32)
@@ -136,7 +138,10 @@ def products():
     sort = request.args.get('sort')
     if sort in ('low', 'high'):
         results.sort(key=lambda p: p.price_toman, reverse=sort == 'high')
-    return render_template('products.html', products=results, categories=categories, icons=ICONS, promo=public_offer(), home=landing(results) if not request.args else None, recent=set(db.session.scalars(db.select(Product.id).where(enabled).order_by(Product.id.desc()).limit(4))), filters=filters, options=options, error=error), 400 if error else 200
+    groups = {}
+    for item in db.session.scalars(db.select(Product).where(enabled)):
+        groups.setdefault((item.category, item.name), []).append(item)
+    return render_template('products.html', groups=groups, products=results, categories=categories, icons=ICONS, promo=public_offer(), home=landing(results) if not request.args else None, recent=set(db.session.scalars(db.select(Product.id).where(enabled).order_by(Product.id.desc()).limit(4))), filters=filters, options=options, error=error), 400 if error else 200
 
 
 @shop.get('/products/<int:product_id>')
@@ -147,8 +152,9 @@ def product_detail(product_id):
     variants = Product.query.filter_by(name=product.name, category=product.category, is_active=True).all()
     folder = Path(current_app.static_folder) / 'images' / str(product.id)
     gallery = [f'images/{product.id}/{p.name}' for p in sorted(folder.glob('*')) if p.suffix.lower() in ('.jpg','.jpeg','.webp','.png')]
-    if product.image_path:
-        gallery.insert(0, product.image_path)
+    gallery = ["/static/" + path for path in gallery]
+    if main_photo := storefront()["picture"](product):
+        gallery.insert(0, main_photo)
     return render_template('product.html', gallery=gallery, product=product, variants=variants, reviews=Review.query.filter_by(product_id=product.id).all())
 
 
@@ -189,6 +195,7 @@ def review(pid):
 @shop.get('/info/<page>')
 def info(page):
     pages = {
+        'blog': ('بلاگ پوشه | لایه‌پوشی شهری', 'از یک تیشرت ساده شروع کن. پیراهن آزاد را با دکمه‌های باز روی آن بپوش و آستینش را تا آرنج برگردان. برای تعادل، شلوار راسته و کیفی هم‌رنگ تیشرت انتخاب کن.'),
         'about': ('درباره ما', 'پوشه فروشگاه پوشاک ایرانی است. لباس‌ها را بر اساس رنگ، اندازه و بودجه کنار هم ببینید و انتخاب‌های دلخواه را ذخیره کنید.'),
         'contact': ('تماس با ما', 'برای پیگیری خرید از پشتیبانی پایین صفحه استفاده کنید. کد پیگیری سفارش را بنویسید و اطلاعات بانکی نفرستید.'),
         'privacy': ('حریم خصوصی', 'ایمیل و رمز هش‌شده برای ورود، نام و تلفن و نشانی برای تحویل، و پیام‌ها برای رسیدگی به درخواست‌ها ذخیره می‌شوند. کوکی نشست، سبد و علاقه‌مندی‌ها را به مرورگر شما پیوند می‌دهد. روی دستگاه مشترک خارج شوید و داده‌های سایت را پاک کنید. نظر محصول عمومی است؛ مشخصات شخصی ننویسید. در صورت فعال بودن سرویس هوشمند، پرسش و مشخصات کالاها برای ارائه‌دهنده ارسال می‌شود. اطلاعات بانکی را فقط در درگاه وارد کنید. برای دسترسی، اصلاح، لغو عضویت خبرنامه یا حذف داده‌ها با پشتیبانی تماس بگیرید. سوابق لازم برای رسیدگی مالی و قانونی ممکن است باقی بمانند.'),
@@ -226,3 +233,47 @@ def landing(products):
                .filter(Product.id.in_(available.keys())).order_by(Review.id.desc()).limit(3).all())
     return dict(best=[available[i] for i, _ in sales if i in available][:4],
                 latest=list(available.values())[::-1][:4], voices=reviews)
+
+
+@shop.get('/media/<slot>.webp')
+def media_file(slot):
+    from flask import send_from_directory
+    from app.services.editorial import directory
+    return send_from_directory(directory(), slot + '.webp')
+
+
+@shop.app_context_processor
+def storefront():
+    from app.models import Cart
+    from app.routes.orders import total
+    from app.services.editorial import directory, category_slot, photo
+    cart = db.session.get(Cart, session['cart_id']) if session.get('cart_id') else None
+    media = {}
+    for p in directory().glob('*.webp'):
+        try:
+            media[p.stem] = url_for('shop.media_file', slot=p.stem, v=p.stat().st_mtime_ns)
+        except FileNotFoundError:
+            continue
+
+    def picture(p):
+        return media.get(f'product-{p.id}') or ('/' + local if (local := photo(p.image_path)) else '')
+
+    def alternate(p):
+        folder = Path(current_app.static_folder) / 'images' / str(p.id)
+        return next((f'/static/images/{p.id}/{f.name}' for f in sorted(folder.glob('*'))
+                     if f.suffix.lower() in ('.jpg', '.jpeg', '.webp', '.png') and
+                     f'/static/images/{p.id}/{f.name}' != picture(p)), '')
+
+    return dict(alternate=alternate, media=media, category_slot=category_slot, picture=picture,
+                bag_count=sum(i.quantity for i in cart.items) if cart else 0,
+                bag_total=total(cart) if cart else 0)
+
+
+@shop.get('/outline.svg')
+def outline():
+    from flask import Response
+    path = ICONS.get(request.args.get('category'), ICONS['عمومی'])
+    return Response(f'<svg xmlns="http://www.w3.org/2000/svg" width="480" height="620" '
+                    f'viewBox="-12 -19 48 62"><path d="{path}" stroke="#505050" '
+                    'stroke-width=".45" stroke-linejoin="round" fill="none"/></svg>',
+                    mimetype='image/svg+xml')

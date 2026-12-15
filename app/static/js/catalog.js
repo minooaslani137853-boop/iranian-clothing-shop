@@ -17,6 +17,7 @@ filters?.querySelector('#q').addEventListener('input', () => {
       if (doc.querySelector(selector)) document.querySelector(selector).replaceWith(doc.querySelector(selector))
     }
     document.querySelector('#landing')?.remove()
+    wireCards(document.querySelector('#results'))
     history.replaceState(null, '', url)
   }, 300)
 })
