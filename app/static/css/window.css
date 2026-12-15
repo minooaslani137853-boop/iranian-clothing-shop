@@ -171,3 +171,11 @@ body #widget:not([open]){border-radius:50%}
   .product-detail .swatches{margin-inline-start:54px;--sample:clamp(23px,8.5vw,39px);gap:10px}
   #preview .swatches{margin-inline-start:0}
 }
+.photo-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:1rem}
+.photo-list img{width:100%;aspect-ratio:4/5;object-fit:contain;background:var(--sand)}
+.photo-list button{width:100%;padding:.4rem;font-size:.85rem}
+.product-detail>div:first-child{min-width:0}
+.thumbnails{display:flex;gap:.55rem;overflow-x:auto;margin-top:1rem}
+.thumbnails .thumbnail{flex:0 0 76px;background:var(--paper);padding:3px}
+.thumbnail[aria-pressed=true]{border:2px solid var(--accent)}
+.thumbnails img{width:100%;aspect-ratio:4/5;object-fit:contain}

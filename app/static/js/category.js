@@ -25,3 +25,19 @@ document.querySelector('#name').addEventListener('input', event => {
   }
 })
 setSizes(false)
+
+const photos = document.getElementById('photos')
+const pending = document.getElementById('pending')
+photos.addEventListener('change', () => {
+  pending.querySelectorAll('img').forEach(img => URL.revokeObjectURL(img.src))
+  pending.replaceChildren()
+  for (const file of photos.files) {
+    const img = document.createElement('img')
+    img.alt = file.name
+    img.src = URL.createObjectURL(file)
+    pending.append(img)
+  }
+})
+document.querySelectorAll('.photo-list form').forEach(form => {
+  form.onsubmit = () => window.confirm('این عکس از گالری حذف شود؟ تغییرات ذخیره‌نشدهٔ فرم از دست می‌رود.')
+})

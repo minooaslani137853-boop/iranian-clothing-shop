@@ -1,4 +1,7 @@
 """Store re-encoded storefront media outside the application tree."""
+from contextlib import contextmanager
+from tempfile import TemporaryDirectory
+from time import time_ns
 from hashlib import sha256
 from pathlib import Path
 from uuid import uuid4
@@ -15,8 +18,8 @@ def directory():
     return Path(current_app.config.get('MEDIA_ROOT') or Path(current_app.instance_path) / 'media')
 
 
-def save_image(slot, stream):
-    folder = directory()
+def save_image(slot, stream, folder=None):
+    folder = folder or directory()
     folder.mkdir(parents=True, exist_ok=True)
     temporary = folder / f'{uuid4().hex}.tmp'
     try:
@@ -82,3 +85,39 @@ def color_target(items, selected):
     available = [item for item in items if item.stock]
     return next((item for item in available if item.size == selected.size),
                 (available or items)[0])
+
+
+def gallery_files(pid):
+    return sorted(directory().glob(f'gallery-{pid}-*.webp'))
+
+
+@contextmanager
+def append_gallery(pid, uploads):
+    """Validate the entire batch before publishing. Undo additions on commit failure."""
+    if not uploads:
+        yield
+        return
+    root = directory()
+    root.mkdir(parents=True, exist_ok=True)
+    prefix = f'gallery-{pid}-{time_ns()}-{uuid4().hex}'
+    published = []
+    with TemporaryDirectory(dir=root) as staging:
+        for index, upload in enumerate(uploads):
+            upload.stream.seek(0, 2)
+            if upload.stream.tell() > 8 * 1024 * 1024:
+                raise ValueError('هر عکس باید حداکثر ۸ مگابایت باشد.')
+            upload.stream.seek(0)
+            try:
+                save_image(f'{prefix}-{index:04}', upload.stream, Path(staging))
+            except (OSError, ValueError, Image.DecompressionBombError) as exc:
+                raise ValueError(f'عکس شماره {index + 1} معتبر نیست یا بیش از ۲۰ مگاپیکسل است.') from exc
+        try:
+            for path in sorted(Path(staging).glob('*.webp')):
+                target = root / path.name
+                path.replace(target)
+                published.append(target)
+            yield
+        except Exception:
+            for path in published:
+                path.unlink(missing_ok=True)
+            raise

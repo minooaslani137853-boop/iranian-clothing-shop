@@ -21,10 +21,12 @@ filters?.querySelector('#q').addEventListener('input', () => {
     history.replaceState(null, '', url)
   }, 300)
 })
-document.querySelectorAll('.thumbnail').forEach(button => {
-  button.onclick = () => {
-    document.querySelector('.detail-visual img').src = button.querySelector('img').src
-  }
+document.addEventListener('click', event => {
+  const button = event.target.closest('.thumbnail')
+  if (!button) return
+  const detail = button.closest('.product-detail')
+  detail.querySelector('.detail-visual img').src = button.querySelector('img').src
+  detail.querySelectorAll('.thumbnail').forEach(item => item.setAttribute('aria-pressed', item === button))
 })
 
 if ('IntersectionObserver' in window) {

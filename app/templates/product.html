@@ -4,7 +4,7 @@
 <section class="product-detail">
 <div>
 <div class="detail-visual"><img src="{{ gallery[0] if gallery else url_for('shop.outline',category=product.category) }}" alt="{{ product.name }}"></div>
-{% for path in gallery %}<button type="button" class="thumbnail"><img width="90" src="{{ path }}" alt="تصویر {{ loop.index }}"></button>{% endfor %}
+<div class="thumbnails">{% for path in gallery %}<button type="button" class="thumbnail" aria-pressed="{{ 'true' if loop.first else 'false' }}"><img width="90" src="{{ path }}" alt="تصویر {{ loop.index }}"></button>{% endfor %}</div>
 </div>
 <article>
 <nav class="muted"><a href="/products">خانه</a> ‹ <a href="{{ url_for('shop.products',category=product.category) }}">{{ product.category or 'محصولات' }}</a> ‹ {{ product.name }}</nav>

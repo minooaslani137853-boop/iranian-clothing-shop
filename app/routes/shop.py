@@ -26,9 +26,10 @@ def normalize(value):
 
 @shop.before_app_request
 def prepare_request():
-    if request.endpoint == "admin.showcase":
-        request.max_content_length = 8 * 1024 * 1024
     g.user = db.session.get(User, session['user_id']) if session.get('user_id') else None
+    if (g.user and g.user.is_admin and request.endpoint in
+            {'admin.showcase', 'admin.create_product', 'admin.edit_product'}):
+        request.max_content_length = 64 * 1024 * 1024
     if 'csrf_token' not in session:
         session['csrf_token'] = secrets.token_urlsafe(32)
     if request.method == 'POST':
@@ -160,14 +161,7 @@ def product_detail(product_id):
         return render_template('card.html', product=product, recent=set(recent),
                                shelf=request.args.get('shelf') == '1', promo=public_offer(),
                                groups={(product.category, product.name): variants})
-    folder = Path(current_app.static_folder) / 'images' / str(product.id)
-    gallery = [f'images/{product.id}/{p.name}' for p in sorted(folder.glob('*')) if p.suffix.lower() in ('.jpg','.jpeg','.webp','.png')]
-    gallery = ["/static/" + path for path in gallery]
-    assets = storefront()
-    if back := assets["media"].get(f"back-{product.id}"):
-        gallery.insert(0, back)
-    if main_photo := assets["color_photo"](product, variants):
-        gallery.insert(0, main_photo)
+    gallery = storefront()['product_gallery'](product, variants)
     similar = Product.query.filter(Product.is_active, Product.category == product.category, Product.name != product.name, Product.stock > 0).limit(4).all()
     groups = {(p.category, p.name): Product.query.filter_by(category=p.category, name=p.name, is_active=True).all() for p in similar}
     return render_template('product.html', similar=similar, groups=groups, info=details(product.id), fields=ITEM_FIELDS, recent=set(), gallery=gallery, product=product, variants=variants, reviews=Review.query.filter_by(product_id=product.id).all())
@@ -272,25 +266,44 @@ def storefront():
         except FileNotFoundError:
             continue
 
+    galleries = {}
+    for key in sorted(media):
+        if key.startswith('gallery-'):
+            galleries.setdefault(key.split('-')[1], []).append(key)
+
+    def upload_slots(pid):
+        keys = [f'product-{pid}', f'back-{pid}', *galleries.get(str(pid), [])]
+        return [key for key in keys if key in media]
+
+    def product_gallery(p, variants=()):
+        slots = upload_slots(p.id)
+        urls = [media[key] for key in slots]
+        if f'product-{p.id}' not in media and (local := photo(p.image_path)):
+            urls.insert(0, '/' + local)
+        folder = Path(current_app.static_folder) / 'images' / str(p.id)
+        urls.extend(f'/static/images/{p.id}/{f.name}' for f in sorted(folder.glob('*'))
+                    if f.suffix.lower() in ('.jpg', '.jpeg', '.webp', '.png'))
+        if not urls:
+            for other in variants:
+                if other.id != p.id and other.color == p.color:
+                    urls = product_gallery(other)
+                    if urls:
+                        break
+        return list(dict.fromkeys(urls))
+
     def picture(p):
-        return media.get(f'product-{p.id}') or ('/' + local if (local := photo(p.image_path)) else '')
+        return next(iter(product_gallery(p)), '')
 
     def color_photo(p, variants):
-        # Sizes without their own image share only a sibling of the same color.
-        return picture(p) or next((url for other in variants if other.color == p.color
-                                   and (url := picture(other))), '')
+        return next(iter(product_gallery(p, variants)), '')
 
-    def alternate(p):
-        if back := media.get(f"back-{p.id}"):
-            return back
-        folder = Path(current_app.static_folder) / 'images' / str(p.id)
-        return next((f'/static/images/{p.id}/{f.name}' for f in sorted(folder.glob('*'))
-                     if f.suffix.lower() in ('.jpg', '.jpeg', '.webp', '.png') and
-                     f'/static/images/{p.id}/{f.name}' != picture(p)), '')
+    def alternate(p, variants=()):
+        urls = product_gallery(p, variants)
+        return urls[1] if len(urls) > 1 else ''
 
     store = details()
     has_branches = any(value for key, value in store.items() if key.startswith("branch-"))
-    return dict(color_photo=color_photo, color_target=color_target, store=store, has_branches=has_branches, alternate=alternate, media=media, category_slot=category_slot, picture=picture,
+    return dict(upload_slots=upload_slots, product_gallery=product_gallery, color_photo=color_photo, color_target=color_target, store=store, has_branches=has_branches, alternate=alternate, media=media, category_slot=category_slot, picture=picture,
                 bag_count=sum(i.quantity for i in cart.items) if cart else 0,
                 bag_total=total(cart) if cart else 0)
 

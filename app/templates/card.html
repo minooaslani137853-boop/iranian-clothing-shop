@@ -4,7 +4,7 @@
 {% set saved = product.id in session.get('saved', []) %}
 <article class="product-card" data-shelf="{{ 1 if shelf else 0 }}" data-product="{{ product.id }}">
   <div class="card-photo"><a class="product-visual" href="/products/{{ product.id }}">
-    <img loading="lazy" alt="{{ product.name }}" src="{{ source }}" data-base="{{ source }}" data-next="{{ alternate(product) }}" data-fallback="{{ fallback }}">
+    <img loading="lazy" alt="{{ product.name }}" src="{{ source }}" data-base="{{ source }}" data-next="{{ alternate(product, variants) }}" data-fallback="{{ fallback }}">
     {% if not product.stock %}<span class="ribbon">ناموجود</span>
     {% elif promo %}<span class="ribbon">۱۰٪ با کد {{ config.DISCOUNT_CODE }}</span>
     {% elif not shelf and product.id in recent %}<span class="ribbon">جدید</span>{% endif %}

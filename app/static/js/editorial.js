@@ -131,7 +131,6 @@ document.addEventListener('click', async event => {
     const doc = new DOMParser().parseFromString(await response.text(), 'text/html')
     const section = doc.querySelector('.product-detail')
     if (!section) throw Error()
-    section.querySelectorAll('.thumbnail').forEach(button => button.remove())
     const quantity = section.querySelector('#quantity')
     if (quantity) {
       quantity.id = 'preview-quantity'

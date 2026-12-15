@@ -27,7 +27,7 @@ def install(app):
         h['X-Content-Type-Options'] = 'nosniff'
         h['Referrer-Policy'] = 'no-referrer'
         h['X-Frame-Options'] = 'DENY'
-        h['Content-Security-Policy'] = "default-src 'self'; img-src 'self' data:; object-src 'none'; frame-ancestors 'none'; base-uri 'none'"
+        h['Content-Security-Policy'] = "default-src 'self'; img-src 'self' data: blob:; object-src 'none'; frame-ancestors 'none'; base-uri 'none'"
         if request.endpoint != 'static':
             h['Cache-Control'] = 'no-store'
         if app.config.get('PRODUCTION'):
