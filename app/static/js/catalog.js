@@ -39,7 +39,8 @@ const clock = document.querySelector('[data-end]')
 if (clock) {
   function tick() {
     const left = Math.ceil(clock.dataset.end - Date.now()/1000)
-    if (left <= 0) return location.reload()
+    if (!clock.isConnected) return
+    if (left <= 0) { clock.closest(".deal").textContent = "مهلت این پیشنهاد تمام شد." ; return }
     clock.textContent = [Math.floor(left/3600), Math.floor(left/60)%60, left%60]
       .map(value => String(value).padStart(2,'0')).join(':')
     setTimeout(tick,1000)

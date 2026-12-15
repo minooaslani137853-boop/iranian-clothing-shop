@@ -82,6 +82,8 @@ def edit_product_form(product):
                 db.session.add(product)
             for key, value in values.items():
                 setattr(product, key, value)
+            from app.services.catalog import register_existing
+            register_existing()
             db.session.commit()
             flash('محصول با موفقیت ذخیره شد.', 'success')
             return redirect(url_for('admin.products'))

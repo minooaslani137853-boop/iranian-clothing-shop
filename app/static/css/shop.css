@@ -87,3 +87,7 @@ summary{cursor:pointer;font-weight:700}
 .category-editor fieldset{min-width:0;border:1px solid var(--line);border-radius:16px;margin-bottom:1rem}
 .category-editor summary{padding:1rem 0}
 .category-editor input[type=color]{width:70px;padding:3px;height:44px}
+.ui{width:1.3em;height:1.3em;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linejoin:round;stroke-linecap:round;vertical-align:middle;margin-inline-end:.32rem}
+.benefits .ui{display:block;margin:.6rem auto;width:2rem;height:2rem}
+#landing .departments a{overflow-wrap:anywhere}
+.product-visual .ribbon{max-width:55%;overflow-wrap:anywhere}

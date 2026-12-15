@@ -6,7 +6,7 @@
   <a class="button" href="#catalog">شروع خرید</a> <a class="button-quiet" href="/style">دستیار استایل ↗</a></div>
   <img src="/static/images/cover.webp" alt="ترکیب مانتوی مرجانی، روسری زیتونی و کیف چرمی" fetchpriority="high">
 </section>
-<div class="benefits"><a href="/orders">پیگیری ارسال</a><a href="/info/terms">راهنمای بازگشت کالا</a><a href="/info/contact">پشتیبانی خرید</a></div>
+<div class="benefits"><a href="/orders"><svg class="ui" aria-hidden="true"><use href="/static/images/ui.svg#truck"/></svg>پیگیری ارسال</a><a href="/info/terms"><svg class="ui" aria-hidden="true"><use href="/static/images/ui.svg#return"/></svg>راهنمای بازگشت کالا</a><a href="/info/contact"><svg class="ui" aria-hidden="true"><use href="/static/images/ui.svg#chat"/></svg>پشتیبانی خرید</a></div>
 <h2>امروز دنبال چه می‌گردی؟</h2>
 <nav class="departments" aria-label="دسته‌بندی‌ها">
 {% for category in options.category %}
@@ -19,7 +19,7 @@
 {% else %}<p>{{ 'با ثبت خریدها، محبوب‌ترین مدل‌ها اینجا معرفی می‌شوند.' if loop.index==1 else 'برای اطلاع از ورود مدل‌ها به خبرنامه بپیوندید.' }}</p>{% endfor %}
 </div></section>
 {% endfor %}
-<section class="deal"><h2>پیشنهاد ویژه</h2>
+<section class="deal"><h2><svg class="ui" aria-hidden="true"><use href="/static/images/ui.svg#tag"/></svg>پیشنهاد ویژه</h2>
 {% if promo %}<p>۱۰٪ تخفیف روی سبد خرید با کد <b>{{ config.DISCOUNT_CODE }}</b></p><strong dir="ltr" data-end="{{ promo }}"></strong> <a href="#catalog">دیدن مدل‌ها</a>
 {% else %}<p>خبر تخفیف‌های بعدی را در ایمیلت دریافت کن.</p><a href="#join">عضویت در خبرنامه</a>{% endif %}</section>
 <section class="guide"><h2>چه سایزی؟ با چه رنگی؟</h2><p>قد، وزن و فرم دلخواهت را به دستیار هوشمند بگو تا سایز تقریبی و ترکیب‌های هماهنگ را پیشنهاد کند.</p><a class="button" href="/style">ست من را بساز</a></section>
@@ -30,7 +30,7 @@
 <details><summary>بدون حساب هم می‌توانم خرید کنم؟</summary>بله، برای پیگیری سفارش مهمان با همین مرورگر به سفارش‌ها سر بزن.</details>
 <details><summary>چطور سایزم را پیدا کنم؟</summary>از دستیار استایل کمک بگیر و سایز پیشنهادی را با مشخصات محصول مقایسه کن.</details>
 <details><summary>اگر سفارش با انتخابم فرق داشت چه کنم؟</summary>کد پیگیری را برای پشتیبانی بفرست و تا دریافت راهنمایی، برچسب کالا را نگه دار.</details></section>
-<form id="join" method="post" action="/newsletter"><h2>تازه‌ها را از دست نده</h2>
+<form id="join" method="post" action="/newsletter"><h2><svg class="ui" aria-hidden="true"><use href="/static/images/ui.svg#mail"/></svg>تازه‌ها را از دست نده</h2>
 <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}">
 <label>ایمیل <input dir="ltr" type="email" autocomplete="email" required maxlength="254" name="email"></label>
 <button>عضویت در خبرنامه</button><p>با عضویت، دریافت ایمیل‌های پوشه را می‌پذیری. لغو عضویت از طریق پشتیبانی امکان‌پذیر است.</p></form>

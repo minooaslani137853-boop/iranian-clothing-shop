@@ -141,7 +141,7 @@ class Subscriber(db.Model):
 class Category(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     name = db.Column(db.String(100), nullable=False, unique=True)
-    parent_id = db.Column(db.ForeignKey('category.id', ondelete='RESTRICT'))
+    parent_id = db.Column(db.ForeignKey('category.id'))
     icon = db.Column(db.Text, default='عمومی', nullable=False)
     color = db.Column(db.Text, default='#984238', nullable=False)
     active = db.Column(db.Boolean, default=True, nullable=False)

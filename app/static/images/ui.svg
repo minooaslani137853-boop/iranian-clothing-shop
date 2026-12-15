@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg">
+ <symbol id="truck" viewBox="0 0 24 24"><path d="M2 17V5h12v12H8m6-9h4l4 5v4h-2m-6 0h2M2 17h2"/><circle cx="6" cy="17" r="2"/><circle cx="18" cy="17" r="2"/></symbol>
+ <symbol id="return" viewBox="0 0 24 24"><path d="M8 4 3 9l5 5M3 9h12a5 5 0 0 1 0 10H8"/></symbol>
+ <symbol id="chat" viewBox="0 0 24 24"><path d="M5 4h14q2 0 2 2v10q0 2-2 2H9l-6 4V6q0-2 2-2M8 9h8m-8 4h5"/></symbol>
+ <symbol id="spark" viewBox="0 0 24 24"><path d="M10 3Q10 12 2 13q8 1 8 9 1-8 9-9-8-1-9-10m8 0v6m-3-3h6"/></symbol>
+ <symbol id="bag" viewBox="0 0 24 24"><path d="M5 8h14l2 13H3zM9 10V6a3 3 0 0 1 6 0v4"/></symbol>
+ <symbol id="heart" viewBox="0 0 24 24"><path d="M12 21 4 13C-2 6 7 0 12 7c5-7 14-1 8 6z"/></symbol>
+ <symbol id="mail" viewBox="0 0 24 24"><path d="M2 5h20v14H2zM2 5l10 8 10-8"/></symbol>
+ <symbol id="tag" viewBox="0 0 24 24"><path d="M3 3h9l10 10-9 9L3 12z"/><circle cx="8" cy="8" r="1"/></symbol>
+</svg>

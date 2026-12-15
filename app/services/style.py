@@ -55,7 +55,7 @@ def suggestions(question, size, products, provider):
         requested.append('اکسسوری')
     if 'شال' in question or 'روسری' in question:
         requested.append('شال و روسری')
-    if 'ست' in question:
+    if "ست" in question.split():
         requested.extend(['کلاه', 'کمربند'])
     ranked = sorted(products, key=score, reverse=True)
     lead = [next((p for p in ranked if p.category == c), None) for c in dict.fromkeys(requested)]
