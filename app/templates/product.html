@@ -1,1 +1,20 @@
-{% extends 'base.html' %}{% block title %}{{ product.name }} | فروشگاه لباس ایرانی{% endblock %}{% block content %}<a class="back-link" href="{{ url_for('shop.products') }}">محصولات / {{ product.category or 'پوشاک' }}</a><section class="product-detail"><div class="detail-visual">{% if product.image_path and not product.image_path.startswith(('http:', 'https:', '//')) %}<img src="{{ url_for('static', filename=product.image_path) }}" alt="{{ product.name }}">{% else %}<span class="textile-pattern" aria-hidden="true">پ</span>{% endif %}</div><article><p class="eyebrow">انتخابی از پوشه</p><h1>{{ product.name }}</h1><p class="price large-price">{{ '{:,}'.format(product.price_toman) }} تومان</p><p>{{ product.description }}</p><dl class="specs"><div><dt>دسته</dt><dd>{{ product.category }}</dd></div><div><dt>سایز</dt><dd>{{ product.size }}</dd></div><div><dt>رنگ</dt><dd>{{ product.color }}</dd></div><div><dt>موجودی</dt><dd>{{ product.stock }}</dd></div></dl>{% if product.stock %}<form class="stack" method="post" action="{{ url_for('orders.add_item') }}"><input type="hidden" name="csrf_token" value="{{ session.csrf_token }}"><input type="hidden" name="product_id" value="{{ product.id }}"><div class="field"><label for="quantity">تعداد</label><input id="quantity" type="number" name="quantity" min="1" max="{{ product.stock }}" value="1" required></div><button>افزودن به سبد</button></form>{% else %}<p class="notice">این محصول فعلاً ناموجود است.</p>{% endif %}</article></section>{% endblock %}
+{% extends 'base.html' %}{% block title %}{{ product.name }} | فروشگاه لباس ایرانی{% endblock %}{% block content %}<a class="back-link" href="{{ url_for('shop.products') }}">محصولات / {{ product.category or 'پوشاک' }}</a><section class="product-detail"><div class="detail-visual">{% if gallery %}<img src="{{ url_for('static', filename=gallery[0]) }}" alt="{{ product.name }}">{% else %}<span class="textile-pattern" aria-hidden="true">پ</span>{% endif %}</div><article><p class="eyebrow">انتخابی از پوشه</p><h1>{{ product.name }}</h1><p class="price large-price">{{ '{:,}'.format(product.price_toman) }} تومان</p><p>{{ product.description }}</p><dl class="specs"><div><dt>دسته</dt><dd>{{ product.category }}</dd></div><div><dt>سایز</dt><dd>{{ product.size }}</dd></div><div><dt>رنگ</dt><dd>{{ product.color }}</dd></div><div><dt>موجودی</dt><dd>{{ product.stock }}</dd></div></dl>{% if product.stock %}<form class="stack" method="post" action="{{ url_for('orders.add_item') }}"><input type="hidden" name="csrf_token" value="{{ session.csrf_token }}"><input type="hidden" name="product_id" value="{{ product.id }}"><div class="field"><label for="quantity">تعداد</label><input id="quantity" type="number" name="quantity" min="1" max="{{ product.stock }}" value="1" required></div><button>افزودن به سبد</button></form>{% else %}<p class="notice">این محصول فعلاً ناموجود است.</p>{% endif %}{% for path in gallery %}<button type="button" class="thumbnail"><img width="55" src="{{ url_for("static", filename=path) }}" alt="تصویر {{ loop.index }}"></button>{% endfor %}</article></section>
+<section class="picks">
+<h2>رنگ و سایز</h2>
+{% for p in variants %}
+<a href="/products/{{ p.id }}" {% if p.id==product.id %}aria-current="page"{% endif %}>
+{% if p.image_path %}<img width="72" src="{{ url_for('static',filename=p.image_path) }}" alt="{{ p.name }}">{% endif %}
+{{ p.color }} · {{ p.size }} {{ '' if p.stock else 'ناموجود' }}</a>
+{% endfor %}
+<form method="post" action="/products/{{ product.id }}/save">
+<input type="hidden" name="csrf_token" value="{{ session.csrf_token }}">
+<input type="submit" value="{{ '♥ حذف از علاقه‌مندی‌ها' if product.id in session.get('saved',[]) else '♡ ذخیره در علاقه‌مندی‌ها' }}">
+</form></section>
+<section class="panel"><h2>نظر خریداران</h2>
+{% for r in reviews %}<p>{{ '★' * r.stars }} · {{ r.body }}</p>{% else %}هنوز نظری ثبت نشده است.{% endfor %}
+{% if g.user %}<form class="stack" method="post" action="/products/{{ product.id }}/review">
+<input type="hidden" name="csrf_token" value="{{ session.csrf_token }}">
+<label>امتیاز از پنج<input name="stars" type="number" min="1" max="5" required></label>
+<label>نظر شما<textarea maxlength="600" required name="body"></textarea></label>
+<input type="submit" value="ثبت یا ویرایش نظر"></form>{% else %}<a href="/login">ورود برای ثبت نظر</a>{% endif %}</section>
+{% endblock %}

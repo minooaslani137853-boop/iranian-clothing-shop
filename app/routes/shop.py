@@ -1,4 +1,6 @@
 """Persian storefront and session authentication."""
+from pathlib import Path
+from flask import current_app
 import hmac
 import re
 import secrets
@@ -133,7 +135,11 @@ def product_detail(product_id):
     if product is None or not product.is_active:
         abort(404)
     variants = Product.query.filter_by(name=product.name, category=product.category, is_active=True).all()
-    return render_template('product.html', product=product, variants=variants, reviews=Review.query.filter_by(product_id=product.id).all())
+    folder = Path(current_app.static_folder) / 'images' / str(product.id)
+    gallery = [f'images/{product.id}/{p.name}' for p in sorted(folder.glob('*')) if p.suffix.lower() in ('.jpg','.jpeg','.webp','.png')]
+    if product.image_path:
+        gallery.insert(0, product.image_path)
+    return render_template('product.html', gallery=gallery, product=product, variants=variants, reviews=Review.query.filter_by(product_id=product.id).all())
 
 
 @shop.app_errorhandler(404)
