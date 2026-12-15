@@ -29,7 +29,8 @@ def snapshot(cart):
 
 
 def total(cart):
-    return sum(item.quantity * item.product.price_toman for item in cart.items)
+    subtotal = sum(item.quantity * item.product.price_toman for item in cart.items)
+    return subtotal - subtotal // 10 if session.get("discount") else subtotal
 
 
 def error(message, status=400):
@@ -181,3 +182,13 @@ def confirmation(tracking_code):
     if purchase is None:
         abort(404)
     return render_template('confirmation.html', purchase=purchase)
+
+
+@orders.post('/discount')
+def discount():
+    code = request.form.get('code', '').strip()
+    if code and code != current_app.config.get('DISCOUNT_CODE'):
+        return error('کد تخفیف معتبر نیست.')
+    session['discount'] = bool(code)
+    session.pop('checkout', None)
+    return redirect(url_for('orders.cart_page'))
