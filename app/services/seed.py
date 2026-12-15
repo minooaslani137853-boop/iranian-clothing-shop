@@ -1,6 +1,7 @@
 """Non-destructive demo inventory. One stable key per model and category."""
 from app.extensions import db
 from app.models import Category, Product, SeedEntry
+from app.services.sizes import split_sizes
 from app.services.catalog import FAMILIES, ordered, register_existing
 
 MODELS = 'ترمه آوا دیبا یارا باران نارنج سارینا مهتاب لاله سایه نسترن صدف شمیم مرجان رها بهار آبان دریا نیلوفر اطلسی'.split()
@@ -47,7 +48,7 @@ def seed():
         if c.family is None:
             label = c.name
             detail = 'برای هماهنگی بیشتر، این مدل را کنار رنگ‌های خنثی امتحان کنید.'
-        sizes = c.sizes.split(',')
+        sizes = split_sizes(c.sizes)
         for j, model in enumerate(MODELS):
             key = f'{c.id}/{j}'
             if key in existing:

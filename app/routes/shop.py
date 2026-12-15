@@ -1,5 +1,6 @@
 """Persian storefront and session authentication."""
 from app.services.catalog import ordered, hidden, visible, ICONS
+from app.services.sizes import persian, size_options
 from app.services.offer import public_offer
 from app.services.editorial import details, ITEM_FIELDS, color_posts, color_target
 import hmac
@@ -142,8 +143,7 @@ def products():
     for item in db.session.scalars(db.select(Product).where(enabled)):
         groups.setdefault(item.model_key, []).append(item)
     home = landing(results) if not request.args else None
-    if home:
-        results = color_posts(results)
+    results = color_posts(results)
     return render_template('products.html', groups=groups, products=results, categories=categories, icons=ICONS, promo=public_offer(), home=home, recent=set(db.session.scalars(db.select(Product.id).where(enabled).order_by(Product.id.desc()).limit(4))), filters=filters, options=options, error=error), 400 if error else 200
 
 
@@ -159,10 +159,22 @@ def product_detail(product_id):
         return render_template('card.html', product=product, recent=set(recent),
                                shelf=request.args.get('shelf') == '1', promo=public_offer(),
                                groups={product.model_key: variants})
+    from app.models import CartItem
+    same_color = sorted((p for p in variants if p.color == product.color), key=lambda p: p.id)
+    # Catalog links ask for a choice. A direct link to a specific secondary SKU
+    # or a size chip already identifies a size.
+    requested = request.args.get('size')
+    selected = bool(product.stock and (
+        len({p.size for p in variants}) == 1 or requested == product.size or
+        (requested is None and not request.args.get('choose') and product != same_color[0])))
+    in_cart = db.session.get(CartItem, (session['cart_id'], product.id)) if session.get('cart_id') else None
+    remaining = max(0, product.stock - (in_cart.quantity if in_cart else 0)) if selected else 0
+    info = details(product.id) or details(same_color[0].id)
     gallery = storefront()['product_gallery'](product, variants)
     similar = Product.query.filter(Product.is_active, Product.category == product.category, Product.gender == product.gender, Product.name != product.name, Product.stock > 0).limit(4).all()
     groups = {p.model_key: Product.query.filter_by(category=p.category, name=p.name, gender=p.gender, is_active=True).all() for p in similar}
-    return render_template('product.html', similar=similar, groups=groups, info=details(product.id), fields=ITEM_FIELDS, recent=set(), gallery=gallery, product=product, variants=variants, reviews=Review.query.filter_by(product_id=product.id).all())
+    return render_template('product.html', similar=similar, groups=groups, info=info, selected=selected, remaining=remaining,
+                           available=any(p.stock for p in same_color), fields=ITEM_FIELDS, recent=set(), gallery=gallery, product=product, variants=variants, reviews=Review.query.filter_by(product_id=product.id).all())
 
 
 @shop.app_errorhandler(404)
@@ -298,7 +310,7 @@ def storefront():
 
     store = details()
     has_branches = any(value for key, value in store.items() if key.startswith("branch-"))
-    return dict(ordered_images=ordered_images, upload_slots=upload_slots, product_gallery=product_gallery, color_photo=color_photo, color_target=color_target, store=store, has_branches=has_branches, alternate=alternate, media=media, category_slot=category_slot, picture=picture,
+    return dict(size_options=size_options, persian=persian, ordered_images=ordered_images, upload_slots=upload_slots, product_gallery=product_gallery, color_photo=color_photo, color_target=color_target, store=store, has_branches=has_branches, alternate=alternate, media=media, category_slot=category_slot, picture=picture,
                 bag_count=sum(i.quantity for i in cart.items) if cart else 0,
                 bag_total=total(cart) if cart else 0)
 

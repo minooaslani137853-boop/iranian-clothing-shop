@@ -27,7 +27,7 @@ def get_cart():
 
 
 def snapshot(cart):
-    return [[item.product_id, item.quantity, item.product.price_toman] for item in sorted(cart.items, key=lambda i: i.product_id)]
+    return [[item.product_id, item.quantity, item.product.price_toman, item.product.color, item.product.size] for item in sorted(cart.items, key=lambda i: i.product_id)]
 
 
 def total(cart):
@@ -70,7 +70,21 @@ def add_item():
     count = quantity + (item.quantity if item else 0)
     if not product or not visible(product) or count > product.stock:
         return error('محصول فعال نیست یا موجودی کافی نیست.')
+    size = request.form.get('size')
+    if size is None:
+        # Old clients can identify a single-size product by its ID alone.
+        multiple = Product.query.filter_by(name=product.name, category=product.category,
+                                           gender=product.gender,
+                                           is_active=True).filter(Product.size != product.size).first()
+        if multiple:
+            return error('لطفاً سایز را انتخاب کنید')
+    elif size != product.size:
+        return error('سایز انتخابی معتبر نیست.')
+    if request.form.get('color', product.color) != product.color:
+        return error('رنگ انتخابی معتبر نیست.')
     if item:
+        if item.needs_size:
+            return error('ردیف قدیمی را از سبد حذف و سایز را دوباره انتخاب کنید.')
         item.quantity = count
     else:
         db.session.add(CartItem(cart=cart, product=product, quantity=count))
@@ -113,6 +127,8 @@ def delete_item(product_id):
 def checkout():
     cart = get_cart()
     if request.method == 'GET':
+        if any(i.needs_size for i in cart.items):
+            return error('ردیف قدیمی را از سبد حذف و سایز را دوباره انتخاب کنید.')
         if not cart.items:
             return error('سبد خرید خالی است.')
         session['checkout'] = {'key': secrets.token_urlsafe(32), 'snapshot': snapshot(cart), 'amount': total(cart)}
@@ -141,7 +157,7 @@ def checkout():
             db.session.rollback()
             return error('سبد یا قیمت تغییر کرده است؛ مبلغ تازه را دوباره تأیید کنید.', 409)
         blocked = hidden()
-        if any(i.product.category in blocked or not i.product.is_active or i.quantity > i.product.stock for i in cart.items):
+        if any(i.needs_size or i.product.category in blocked or not i.product.is_active or i.quantity > i.product.stock for i in cart.items):
             db.session.rollback()
             return error('موجودی کافی نیست؛ سبد را اصلاح کنید.', 409)
         amount = total(cart)
@@ -156,7 +172,7 @@ def checkout():
             raise PaymentError('Receipt mismatch')
         purchase = CustomerOrder(cart=cart, user_id=user_id, checkout_key=pending['key'], recipient_name=name, phone=phone, address=address, total_toman=amount, status='pending' if isinstance(receipt, PendingPayment) else 'mock_paid', payment_provider=receipt.provider, payment_reference=receipt.reference)
         for item in list(cart.items):
-            purchase.items.append(OrderItem(product=item.product, product_name=item.product.name, unit_price_toman=item.product.price_toman, quantity=item.quantity))
+            purchase.items.append(OrderItem(product=item.product, variant_label=item.product.variant_label, product_name=item.product.name, unit_price_toman=item.product.price_toman, quantity=item.quantity))
             item.product.stock -= item.quantity
             db.session.delete(item)
         db.session.add(purchase)

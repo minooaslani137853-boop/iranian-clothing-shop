@@ -1,19 +1,43 @@
 {% extends 'admin/base.html' %}
 {% block admin_title %}{{ 'ویرایش محصول' if product else 'محصول جدید' }}{% endblock %}
 {% macro value(key) %}{{ request.form.get(key, product|attr(key) if product else '') }}{% endmacro %}
+{% macro inventory_row(prefix, selected, count, first=false) %}
+<tr>
+<td><select aria-label="سایز" required name="{{ prefix }}{{ 'size' if first else 'extra_size' }}"
+  {% if first %}id="{{ prefix }}size" data-part="size"{% endif %}>
+  <option value="">انتخاب</option>
+  {% for option in options %}<option {% if option == selected %}selected{% endif %}>{{ option }}</option>{% endfor %}
+</select></td>
+<td><input aria-label="موجودی" type="number" min="0" max="9223372036854775807" required
+  name="{{ prefix }}{{ 'stock' if first else 'extra_stock' }}" value="{{ count }}"
+  {% if first %}id="{{ prefix }}stock" data-part="stock"{% endif %}></td>
+<td>{% if not first %}<input type="button" class="remove-size button-quiet" value="حذف">{% endif %}</td>
+</tr>
+{% endmacro %}
 {% macro variant(key, row, primary=false) %}
 {% set prefix = '' if primary else 'v'~key~'_' %}
 <fieldset class="variant" data-key="{{ key }}">
-<legend>{{ 'رنگ اصلی' if primary else 'رنگ یا سایز جدید' }}</legend>
+<legend>{{ 'رنگ اصلی' if primary else 'رنگ جدید' }}</legend>
 {% if not primary %}<input type="hidden" name="variant" value="{{ key }}">{% endif %}
 <div class="studio-fields">
-{% for field,label in [('color','رنگ'),('size','سایز'),('price_toman','قیمت (تومان)'),('stock','موجودی')] %}
+{% for field,label in [('color','رنگ'),('price_toman','قیمت (تومان)')] %}
 <label>{{ label }}
 <input name="{{ prefix~field }}" id="{{ prefix~field }}" data-part="{{ field }}"
 {% if field in ('price_toman','stock') %}type="number" min="0" max="9223372036854775807" required
 {% else %}maxlength="100" list="{{ field }}-options" {% if field=='color' and not primary %}required{% endif %}{% endif %}
 value="{{ value(field) if primary else row.get(field,'') }}"></label>
 {% endfor %}
+</div>
+<table class="inventory" data-prefix="{{ prefix }}">
+<thead><tr><th>سایز</th><th>موجودی</th><th></th></tr></thead>
+<tbody>
+{{ inventory_row(prefix, (value('size') if primary else row.get('size')) or free, value('stock') if primary else row.get('stock',''), true) }}
+{% for size,count in extra_sizes(prefix) %}{{ inventory_row(prefix, size, count) }}{% endfor %}
+</tbody>
+</table>
+<div class="actions">
+<input class="button-quiet add-size" type="button" value="افزودن سایز">
+<input class="button-quiet standard-sizes" type="button" value="افزودن سایزهای استاندارد">
 </div>
 <label>عکس‌های این رنگ
 <input id="{{ prefix }}photos" type="file" name="{{ prefix }}photos" multiple accept="image/jpeg,image/png,image/webp">
@@ -70,23 +94,40 @@ value="{{ value(field) if primary else row.get(field,'') }}"></label>
 </section>
 <section class="panel">
 <h2>رنگ‌ها و موجودی</h2>
-<p class="muted">برای هر رنگ یا سایز یک ردیف بسازید. برای چند سایز از یک رنگ، یک گالری کافی است.</p>
+<p class="muted">برای هر رنگ، سایزها و تعداد هر کدام را جدا ثبت کنید. موجودی صفر یعنی ناموجود. همهٔ سایزهای یک رنگ می‌توانند از یک گالری استفاده کنند.</p>
 <small>هر تصویر JPEG، PNG یا WebP تا ۸ مگابایت و ۲۰ مگاپیکسل. مجموع درخواست تا ۶۴ مگابایت. عکس‌های جدید به گالری قبلی اضافه می‌شوند.</small>
 <p class="gallery-hint">عکس اول، تصویر اصلی محصول است. با «انتخاب اصلی» آن را عوض کنید یا با دکمه‌های «قبل» و «بعد» ترتیب را تغییر دهید. عکس دوم با حرکت نشانگر روی کارت نمایش داده می‌شود.</p>
-<div id="variants">
+<div id="variants" data-standard="{{ standard|join(',') }}" data-free="{{ free }}">
 {{ variant('main', {}, true) }}
 {% for row in rows %}{{ variant(row.key,row) }}{% endfor %}
 </div>
-<input class="button-quiet" type="button" id="add-color" value="＋ افزودن رنگ یا سایز دیگر">
+<input class="button-quiet" type="button" id="add-color" value="＋ افزودن رنگ دیگر">
 </section>
+{% if siblings %}
+<section class="panel">
+<h2>موجودی سایر سایزها و رنگ‌های ثبت‌شده</h2>
+<table class="inventory existing">
+<thead><tr><th>رنگ و سایز</th><th>موجودی</th></tr></thead><tbody>
+{% for sibling in siblings %}
+<tr data-color="{{ sibling.color }}" data-size="{{ sibling.size }}">
+<td><a href="/admin/products/{{ sibling.id }}/edit">{{ sibling.variant_label or 'تک‌سایز' }}</a></td>
+<td><input type="hidden" name="inventory_{{ sibling.id }}_original" value="{{ sibling.stock }}">
+<input type="number" min="0" required aria-label="موجودی {{ sibling.variant_label }}"
+ name="inventory_{{ sibling.id }}" value="{{ request.form.get('inventory_'~sibling.id, sibling.stock) }}"></td>
+</tr>
+{% endfor %}
+</tbody></table>
+</section>
+{% endif %}
 <div class="actions panel">
 <label class="checkbox"><input type="checkbox" name="is_active" value="1" {% if (request.method == 'POST' and request.form.get('is_active') == '1') or (request.method == 'GET' and (not product or product.is_active)) %}checked{% endif %}>نمایش در فروشگاه</label>
 <button>ذخیره محصول</button><a href="/admin/products">بازگشت</a>
 </div>
-<datalist id="size-options"></datalist>
+
 <datalist id="color-options"></datalist>
 </form>
 </div>
+<template id="size-template">{{ inventory_row('', '', 0) }}</template>
 <template id="variant-template">{{ variant('INDEX',{}) }}</template>
 <script defer src="/static/js/category.js"></script>
 {% if product and upload_slots(product) %}

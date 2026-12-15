@@ -114,8 +114,18 @@ def create_app(config=None):
             with db.engine.begin() as connection:
                 connection.execute(text('ALTER TABLE user ADD COLUMN is_admin BOOLEAN NOT NULL DEFAULT 0 CHECK (is_admin IN (0, 1))'))
         from app.services.catalog import register_existing
+        from app.services.sizes import migrate_sizes
+        with db.engine.begin() as connection:
+            inspector = inspect(connection)
+            if 'variant_label' not in {c['name'] for c in inspector.get_columns('order_item')}:
+                connection.execute(text("ALTER TABLE order_item ADD COLUMN variant_label TEXT NOT NULL DEFAULT ''"))
+            if 'needs_size' not in {c['name'] for c in inspector.get_columns('cart_item')}:
+                connection.execute(text("ALTER TABLE cart_item ADD COLUMN needs_size BOOLEAN NOT NULL DEFAULT 0"))
+        db.session.execute(text('BEGIN IMMEDIATE'))
         register_existing()
+        migrated = migrate_sizes()
         db.session.commit()
+        click.echo(f'Split {migrated} product rows.')
         click.echo('Database upgraded.')
 
     return app

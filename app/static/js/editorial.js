@@ -116,34 +116,56 @@ document.addEventListener('click', async event => {
     event.preventDefault()
     return changeCard(card, swatch)
   }
-  const inDialog = event.target.closest('#preview [data-tone], #preview .variants a')
-  if (inDialog) event.preventDefault()
-  const trigger = inDialog || event.target.closest('.quick')
-  if (!trigger) return
-  const path = inDialog ? inDialog.pathname : '/products/' + trigger.dataset.id
-  const content = preview.querySelector('div')
-  if (!preview.open) preview.showModal()
-  content.textContent = 'در حال دریافت محصول…'
+  const choice = event.target.closest('.product-detail [data-tone], .variants a')
+  const trigger = choice || event.target.closest('.quick')
+  if (!trigger || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return
+  event.preventDefault()
+  const full = choice?.closest('main') && !preview.contains(choice)
+  const url = new URL(choice ? choice.href : '/products/' + trigger.dataset.id + '?choose=1', location.href)
+  if (swatch) {
+    const current = choice.closest('.product-detail').querySelector('.size-chip[aria-current]')
+    if (current) url.searchParams.set('size', current.dataset.size)
+    else url.searchParams.set('choose', '1')
+  }
+  const content = full ? document.querySelector('main') : preview.querySelector('div')
+  changes.get(content)?.abort()
   const request = new AbortController()
-  preview.addEventListener('close', () => request.abort(), {once:true})
+  changes.set(content, request)
+  if (!full) {
+    if (!preview.open) preview.showModal()
+    if (!choice) content.textContent = 'در حال دریافت محصول…'
+    preview.addEventListener('close', () => request.abort(), {once:true, signal:request.signal})
+  }
+  const buy = content.querySelector('.buy button')
+  if (buy) buy.disabled = true
   try {
-    const response = await fetch(path, {signal:request.signal})
+    const response = await fetch(url, {signal:request.signal})
     const doc = new DOMParser().parseFromString(await response.text(), 'text/html')
     const section = doc.querySelector('.product-detail')
-    if (!section) throw Error()
-    const quantity = section.querySelector('#quantity')
-    if (quantity) {
+    if (!response.ok || !section) throw Error()
+    if (request.signal.aborted) return
+    if (full) {
+      wireCards(doc)
+      content.replaceWith(doc.querySelector('main'))
+      const multi = section.querySelectorAll('.size-chip').length > 1
+      const query = section.querySelector('.size-chip[aria-current]') ? url.search : '?choose=1'
+      history.replaceState(null, '', url.pathname + (multi ? query : ''))
+    } else {
+      const quantity = section.querySelector('#quantity')
       quantity.id = 'preview-quantity'
       section.querySelector('label[for=quantity]').htmlFor = quantity.id
+      wireSwatches(section)
+      const link = document.createElement('a')
+      link.href = url
+      link.textContent = 'مشخصات کامل محصول ←'
+      section.querySelector('article').append(link)
+      content.replaceChildren(section)
     }
-    wireSwatches(section)
-    const link = document.createElement('a')
-    link.href = path
-    link.textContent = 'مشخصات کامل محصول ←'
-    section.querySelector('article').append(link)
-    content.replaceChildren(section)
+    if (choice) section.querySelector(swatch ? '[data-tone][aria-current]' : '.size-chip[aria-current]')?.focus({preventScroll:true})
   } catch {
-    if (!request.signal.aborted) content.textContent = 'محصول در دسترس نیست.'
+    if (request.signal.aborted) return
+    if (full) location.assign(url)
+    else content.textContent = 'محصول در دسترس نیست.'
   }
 })
 
