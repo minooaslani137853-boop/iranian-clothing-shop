@@ -184,3 +184,30 @@ def categories():
     else:
         flash('تغییرات دسته‌بندی ذخیره شد.', 'success')
     return redirect(url_for('admin.categories'))
+
+
+@admin.route('/showcase', methods=['GET', 'POST'])
+def showcase():
+    from PIL import Image
+    from app.services.catalog import ordered
+    from app.services.editorial import category_slot, directory, save_image
+    slots = {f'{key}-{i}': f'{title} {i}' for key, title, count in
+             [('hero', 'اسلاید', 3), ('banner', 'بنر', 3)] for i in range(1, count + 1)}
+    names = [c.name for c in ordered()] + [p for p, in db.session.query(Product.category).distinct() if p]
+    slots.update({category_slot(name): name for name in names})
+    slots.update({f'product-{p.id}': f'{p.name} · {p.size} · {p.color} (#{p.id})'
+                  for p in Product.query.all()})
+    if request.method == 'POST':
+        slot = request.form.get('slot')
+        if slot not in slots:
+            abort(400)
+        if request.form.get('remove'):
+            (directory() / f'{slot}.webp').unlink(missing_ok=True)
+        else:
+            try:
+                save_image(slot, request.files['photo'].stream)
+            except (OSError, ValueError, Image.DecompressionBombError):
+                abort(400, description='تصویر معتبر تا ۲۰ مگاپیکسل انتخاب کنید.')
+        flash('ویترین به‌روز شد.')
+        return redirect(url_for('admin.showcase'))
+    return render_template('admin/showcase.html', slots=slots)
