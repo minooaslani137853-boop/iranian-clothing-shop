@@ -166,3 +166,8 @@ body #widget:not([open]){border-radius:50%}
   .swatches .tones a:is(:hover,[aria-current]){outline-offset:4px}
   .sizes>s{padding:2px 5px}
 }
+@media(max-width:600px){
+  /* Keep the swatches clear of the floating support and page-up controls. */
+  .product-detail .swatches{margin-inline-start:54px;--sample:clamp(23px,8.5vw,39px);gap:10px}
+  #preview .swatches{margin-inline-start:0}
+}
