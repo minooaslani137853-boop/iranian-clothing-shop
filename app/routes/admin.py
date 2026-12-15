@@ -104,6 +104,7 @@ def delete_product(product_id):
         db.session.rollback()
         return render_template('error.html', code=409, message='این محصول در سبد یا سفارش استفاده شده است؛ به جای حذف، آن را غیرفعال کنید.'), 409
     uploaded.unlink(missing_ok=True)
+    (directory() / f"back-{product_id}.webp").unlink(missing_ok=True)
     from app.services.editorial import details_path
     details_path(product_id).unlink(missing_ok=True)
     flash('محصول حذف شد.', 'success')
@@ -202,6 +203,7 @@ def showcase():
     slots.update({f"branch-{i}": f"شعبه {i}" for i in range(1, 7)})
     slots.update({f"menu-{i}": f"تصویر منو {name}" for i, name in enumerate(("زنانه", "مردانه", "اکسسوری"), 1)})
     slots.update({category_slot(name): name for name in names})
+    slots.update({f"back-{p.id}": f"عکس دوم · {p.name} (#{p.id})" for p in Product.query.all()})
     slots.update({f'product-{p.id}': f'{p.name} · {p.size} · {p.color} (#{p.id})'
                   for p in Product.query.all()})
     if request.method == 'POST':

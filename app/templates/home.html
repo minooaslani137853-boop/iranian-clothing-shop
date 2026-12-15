@@ -3,7 +3,7 @@
 {% for title,action,link in [('شهر، به سبک تو','دیدن تازه‌ها','#new'),('جزئیاتِ یک ست','انتخاب دسته','#categories'),('برشِ دلخواه تو','راهنمای سایز','/style')] %}
 {% set src=media.get('hero-'~loop.index) %}
 <div class="slide {{ 'active' if loop.first }}" aria-hidden="{{ 'false' if loop.first else 'true' }}">
-{% if src %}<img src="{{ src }}" alt="">{% else %}<span aria-hidden="true" class="edition">0{{ loop.index }}</span>{% endif %}
+{% if src %}<img src="{{ src }}" alt="">{% else %}<div class="paper-art" aria-hidden="true"></div><span aria-hidden="true" class="edition">0{{ loop.index }}</span>{% endif %}
 <div class="copy"><small>پوشه　 /　 مجموعه خیابانی　 ۰{{ '۱۲۳'[loop.index0] }}</small>
 <h1>{{ title }}</h1><a class="button" href="{{ link }}">{{ action }}　←</a></div>
 </div>
