@@ -1,0 +1,13 @@
+services:
+  shop:
+    build: .
+    env_file: .env
+    environment:
+      SHOP_ENV: production
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - shop-data:/srv/instance
+    restart: unless-stopped
+volumes:
+  shop-data:

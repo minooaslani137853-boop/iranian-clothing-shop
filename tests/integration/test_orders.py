@@ -237,3 +237,22 @@ def test_price_change_requires_fresh_confirmation(client, product):
     assert fresh_key != key
     assert checkout(client, fresh_key).status_code == 302
     assert db.session.query(CustomerOrder).one().total_toman == 800000
+
+
+def test_zarinpal_pending_verify_and_replay(client, app, product, monkeypatch):
+    from app.services.payments import ZarinpalGateway
+    from unittest.mock import Mock
+    gateway = ZarinpalGateway('test', 'https://shop.test')
+    authority = 'A' * 36
+    call = Mock(side_effect=[dict(code=100, authority=authority), dict(code=-51), dict(code=100, ref_id=123)])
+    monkeypatch.setattr(gateway, 'call', call)
+    app.extensions['payment_gateway'] = gateway
+    response = checkout(client, prepare(client, product))
+    assert response.location.endswith('/StartPay/' + authority)
+    path = '/payment/return?Authority=' + authority + '&Status=OK'
+    assert client.get(path).status_code == 502
+    assert CustomerOrder.query.one().status == 'pending'
+    assert client.get(path).status_code == 302
+    assert CustomerOrder.query.one().status == 'paid'
+    assert client.get(path).status_code == 404
+    assert call.call_count == 3

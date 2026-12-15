@@ -8,7 +8,7 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from app.extensions import db
 from app.models import Cart, CartItem, CustomerOrder, OrderItem, Product
-from app.services.payments import PaymentError, PaymentRequest
+from app.services.payments import PaymentError, PaymentRequest, PendingPayment, ZarinpalGateway
 
 orders = Blueprint('orders', __name__)
 MAX_INTEGER = 9223372036854775807
@@ -148,17 +148,19 @@ def checkout():
         receipt = current_app.extensions['payment_gateway'].pay(PaymentRequest(amount, pending['key']))
         if receipt.amount_toman != amount or not receipt.reference or not receipt.provider:
             raise PaymentError('Receipt mismatch')
-        purchase = CustomerOrder(cart=cart, user_id=user_id, checkout_key=pending['key'], recipient_name=name, phone=phone, address=address, total_toman=amount, status='mock_paid', payment_provider=receipt.provider, payment_reference=receipt.reference)
+        purchase = CustomerOrder(cart=cart, user_id=user_id, checkout_key=pending['key'], recipient_name=name, phone=phone, address=address, total_toman=amount, status='pending' if isinstance(receipt, PendingPayment) else 'mock_paid', payment_provider=receipt.provider, payment_reference=receipt.reference)
         for item in list(cart.items):
             purchase.items.append(OrderItem(product=item.product, product_name=item.product.name, unit_price_toman=item.product.price_toman, quantity=item.quantity))
             item.product.stock -= item.quantity
             db.session.delete(item)
         db.session.add(purchase)
         db.session.commit()
+        if isinstance(receipt, PendingPayment):
+            return redirect('https://www.zarinpal.com/pg/StartPay/' + receipt.authority)
         return redirect(url_for('orders.confirmation', tracking_code=purchase.tracking_code))
     except PaymentError:
         db.session.rollback()
-        return error('پرداخت آزمایشی ناموفق بود؛ دوباره تلاش کنید.', 502)
+        return error('پرداخت ناموفق بود؛ دوباره تلاش کنید.', 502)
     except SQLAlchemyError:
         db.session.rollback()
         return error('ثبت سفارش ممکن نشد؛ دوباره تلاش کنید.', 503)
@@ -192,3 +194,28 @@ def discount():
     session['discount'] = bool(code)
     session.pop('checkout', None)
     return redirect(url_for('orders.cart_page'))
+
+
+@orders.get('/payment/return')
+def bank_return():
+    gateway = current_app.extensions['payment_gateway']
+    authority = request.args.get('Authority', '')
+    if not isinstance(gateway, ZarinpalGateway) or not re.fullmatch('[A-Za-z0-9]{36}', authority):
+        abort(400)
+    purchase = CustomerOrder.query.filter_by(payment_provider='zarinpal', payment_reference=authority).first_or_404()
+    if purchase.status != 'pending':
+        return redirect(url_for('orders.history'))
+    if request.args.get('Status') != 'OK':
+        return error('پرداخت تأیید نشد. برای بررسی رزرو با پشتیبانی تماس بگیرید.', 409)
+    amount, oid = purchase.total_toman, purchase.id
+    db.session.rollback()
+    try:
+        receipt = gateway.verify(amount, authority)
+    except PaymentError:
+        return error('تأیید بانکی انجام نشد. با پشتیبانی تماس بگیرید.', 502)
+    db.session.execute(db.update(CustomerOrder).where(
+        CustomerOrder.id == oid, CustomerOrder.status == 'pending',
+        CustomerOrder.payment_reference == authority,
+        CustomerOrder.total_toman == amount).values(status='paid', payment_reference=receipt.reference))
+    db.session.commit()
+    return redirect(url_for('orders.history'))

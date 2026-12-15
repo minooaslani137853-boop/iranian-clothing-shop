@@ -17,7 +17,16 @@ class SeleniumBrowser:
 
     def click(self, selector):
         from selenium.webdriver.common.by import By
-        self.driver.find_element(By.CSS_SELECTOR, selector).click()
+        element = self.driver.find_element(By.CSS_SELECTOR, selector)
+        self.driver.execute_script("arguments[0].scrollIntoView({block:'center',behavior:'instant'})", element)
+        from selenium.webdriver.support.ui import WebDriverWait
+        from selenium.webdriver.support import expected_conditions as EC
+        document = self.driver.find_element(By.TAG_NAME, "html")
+        element.click()
+        # All existing Selenium flows submit a form or follow a page link.
+        wait = WebDriverWait(self.driver, 10)
+        wait.until(EC.staleness_of(document))
+        wait.until(lambda d: d.execute_script("return document.readyState") == "complete")
 
     def text(self, selector='main'):
         from selenium.webdriver.common.by import By

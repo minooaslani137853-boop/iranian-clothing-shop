@@ -1,0 +1,20 @@
+name: Shop tests
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  pytest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements.txt
+      - run: which google-chrome && echo "CHROME_BINARY=$(which google-chrome)" >> "$GITHUB_ENV"
+      - run: python -m pytest -q --junitxml=docs/test-reports/ci.xml
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tests
+          path: docs/test-reports/ci.xml

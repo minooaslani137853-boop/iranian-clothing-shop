@@ -10,8 +10,8 @@ from app.models import CustomerOrder, Product
 
 admin = Blueprint('admin', __name__, url_prefix='/admin')
 MAX_INTEGER = 9223372036854775807
-TRANSITIONS = {'placed': ('processing',), 'mock_paid': ('processing',), 'processing': ('shipped',), 'shipped': ('delivered',), 'delivered': ()}
-STATUS_LABELS = {'placed': 'ثبت‌شده', 'mock_paid': 'پرداخت آزمایشی', 'processing': 'در حال آماده‌سازی', 'shipped': 'ارسال‌شده', 'delivered': 'تحویل‌شده'}
+TRANSITIONS = {'paid': ('processing',), 'placed': ('processing',), 'mock_paid': ('processing',), 'processing': ('shipped',), 'shipped': ('delivered',), 'delivered': ()}
+STATUS_LABELS = {'paid':'پرداخت‌شده','pending':'در انتظار تأیید بانک','placed': 'ثبت‌شده', 'mock_paid': 'پرداخت آزمایشی', 'processing': 'در حال آماده‌سازی', 'shipped': 'ارسال‌شده', 'delivered': 'تحویل‌شده'}
 
 
 def admin_required(view):
