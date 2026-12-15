@@ -16,7 +16,7 @@
 <details name="shop-menu"><summary>{{ label }} ﹀</summary><div class="mega collections-menu">
 {% for title,names in columns %}<div><strong>{{ title }}</strong>
 {% for name in names.split() %}<a href="{{ url_for('shop.products',category=name) }}">{{ name }}</a>{% endfor %}
-{% if loop.last %}<a href="{{ url_for('shop.products',category='شال و روسری') }}">شال و روسری</a><a href="/products#catalog">همه محصولات ←</a>{% endif %}
+{% if loop.last %}<a href="{{ url_for('shop.products',category='شال و روسری') }}">شال و روسری</a>{% if label in ["زنانه","مردانه"] %}<a href="{{ url_for('shop.products',gender=label) }}">همهٔ پوشاک {{ label }} ←</a>{% endif %}<a href="/products#catalog">همه محصولات ←</a>{% endif %}
 </div>{% endfor %}
 <a class="menu-art" href="/products#new">{% if media.get('menu-'~loop.index) %}<img src="{{ media['menu-'~loop.index] }}" alt="{{ label }}">{% else %}{{ label }}<small>تازه‌های پوشه ←</small>{% endif %}</a>
 </div></details>{% endfor %}
