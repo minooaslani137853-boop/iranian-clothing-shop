@@ -1,8 +1,8 @@
 {% set variants = groups[product.category, product.name] %}
 {% set fallback = url_for('shop.outline',category=product.category) %}
-{% set source = picture(product) or fallback %}
+{% set source = color_photo(product, variants) or fallback %}
 {% set saved = product.id in session.get('saved', []) %}
-<article class="product-card">
+<article class="product-card" data-shelf="{{ 1 if shelf else 0 }}" data-product="{{ product.id }}">
   <div class="card-photo"><a class="product-visual" href="/products/{{ product.id }}">
     <img loading="lazy" alt="{{ product.name }}" src="{{ source }}" data-base="{{ source }}" data-next="{{ alternate(product) }}" data-fallback="{{ fallback }}">
     {% if not product.stock %}<span class="ribbon">ناموجود</span>
@@ -18,15 +18,12 @@
     <p class="price">{{ '{:,}'.format(product.price_toman) }} تومان</p>
     <div class="sizes">
       {% for size,items in variants|groupby('size') if size %}
-        {% set available = items|selectattr('stock')|first %}
-        <a href="/products/{{ (available or items[0]).id }}">{% if available %}{{ size }}{% else %}<s>{{ size }}</s>{% endif %}</a>
+        {% set matching = items|selectattr('color','equalto',product.color)|list %}
+        {% set available = matching|selectattr('stock')|first %}
+        {% if available %}<a href="/products/{{ available.id }}">{{ size }}</a>
+        {% else %}<s>{{ size }}</s>{% endif %}
       {% endfor %}
     </div>
-    <div class="tones">
-      {% for color,items in variants|groupby('color') if color %}
-      {% set item = items|selectattr('stock')|first or items[0] %}
-      <a href="/products/{{ item.id }}" title="{{ color }}" data-tone="{{ color }}" data-photo="{{ picture(item) or fallback }}">{{ color }}</a>
-      {% endfor %}
-    </div>
+    {% include 'swatches.html' %}
   </div>
 </article>

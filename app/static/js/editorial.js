@@ -60,7 +60,24 @@ const palette = {
   دودی:'53555c', خاکی:'afa082', نفتی:'19434d', آسمانی:'98cff2', خردلی:'cc9427',
   فیروزه‌ای:'40bfc0', طلایی:'d7ac49', مرواریدی:'ede6dc', رزگلد:'d19284', مرجانی:'ef785f', کنفی:'bbaa80'
 }
+function wireSwatches(root) {
+  root.querySelectorAll('[data-tone]').forEach(link => {
+    const color = palette[link.dataset.tone]
+    if (color) link.style.backgroundColor = '#' + color
+    if (color && link.hasAttribute('aria-current') && link.dataset.photo.startsWith('/outline.svg')) {
+      const area = link.closest('.product-card, .product-detail')
+      const visual = area.querySelector('.product-visual, .detail-visual img[src^="/outline"]')
+      if (visual) visual.style.backgroundColor = '#' + color + '55'
+    }
+    if (link.dataset.texture) {
+      link.style.backgroundImage = 'url(' + JSON.stringify(link.dataset.texture) + ')'
+      if (link.dataset.texture !== link.dataset.photo) link.style.backgroundSize = 'cover'
+    }
+  })
+}
+
 function wireCards(root) {
+  wireSwatches(root)
   root.querySelectorAll('.product-card').forEach(card => {
     const img = card.querySelector('img')
     const reset = () => {
@@ -75,10 +92,6 @@ function wireCards(root) {
     img.onmouseleave = reset
     card.querySelectorAll('[data-tone]').forEach(link => {
       const color = palette[link.dataset.tone]
-      if (color) {
-        link.style.backgroundColor = '#' + color
-        link.classList.add('dot')
-      }
       link.onmouseenter = link.onfocus = () => {
         img.src = link.dataset.photo
         if (color && link.dataset.photo === img.dataset.fallback) img.style.backgroundColor = '#' + color + '88'
@@ -96,11 +109,20 @@ preview.onclose = () => preview.querySelector('div').replaceChildren()
 document.addEventListener('click', async event => {
   const step = event.target.dataset.step
   if (step) event.target.form.elements.quantity.stepUp(Number(step))
-  const trigger = event.target.closest('.quick')
+  const swatch = event.target.closest('[data-tone]')
+  if (swatch && (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey)) return
+  const card = swatch?.closest('.product-card')
+  if (card) {
+    event.preventDefault()
+    return changeCard(card, swatch)
+  }
+  const inDialog = event.target.closest('#preview [data-tone], #preview .variants a')
+  if (inDialog) event.preventDefault()
+  const trigger = inDialog || event.target.closest('.quick')
   if (!trigger) return
-  const path = '/products/' + trigger.dataset.id
+  const path = inDialog ? inDialog.pathname : '/products/' + trigger.dataset.id
   const content = preview.querySelector('div')
-  preview.showModal()
+  if (!preview.open) preview.showModal()
   content.textContent = 'در حال دریافت محصول…'
   const request = new AbortController()
   preview.addEventListener('close', () => request.abort(), {once:true})
@@ -115,6 +137,7 @@ document.addEventListener('click', async event => {
       quantity.id = 'preview-quantity'
       section.querySelector('label[for=quantity]').htmlFor = quantity.id
     }
+    wireSwatches(section)
     const link = document.createElement('a')
     link.href = path
     link.textContent = 'مشخصات کامل محصول ←'
@@ -124,3 +147,27 @@ document.addEventListener('click', async event => {
     if (!request.signal.aborted) content.textContent = 'محصول در دسترس نیست.'
   }
 })
+
+const changes = new WeakMap()
+async function changeCard(card, swatch) {
+  changes.get(card)?.abort()
+  const controller = new AbortController()
+  changes.set(card, controller)
+  card.setAttribute('aria-busy', 'true')
+  try {
+    const url = new URL(swatch.href)
+    url.searchParams.set('view', 'card')
+    url.searchParams.set('shelf', card.dataset.shelf)
+    const response = await fetch(url, {signal: controller.signal})
+    const doc = new DOMParser().parseFromString(await response.text(), 'text/html')
+    const replacement = doc.querySelector('.product-card')
+    if (!response.ok || !replacement) throw Error()
+    if (!card.isConnected || controller.signal.aborted) return
+    wireCards(doc)
+    const focused = card.contains(document.activeElement)
+    card.replaceWith(replacement)
+    if (focused) replacement.querySelector('[aria-current]')?.focus({preventScroll:true})
+  } catch {
+    if (!controller.signal.aborted) location.assign(swatch.href)
+  }
+}
