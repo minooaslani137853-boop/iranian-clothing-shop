@@ -1,3 +1,5 @@
+import re
+from app.services.sizes import DIGITS
 from flask import Blueprint, abort, current_app, jsonify, render_template, request, url_for
 from app.services.catalog import FREE, hidden
 from app.models import Product
@@ -32,7 +34,11 @@ def style():
     topics = ['کلاه', 'کمربند', 'جوراب', 'شال', 'روسری', 'کیف', 'اکسسوری', 'دستبند', 'لباس', 'سایز', 'استایل', 'رنگ', 'پوش', 'شلوار', 'مانتو', 'پیراهن', 'ست ', *COLORS, *LOOKS]
     if not any(k in q for k in topics) and not any(p.name in q for p in products):
         return jsonify(mode='راهنما', answer='فقط درباره پوشاک، سایز و محصولات فروشگاه بپرسید.', items=[])
-    if size:
+    requested = re.search(r'\b(x{0,4}[sl]|m)\b|(?:سایز|اندازه)\s*(\d{1,3})\b', q.translate(DIGITS))
+    if requested:
+        size = (requested[1] or requested[2]).upper()
+        products = [p for p in products if p.size.upper() == size]
+    elif size:
         products = [p for p in products if p.size.upper() in (size, FREE) or p.category in ("کمربند", "کیف", "شال و روسری", "اکسسوری")]
     mode, answer, chosen = suggestions(q, size, products, provider)
     return jsonify(mode=mode, answer=answer, items=[

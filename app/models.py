@@ -30,6 +30,10 @@ class Product(db.Model):
     def model_key(self):
         return self.category, self.name, self.gender
 
+    @property
+    def variant_label(self):
+        return ' · '.join(filter(None, (self.color, self.size)))
+
     size = db.Column(db.Text, nullable=False, default='')
     color = db.Column(db.Text, nullable=False, default='')
     stock = db.Column(db.Integer, nullable=False, default=0)
@@ -50,6 +54,7 @@ class Cart(db.Model):
 
 class CartItem(db.Model):
     __tablename__ = 'cart_item'
+    needs_size = db.Column(db.Boolean, nullable=False, default=False, server_default='0')
     cart_id = db.Column(db.Text, db.ForeignKey('cart.id', ondelete='CASCADE'), primary_key=True)
     product_id = db.Column(db.Integer, db.ForeignKey('product.id', ondelete='RESTRICT'), primary_key=True)
     quantity = db.Column(db.Integer, nullable=False)
@@ -83,6 +88,7 @@ class OrderItem(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     order_id = db.Column(db.Integer, db.ForeignKey('customer_order.id', ondelete='CASCADE'), nullable=False)
     product_id = db.Column(db.Integer, db.ForeignKey('product.id', ondelete='RESTRICT'), nullable=False)
+    variant_label = db.Column(db.Text, nullable=False, default='', server_default='')
     product_name = db.Column(db.Text, nullable=False)
     unit_price_toman = db.Column(db.Integer, nullable=False)
     quantity = db.Column(db.Integer, nullable=False)
