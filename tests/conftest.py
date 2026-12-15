@@ -122,3 +122,25 @@ def browser(browser_engine, request):
             instance.screenshot(Path('docs/test-reports') / ('stage-6-' + request.node.name + '.png'))
         finally:
             instance.close()
+
+
+@pytest.fixture
+def chromium_page(browser_engine):
+    import os
+    import shutil
+    from playwright.sync_api import sync_playwright
+    backend, engine = browser_engine
+    with_browser = None
+    if backend != 'playwright':
+        with_browser = sync_playwright().start()
+        engine = with_browser.chromium.launch(
+            executable_path=os.getenv('CHROME_BINARY') or shutil.which('chromium'),
+            args=['--no-sandbox'])
+    ctx = engine.new_context(locale='fa-IR')
+    try:
+        yield ctx.new_page()
+    finally:
+        ctx.close()
+        if with_browser:
+            engine.close()
+            with_browser.stop()

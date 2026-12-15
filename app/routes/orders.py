@@ -30,7 +30,7 @@ def snapshot(cart):
 
 def total(cart):
     subtotal = sum(item.quantity * item.product.price_toman for item in cart.items)
-    return subtotal - subtotal // 10 if session.get("discount") else subtotal
+    return subtotal - subtotal // 10 if session.get('discount') and current_app.config.get('DISCOUNT_CODE') else subtotal
 
 
 def error(message, status=400):
@@ -113,7 +113,7 @@ def checkout():
     if request.method == 'GET':
         if not cart.items:
             return error('سبد خرید خالی است.')
-        session['checkout'] = {'key': secrets.token_urlsafe(32), 'snapshot': snapshot(cart)}
+        session['checkout'] = {'key': secrets.token_urlsafe(32), 'snapshot': snapshot(cart), 'amount': total(cart)}
         return render_template('checkout.html', cart=cart, total=total(cart), checkout_key=session['checkout']['key'])
     pending = session.get('checkout')
     if not pending or request.form.get('checkout_key') != pending['key']:
@@ -142,6 +142,9 @@ def checkout():
             db.session.rollback()
             return error('موجودی کافی نیست؛ سبد را اصلاح کنید.', 409)
         amount = total(cart)
+        if amount != pending.get('amount', amount):
+            db.session.rollback()
+            return error('مبلغ تغییر کرد. دوباره تأیید کنید.', 409)
         if amount > MAX_INTEGER:
             db.session.rollback()
             return error('مبلغ سفارش بیش از حد مجاز است.')
@@ -155,6 +158,7 @@ def checkout():
             db.session.delete(item)
         db.session.add(purchase)
         db.session.commit()
+        session.pop('discount', None)
         if isinstance(receipt, PendingPayment):
             return redirect('https://www.zarinpal.com/pg/StartPay/' + receipt.authority)
         return redirect(url_for('orders.confirmation', tracking_code=purchase.tracking_code))
