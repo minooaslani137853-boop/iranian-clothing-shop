@@ -1,6 +1,7 @@
 """Persian storefront and session authentication."""
 from app.services.catalog import ordered, hidden, visible, ICONS
 from app.services.offer import public_offer
+from app.services.editorial import details, ITEM_FIELDS
 from pathlib import Path
 from flask import current_app
 import hmac
@@ -155,7 +156,9 @@ def product_detail(product_id):
     gallery = ["/static/" + path for path in gallery]
     if main_photo := storefront()["picture"](product):
         gallery.insert(0, main_photo)
-    return render_template('product.html', gallery=gallery, product=product, variants=variants, reviews=Review.query.filter_by(product_id=product.id).all())
+    similar = Product.query.filter(Product.is_active, Product.category == product.category, Product.name != product.name, Product.stock > 0).limit(4).all()
+    groups = {(p.category, p.name): Product.query.filter_by(category=p.category, name=p.name, is_active=True).all() for p in similar}
+    return render_template('product.html', similar=similar, groups=groups, info=details(product.id), fields=ITEM_FIELDS, recent=set(), gallery=gallery, product=product, variants=variants, reviews=Review.query.filter_by(product_id=product.id).all())
 
 
 @shop.app_errorhandler(404)
@@ -264,7 +267,7 @@ def storefront():
                      if f.suffix.lower() in ('.jpg', '.jpeg', '.webp', '.png') and
                      f'/static/images/{p.id}/{f.name}' != picture(p)), '')
 
-    return dict(alternate=alternate, media=media, category_slot=category_slot, picture=picture,
+    return dict(store=details(), alternate=alternate, media=media, category_slot=category_slot, picture=picture,
                 bag_count=sum(i.quantity for i in cart.items) if cart else 0,
                 bag_total=total(cart) if cart else 0)
 
