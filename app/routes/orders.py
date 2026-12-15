@@ -1,4 +1,5 @@
 """Session-owned carts and atomic mock checkout."""
+from app.services.offer import public_offer
 import re
 import secrets
 
@@ -30,7 +31,7 @@ def snapshot(cart):
 
 def total(cart):
     subtotal = sum(item.quantity * item.product.price_toman for item in cart.items)
-    return subtotal - subtotal // 10 if session.get('discount') and current_app.config.get('DISCOUNT_CODE') else subtotal
+    return subtotal - subtotal // 10 if session.get('discount') and current_app.config.get('DISCOUNT_CODE') and (not current_app.config.get('PUBLIC_OFFER_UNTIL') or public_offer()) else subtotal
 
 
 def error(message, status=400):
@@ -193,7 +194,7 @@ def confirmation(tracking_code):
 @orders.post('/discount')
 def discount():
     code = request.form.get('code', '').strip()
-    if code and code != current_app.config.get('DISCOUNT_CODE'):
+    if code and (code != current_app.config.get('DISCOUNT_CODE') or (current_app.config.get('PUBLIC_OFFER_UNTIL') and not public_offer())):
         return error('کد تخفیف معتبر نیست.')
     session['discount'] = bool(code)
     session.pop('checkout', None)

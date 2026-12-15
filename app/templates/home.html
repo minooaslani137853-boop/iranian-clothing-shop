@@ -1,0 +1,37 @@
+<div id="landing">
+<section class="hero campaign">
+  <div><p class="eyebrow">پوشه‌ | پوشاک ایرانی</p>
+  <h1>رنگِ خودت را<br>به روزت بپوش.</h1>
+  <p>از انتخاب اولین پیراهن تا پیدا کردن شالِ هماهنگ، یک کمد به سلیقهٔ خودت بساز.</p>
+  <a class="button" href="#catalog">شروع خرید</a> <a class="button-quiet" href="/style">دستیار استایل ↗</a></div>
+  <img src="/static/images/cover.webp" alt="ترکیب مانتوی مرجانی، روسری زیتونی و کیف چرمی" fetchpriority="high">
+</section>
+<div class="benefits"><a href="/orders">پیگیری ارسال</a><a href="/info/terms">راهنمای بازگشت کالا</a><a href="/info/contact">پشتیبانی خرید</a></div>
+<h2>امروز دنبال چه می‌گردی؟</h2>
+<nav class="departments" aria-label="دسته‌بندی‌ها">
+{% for category in options.category %}
+<a href="{{ url_for('shop.products',category=category,_anchor='catalog') }}"><svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M9 6a3 3 0 1 1 3 3v2L2 18v1h20v-1l-10-7"/></svg>{{ category }}</a>
+{% else %}<a href="/style">از راهنمای انتخاب لباس شروع کنید</a>{% endfor %}
+</nav>
+{% for heading,items in [('پرفروش‌ها',home.best),('تازه‌های پوشه',home.latest)] %}
+<section class="shelf"><h2>{{ heading }}</h2><div class="departments">
+{% for p in items %}<a href="/products/{{ p.id }}">{% if p.image_path.startswith('images/') %}<img loading="lazy" src="/static/{{ p.image_path }}" alt="">{% endif %}{{ p.name }}<small>{{ '{:,}'.format(p.price_toman) }} تومان</small></a>
+{% else %}<p>{{ 'با ثبت خریدها، محبوب‌ترین مدل‌ها اینجا معرفی می‌شوند.' if loop.index==1 else 'برای اطلاع از ورود مدل‌ها به خبرنامه بپیوندید.' }}</p>{% endfor %}
+</div></section>
+{% endfor %}
+<section class="deal"><h2>پیشنهاد ویژه</h2>
+{% if promo %}<p>۱۰٪ تخفیف روی سبد خرید با کد <b>{{ config.DISCOUNT_CODE }}</b></p><strong dir="ltr" data-end="{{ promo }}"></strong> <a href="#catalog">دیدن مدل‌ها</a>
+{% else %}<p>خبر تخفیف‌های بعدی را در ایمیلت دریافت کن.</p><a href="#join">عضویت در خبرنامه</a>{% endif %}</section>
+<section class="guide"><h2>چه سایزی؟ با چه رنگی؟</h2><p>قد، وزن و فرم دلخواهت را به دستیار هوشمند بگو تا سایز تقریبی و ترکیب‌های هماهنگ را پیشنهاد کند.</p><a class="button" href="/style">ست من را بساز</a></section>
+<section class="voices"><h2>از زبان مشتریان</h2>
+{% for review,p in home.voices %}<blockquote>{{ review.body }}<br><a href="/products/{{ p.id }}">{{ p.name }} · {{ review.stars }} از ۵</a></blockquote>
+{% else %}<p>اولین تجربهٔ خریدت را در صفحهٔ محصول بنویس تا به انتخاب دیگران کمک کنی.</p>{% endfor %}</section>
+<section class="questions"><h2>سؤالات متداول</h2>
+<details><summary>بدون حساب هم می‌توانم خرید کنم؟</summary>بله، برای پیگیری سفارش مهمان با همین مرورگر به سفارش‌ها سر بزن.</details>
+<details><summary>چطور سایزم را پیدا کنم؟</summary>از دستیار استایل کمک بگیر و سایز پیشنهادی را با مشخصات محصول مقایسه کن.</details>
+<details><summary>اگر سفارش با انتخابم فرق داشت چه کنم؟</summary>کد پیگیری را برای پشتیبانی بفرست و تا دریافت راهنمایی، برچسب کالا را نگه دار.</details></section>
+<form id="join" method="post" action="/newsletter"><h2>تازه‌ها را از دست نده</h2>
+<input type="hidden" name="csrf_token" value="{{ session.csrf_token }}">
+<label>ایمیل <input dir="ltr" type="email" autocomplete="email" required maxlength="254" name="email"></label>
+<button>عضویت در خبرنامه</button><p>با عضویت، دریافت ایمیل‌های پوشه را می‌پذیری. لغو عضویت از طریق پشتیبانی امکان‌پذیر است.</p></form>
+</div>

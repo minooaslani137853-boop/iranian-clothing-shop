@@ -16,7 +16,7 @@ filters?.querySelector('#q').addEventListener('input', () => {
     for (const selector of ['#results', '#catalog .muted']) {
       if (doc.querySelector(selector)) document.querySelector(selector).replaceWith(doc.querySelector(selector))
     }
-    document.querySelector('.picks')?.remove()
+    document.querySelector('#landing')?.remove()
     history.replaceState(null, '', url)
   }, 300)
 })
@@ -33,5 +33,16 @@ if ('IntersectionObserver' in window) {
       observer.unobserve(entry.target)
     }
   })
-  document.querySelectorAll('.product-card,main > section').forEach(node => observer.observe(node))
+  document.querySelectorAll('.product-card,main > section,#landing section').forEach(node => observer.observe(node))
+}
+const clock = document.querySelector('[data-end]')
+if (clock) {
+  function tick() {
+    const left = Math.ceil(clock.dataset.end - Date.now()/1000)
+    if (left <= 0) return location.reload()
+    clock.textContent = [Math.floor(left/3600), Math.floor(left/60)%60, left%60]
+      .map(value => String(value).padStart(2,'0')).join(':')
+    setTimeout(tick,1000)
+  }
+  tick()
 }
