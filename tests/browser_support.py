@@ -17,7 +17,9 @@ class SeleniumBrowser:
 
     def click(self, selector):
         from selenium.webdriver.common.by import By
-        self.driver.find_element(By.CSS_SELECTOR, selector).click()
+        element = self.driver.find_element(By.CSS_SELECTOR, selector)
+        self.driver.execute_script("arguments[0].scrollIntoView({block:'center',behavior:'instant'})", element)
+        element.click()
 
     def text(self, selector='main'):
         from selenium.webdriver.common.by import By
