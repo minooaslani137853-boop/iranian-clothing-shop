@@ -30,3 +30,20 @@ def test_coupon(app):
     assert post(c, '/discount', code='invalid').status_code == 400
     assert post(c, '/discount', code='valid').status_code == 302
     assert b'180' in c.get('/checkout').data
+
+
+def test_private_support(app):
+    from app.models import User
+    guest, admin = app.test_client(), app.test_client()
+    assert post(guest, '/support', body='hello').json['messages'][0]['body'] == 'hello'
+    assert admin.get('/support').json['messages'] == []
+    assert guest.get('/admin/threads').status_code == 302
+    post(admin, '/register', email='desk@example.org', password='abcdefgh')
+    User.query.one().is_admin = True
+    db.session.commit()
+    assert admin.get('/admin/threads').json[0]['unread']
+    post(admin, '/admin/threads/1', body='answer')
+    assert guest.get('/support').json['messages'][-1]['staff']
+    post(admin, '/admin/threads/1', action='close')
+    assert post(guest, '/support', body='more').status_code == 409
+    assert not post(admin, '/admin/threads/1', action='open').json['closed']

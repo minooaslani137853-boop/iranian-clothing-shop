@@ -13,3 +13,9 @@
 .error-page {background:radial-gradient(ellipse at top,#f4e6cd,transparent 72%)}
 footer nav {justify-content:center;padding:1rem}
 @media(max-width:640px){.picks>*{max-width:100%}.site-header nav{flex-wrap:wrap}input,select,textarea{max-width:100%}}
+#widget {position:fixed;bottom:12px;left:12px;z-index:20;max-width:min(360px,94vw);max-height:83dvh;overflow:auto;box-shadow:0 6px 26px #1233;border-radius:18px;background:white}
+#widget summary {cursor:pointer;background:#164b40;color:white;padding:.8rem 1.3rem}
+#messages {max-height:32dvh;overflow:auto}
+#messages p {background:#f4efe6;padding:.7rem;border-radius:14px}
+[hidden]{display:none!important}
+footer {padding-bottom:6rem}
