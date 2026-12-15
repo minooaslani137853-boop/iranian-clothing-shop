@@ -13,20 +13,21 @@
 <p class="price large-price">{{ '{:,}'.format(product.price_toman) }} تومان</p>
 {% set fallback = url_for('shop.outline',category=product.category) %}
 {% include 'swatches.html' %}
-<div class="variants">سایز
-{% for p in variants if p.color == product.color %}
-<a href="/products/{{ p.id }}" {% if p.id==product.id %}aria-current="page"{% endif %}>{% if not p.stock %}<s>{{ p.size or 'ناموجود' }}</s>{% else %}{{ p.size or 'تک‌سایز' }}{% endif %}</a>
-{% endfor %}</div>
+<div class="variants" role="group" aria-label="سایز">
+<strong>سایز</strong>
+{% with choosing=true %}{% include 'size_chips.html' %}{% endwith %}
+</div>
+<p class="stock-state" role="status">{% if selected %}موجود: {{ persian(product.stock) }} عدد{% if not remaining %} · همهٔ موجودی در سبد شماست{% endif %}{% elif available %}لطفاً سایز را انتخاب کنید{% else %}ناموجود{% endif %}</p>
 <details><summary>راهنمای سایز</summary>{{ info.guide }} <a href="/style">پیشنهاد سایز با دستیار پوشه ←</a></details>
 <p class="payment">{{ 'پرداخت بانکی' if config.BANK else 'پرداخت آزمایشی' }} · <a href="/info/terms">شرایط خرید و بازگشت</a></p>
-{% if product.stock %}
+{% set disabled = 'disabled' if not remaining else '' %}
 <form class="buy" method="post" action="{{ url_for('orders.add_item') }}">
 <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}"><input type="hidden" name="product_id" value="{{ product.id }}">
+<input type="hidden" name="size" value="{{ product.size if selected else '' }}">
+<input type="hidden" name="color" value="{{ product.color }}">
 <label for="quantity">تعداد</label>
-<div dir="ltr"><input type="button" value="−" data-step="-1" aria-label="کاهش تعداد"><input id="quantity" type="number" name="quantity" min="1" max="{{ product.stock }}" value="1" required><input type="button" value="+" data-step="1" aria-label="افزایش تعداد"></div>
-<button>افزودن به سبد</button></form>
-<p>موجودی　{{ product.stock }} عدد</p>
-{% else %}<p class="notice">این محصول فعلاً ناموجود است.</p>{% endif %}
+<div dir="ltr"><input type="button" value="−" {{ disabled }} data-step="-1" aria-label="کاهش تعداد"><input id="quantity" type="number" name="quantity" min="1" max="{{ remaining }}" {{ disabled }} value="1" required><input type="button" value="+" {{ disabled }} data-step="1" aria-label="افزایش تعداد"></div>
+<button {{ disabled }}>افزودن به سبد</button></form>
 <form method="post" action="/products/{{ product.id }}/save">
 <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}">
 <input type="submit" value="{{ '♥ حذف از علاقه‌مندی‌ها' if product.id in session.get('saved',[]) else '♡ ذخیره در علاقه‌مندی‌ها' }}">

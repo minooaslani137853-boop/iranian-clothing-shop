@@ -1,9 +1,10 @@
 {% set variants = groups[product.model_key] %}
+{% set choose = '?choose=1' if variants|selectattr('color','equalto',product.color)|list|length > 1 else '' %}
 {% set fallback = url_for('shop.outline',category=product.category) %}
 {% set source = color_photo(product, variants) or fallback %}
 {% set saved = product.id in session.get('saved', []) %}
 <article class="product-card" data-shelf="{{ 1 if shelf else 0 }}" data-product="{{ product.id }}">
-  <div class="card-photo"><a class="product-visual" href="/products/{{ product.id }}">
+  <div class="card-photo"><a class="product-visual" href="/products/{{ product.id }}{{ choose }}">
     <img loading="lazy" alt="{{ product.name }}" src="{{ source }}" data-base="{{ source }}" data-next="{{ alternate(product, variants) }}" data-fallback="{{ fallback }}">
     {% if not product.stock %}<span class="ribbon">ناموجود</span>
     {% elif promo %}<span class="ribbon">۱۰٪ با کد {{ config.DISCOUNT_CODE }}</span>
@@ -14,16 +15,9 @@
     <button aria-pressed="{{ 'true' if saved else 'false' }}" aria-label="علاقه‌مندی {{ product.name }}">{{ '♥' if saved else '♡' }}</button>
   </form>
   <div class="product-info">
-    <h3><a href="/products/{{ product.id }}">{{ product.name }}</a></h3>
+    <h3><a href="/products/{{ product.id }}{{ choose }}">{{ product.name }}</a></h3>
     <p class="price">{{ '{:,}'.format(product.price_toman) }} تومان</p>
-    <div class="sizes">
-      {% for size,items in variants|groupby('size') if size %}
-        {% set matching = items|selectattr('color','equalto',product.color)|list %}
-        {% set available = matching|selectattr('stock')|first %}
-        {% if available %}<a href="/products/{{ available.id }}">{{ size }}</a>
-        {% else %}<s>{{ size }}</s>{% endif %}
-      {% endfor %}
-    </div>
+    <div class="sizes">{% include 'size_chips.html' %}</div>
     {% include 'swatches.html' %}
   </div>
 </article>

@@ -242,3 +242,20 @@ body:has(.studio) #widget:not([open]){width:fit-content}
   .studio .pending{grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem}
   .studio .photo-controls input{font-size:.73rem;min-height:38px}
 }
+
+.variants,.sizes{align-items:stretch;gap:8px}
+.variants strong{align-self:center;margin-inline-end:8px}
+:is(.variants,.sizes) .size-chip{
+  display:inline-flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:2px;line-height:1.45;border:1px solid var(--line);border-radius:3px;
+  min-width:48px;min-height:44px;padding:6px 10px;font-weight:600
+}
+.sizes .size-chip{min-width:32px;min-height:32px;padding:3px 6px}
+.size-chip small{font-weight:400;white-space:nowrap;font-size:.75rem}
+.size-chip[aria-disabled]{color:var(--muted);background:var(--sand);cursor:not-allowed}
+.size-chip[aria-disabled] s{opacity:.7}
+a.size-chip:hover,a.size-chip:focus-visible{border-color:var(--ink)}
+.variants .size-chip[aria-current]{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+.product-detail .variants{margin-bottom:10px}
+.stock-state{font-size:.95rem;font-weight:600;margin:0 0 18px}
+.buy :disabled{opacity:.48;cursor:not-allowed}

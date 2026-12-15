@@ -58,3 +58,16 @@ def migrate_sizes():
                 existing[key, size] = row
             existing[key, size].stock += amount + int(index < remainder)
     return len(pending)
+
+
+def size_options(variants, color):
+    """Show missing combinations as unavailable for the current colour."""
+    options = dict.fromkeys(p.size for p in variants)
+    for row in variants:
+        if row.color == color and (not options[row.size] or row.stock):
+            options[row.size] = row
+    return options
+
+
+def persian(value):
+    return str(value).translate(str.maketrans('0123456789', '۰۱۲۳۴۵۶۷۸۹'))
