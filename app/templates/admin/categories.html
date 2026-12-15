@@ -1,0 +1,26 @@
+{% extends 'admin/base.html' %}
+{% block admin_title %}مدیریت دسته‌بندی‌ها{% endblock %}
+{% block admin_content %}
+{% for c in [none]+rows %}
+<form class="panel category-editor" method="post">
+<input type="hidden" name="csrf_token" value="{{ session.csrf_token }}">
+{% if c %}
+<input type="hidden" name="id" value="{{ c.id }}">
+<h3>{{ c.name }} · {{ counts.get(c.name,0) }} محصول · {{ 'فعال' if c.active else 'غیرفعال' }}</h3>
+<button name="action" value="up" aria-label="بالا">↑</button>
+<button name="action" value="down" aria-label="پایین">↓</button>
+<button name="action" value="toggle">{{ 'غیرفعال کردن' if c.active else 'فعال کردن' }}</button>
+<button name="action" value="delete" class="button-quiet">حذف</button>
+{% endif %}
+<details {% if not c %}open{% endif %}><summary>{{ 'ویرایش' if c else 'افزودن دسته یا زیردسته' }}</summary>
+<label>نام دسته<input name="name" required maxlength="100" value="{{ c.name if c else '' }}"></label>
+<label>دسته مادر<select name="parent"><option value="">مستقل</option>
+{% for parent in rows if not parent.parent_id and parent!=c %}<option value="{{ parent.id }}" {% if c and c.parent_id==parent.id %}selected{% endif %}>{{ parent.name }}</option>{% endfor %}</select></label>
+<label>رنگ<input type="color" name="color" value="{{ c.color if c else '#984238' }}"></label>
+<label>سایزهای پیشنهادی، به ترتیب اولویت<input name="sizes" required maxlength="100" value="{{ c.sizes if c else default_sizes }}"></label>
+<fieldset><legend>انتخاب آیکون</legend>
+{% for name,path in icons.items() %}<label><input type="radio" name="icon" value="{{ name }}" {% if (c and c.icon==name) or (not c and loop.last) %}checked{% endif %}><svg width="25" height="25" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.6"><path d="{{ path }}"/></svg>{{ name }}</label>{% endfor %}
+</fieldset><button name="action" value="{{ 'edit' if c else 'create' }}">ذخیره دسته</button></details>
+</form>
+{% endfor %}
+{% endblock %}

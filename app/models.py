@@ -136,3 +136,20 @@ class Message(db.Model):
 class Subscriber(db.Model):
     email = db.Column(db.String(254), primary_key=True)
     joined = db.Column(db.Text, default=utc_now, nullable=False)
+
+
+class Category(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(100), nullable=False, unique=True)
+    parent_id = db.Column(db.ForeignKey('category.id'))
+    icon = db.Column(db.Text, default='عمومی', nullable=False)
+    color = db.Column(db.Text, default='#984238', nullable=False)
+    active = db.Column(db.Boolean, default=True, nullable=False)
+    position = db.Column(db.Integer, default=0, nullable=False)
+    family = db.Column(db.Integer, unique=True)
+    sizes = db.Column(db.Text, default='M,L,S,XL,XXL', nullable=False)
+
+
+class SeedEntry(db.Model):
+    key = db.Column(db.Text, primary_key=True)
+    product_id = db.Column(db.ForeignKey('product.id', ondelete='CASCADE'), nullable=False, unique=True)

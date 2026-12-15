@@ -82,10 +82,14 @@ def edit_product_form(product):
                 db.session.add(product)
             for key, value in values.items():
                 setattr(product, key, value)
+            from app.services.catalog import register_existing
+            register_existing()
             db.session.commit()
             flash('محصول با موفقیت ذخیره شد.', 'success')
             return redirect(url_for('admin.products'))
-    return render_template('admin/product_form.html', product=product, error=error), 400 if error else 200
+    from app.services.catalog import ordered
+    choices = ordered()
+    return render_template('admin/product_form.html', choices=choices, product=product, error=error), 400 if error else 200
 
 
 @admin.post('/products/<int:product_id>/delete')
@@ -121,3 +125,62 @@ def order_detail(order_id):
         flash('وضعیت سفارش به‌روز شد.', 'success')
         return redirect(url_for('admin.order_detail', order_id=order_id))
     return render_template('admin/order.html', purchase=purchase, transitions=TRANSITIONS.get(purchase.status, ()), labels=STATUS_LABELS)
+
+
+@admin.route('/categories', methods=['GET', 'POST'])
+def categories():
+    import re
+    from app.models import Category
+    from app.services.catalog import ordered, ICONS, WEAR
+    rows = ordered()
+    by_id = {row.id: row for row in rows}
+    if request.method == 'GET':
+        counts = dict(db.session.query(Product.category, db.func.count(Product.id)).group_by(Product.category).all())
+        return render_template('admin/categories.html', rows=rows, counts=counts, icons=ICONS, default_sizes=WEAR)
+    form = request.form
+    action = form.get('action')
+    row = by_id.get(form.get('id', type=int))
+    if not row and action != 'create':
+        abort(404)
+    if action == 'delete':
+        if Product.query.filter_by(category=row.name).first() or any(c.parent_id == row.id for c in rows):
+            flash('ابتدا محصولات و زیردسته‌ها را جابه‌جا کنید.', 'error')
+            return redirect(url_for('admin.categories'))
+        db.session.delete(row)
+    elif action == 'toggle':
+        row.active = not row.active
+    elif action in ('up', 'down'):
+        i = rows.index(row)
+        j = i + (1 if action == 'down' else -1)
+        if 0 <= j < len(rows):
+            rows[i], rows[j] = rows[j], rows[i]
+            for pos, item in enumerate(rows):
+                item.position = pos
+    elif action in ('edit', 'create'):
+        name = form.get('name', '').strip()
+        icon = form.get('icon', 'عمومی')
+        color = form.get('color', '#984238')
+        sizes = form.get('sizes', WEAR).strip().replace('،', ',')
+        parent = by_id.get(form.get('parent', type=int))
+        if (not 1 <= len(name) <= 100 or icon not in ICONS or not re.fullmatch('#[a-fA-F0-9]{6}', color)
+                or not 1 <= len(sizes) <= 100 or not all(s.strip() for s in sizes.split(','))
+                or (form.get('parent') and (not parent or parent.parent_id or parent == row
+                    or (row and any(c.parent_id == row.id for c in rows))))):
+            abort(400)
+        if action == 'create':
+            row = Category(position=max((c.position for c in rows), default=-1)+1)
+            db.session.add(row)
+        elif row.name != name:
+            Product.query.filter_by(category=row.name).update({Product.category: name})
+        row.name, row.icon, row.color, row.sizes = name, icon, color, sizes
+        row.parent_id = parent.id if parent else None
+    else:
+        abort(400)
+    try:
+        db.session.commit()
+    except IntegrityError:
+        db.session.rollback()
+        flash('نام دسته تکراری است یا دسته هنوز استفاده می‌شود.', 'error')
+    else:
+        flash('تغییرات دسته‌بندی ذخیره شد.', 'success')
+    return redirect(url_for('admin.categories'))

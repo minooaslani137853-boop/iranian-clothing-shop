@@ -50,7 +50,21 @@ def suggestions(question, size, products, provider):
         return (sum(word in desc for look in looks for word in look.split())
                 + (p.color in (color, pair)) + bool(p.category and p.category in question))
 
-    ranked = sorted(products, key=score, reverse=True)[:40]
+    requested = [c for c in ('کلاه','کمربند','جوراب','کیف','اکسسوری','ست زمستانی','شال و روسری') if c in question]
+    if 'دستبند' in question:
+        requested.append('اکسسوری')
+    if 'شال' in question or 'روسری' in question:
+        requested.append('شال و روسری')
+    if "ست" in question.split():
+        requested.extend(['کلاه', 'کمربند'])
+    ranked = sorted(products, key=score, reverse=True)
+    lead = [next((p for p in ranked if p.category == c), None) for c in dict.fromkeys(requested)]
+    ranked = [p for p in lead if p] + [p for p in ranked if p not in lead]
+    ranked = ranked[:40]
+    if 'کمربند' in requested:
+        tips.append('برای کمربند، دور کمر را به سانتی‌متر اندازه بگیرید.')
+    if 'کلاه' in requested or 'جوراب' in requested:
+        tips.append('کلاه و جوراب این مجموعه فری‌سایز هستند.')
     mode = 'قانون‌محور'
     if provider and ranked:
         catalog = {p.id: p for p in ranked}
