@@ -233,7 +233,11 @@ def showcase():
                     with append_gallery(pid, uploads):
                         flash('عکس‌ها به گالری اضافه شدند.', 'success')
                     return redirect(url_for('admin.edit_product', product_id=pid))
-                save_image(slot, request.files['photo'].stream)
+                upload = request.files['photo']
+                if upload.stream.seek(0, 2) > 8 * 1024 * 1024:
+                    abort(400, description='هر عکس باید حداکثر ۸ مگابایت باشد.')
+                upload.stream.seek(0)
+                save_image(slot, upload.stream)
             except (OSError, ValueError, Image.DecompressionBombError):
                 abort(400, description='تصویر معتبر تا ۲۰ مگاپیکسل انتخاب کنید.')
         flash('ویترین به‌روز شد.')
