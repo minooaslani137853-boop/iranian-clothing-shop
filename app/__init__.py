@@ -46,6 +46,8 @@ def create_app(config=None):
     app.register_blueprint(admin)
     from app.routes.support import support
     app.register_blueprint(support)
+    from app.routes.stylist import stylist
+    app.register_blueprint(stylist)
 
     @app.errorhandler(500)
     def internal_error(error):

@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="panel">
+<p class="eyebrow">{{ 'هوش مصنوعی · متن سؤال برای مدل ارسال می‌شود. اطلاعات شخصی ننویسید.' if enabled else 'حالت قانون‌محور · بدون اتصال به مدل' }}</p>
+<h1>چی بپوشم؟</h1>
+<div id="answers" role="log"></div>
+<form class="stack" id="style-form" method="post">
+<input type="hidden" name="csrf_token" value="{{ session.csrf_token }}">
+<label>سؤال شما<input name="question" required maxlength="400" placeholder="برای مهمانی تابستان با آبی چه بپوشم؟"></label>
+<fieldset class="actions"><legend>تخمین سایز بزرگسال (اختیاری)</legend>
+<label>قد به سانتی‌متر<input name="height" type="number" min="130" max="220"></label>
+<label>وزن به کیلوگرم<input name="weight" type="number" min="35" max="200"></label>
+<label>فرم لباس<select name="fit"><option value="0">معمولی</option><option value="-1">جذب</option><option value="1">آزاد</option></select></label>
+</fieldset><button>پیشنهاد بده</button></form></section>
+<script defer src="/static/js/style.js"></script>
+{% endblock %}
