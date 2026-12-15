@@ -1,3 +1,5 @@
+import pytest
+pytestmark = pytest.mark.integration
 from app.extensions import db
 from app.models import Product
 
