@@ -64,3 +64,21 @@ def write_details(pid, values):
     temporary = directory() / f'{uuid4().hex}.tmp'
     temporary.write_text(json.dumps(values, ensure_ascii=False))
     temporary.replace(path)
+
+
+def color_posts(products):
+    """Retain the first position of a color, preferring a purchasable size."""
+    posts = {}
+    for item in products:
+        key = (item.category, item.name, item.color)
+        if key not in posts or (not posts[key].stock and item.stock):
+            posts[key] = item
+    return list(posts.values())
+
+
+def color_target(items, selected):
+    if selected.color == items[0].color:
+        return selected
+    available = [item for item in items if item.stock]
+    return next((item for item in available if item.size == selected.size),
+                (available or items)[0])

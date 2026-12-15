@@ -1,7 +1,7 @@
 """Persian storefront and session authentication."""
 from app.services.catalog import ordered, hidden, visible, ICONS
 from app.services.offer import public_offer
-from app.services.editorial import details, ITEM_FIELDS
+from app.services.editorial import details, ITEM_FIELDS, color_posts, color_target
 from pathlib import Path
 from flask import current_app
 import hmac
@@ -142,7 +142,10 @@ def products():
     groups = {}
     for item in db.session.scalars(db.select(Product).where(enabled)):
         groups.setdefault((item.category, item.name), []).append(item)
-    return render_template('products.html', groups=groups, products=results, categories=categories, icons=ICONS, promo=public_offer(), home=landing(results) if not request.args else None, recent=set(db.session.scalars(db.select(Product.id).where(enabled).order_by(Product.id.desc()).limit(4))), filters=filters, options=options, error=error), 400 if error else 200
+    home = landing(results) if not request.args else None
+    if home:
+        results = color_posts(results)
+    return render_template('products.html', groups=groups, products=results, categories=categories, icons=ICONS, promo=public_offer(), home=home, recent=set(db.session.scalars(db.select(Product.id).where(enabled).order_by(Product.id.desc()).limit(4))), filters=filters, options=options, error=error), 400 if error else 200
 
 
 @shop.get('/products/<int:product_id>')
@@ -151,13 +154,19 @@ def product_detail(product_id):
     if product is None or not visible(product):
         abort(404)
     variants = Product.query.filter_by(name=product.name, category=product.category, is_active=True).all()
+    if request.args.get('view') == 'card':
+        recent = db.session.scalars(db.select(Product.id).where(
+            Product.is_active, Product.category.not_in(hidden())).order_by(Product.id.desc()).limit(4))
+        return render_template('card.html', product=product, recent=set(recent),
+                               shelf=request.args.get('shelf') == '1', promo=public_offer(),
+                               groups={(product.category, product.name): variants})
     folder = Path(current_app.static_folder) / 'images' / str(product.id)
     gallery = [f'images/{product.id}/{p.name}' for p in sorted(folder.glob('*')) if p.suffix.lower() in ('.jpg','.jpeg','.webp','.png')]
     gallery = ["/static/" + path for path in gallery]
     assets = storefront()
     if back := assets["media"].get(f"back-{product.id}"):
         gallery.insert(0, back)
-    if main_photo := assets["picture"](product):
+    if main_photo := assets["color_photo"](product, variants):
         gallery.insert(0, main_photo)
     similar = Product.query.filter(Product.is_active, Product.category == product.category, Product.name != product.name, Product.stock > 0).limit(4).all()
     groups = {(p.category, p.name): Product.query.filter_by(category=p.category, name=p.name, is_active=True).all() for p in similar}
@@ -237,8 +246,10 @@ def landing(products):
              .group_by(OrderItem.product_id).order_by(db.func.sum(OrderItem.quantity).desc()))
     reviews = (db.session.query(Review, Product).join(Product)
                .filter(Product.id.in_(available.keys())).order_by(Review.id.desc()).limit(3).all())
-    return dict(best=[available[i] for i, _ in sales if i in available][:4],
-                latest=list(available.values())[::-1][:4], voices=reviews)
+    latest = color_posts(reversed(available.values()))
+    models = list(dict.fromkeys((p.category, p.name) for p in latest))[:4]
+    return dict(best=color_posts(available[i] for i, _ in sales if i in available)[:4],
+                latest=[p for p in latest if (p.category, p.name) in models], voices=reviews)
 
 
 @shop.get('/media/<slot>.webp')
@@ -264,6 +275,11 @@ def storefront():
     def picture(p):
         return media.get(f'product-{p.id}') or ('/' + local if (local := photo(p.image_path)) else '')
 
+    def color_photo(p, variants):
+        # Sizes without their own image share only a sibling of the same color.
+        return picture(p) or next((url for other in variants if other.color == p.color
+                                   and (url := picture(other))), '')
+
     def alternate(p):
         if back := media.get(f"back-{p.id}"):
             return back
@@ -274,7 +290,7 @@ def storefront():
 
     store = details()
     has_branches = any(value for key, value in store.items() if key.startswith("branch-"))
-    return dict(store=store, has_branches=has_branches, alternate=alternate, media=media, category_slot=category_slot, picture=picture,
+    return dict(color_photo=color_photo, color_target=color_target, store=store, has_branches=has_branches, alternate=alternate, media=media, category_slot=category_slot, picture=picture,
                 bag_count=sum(i.quantity for i in cart.items) if cart else 0,
                 bag_total=total(cart) if cart else 0)
 
