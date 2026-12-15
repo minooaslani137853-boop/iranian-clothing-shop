@@ -165,7 +165,7 @@ def product_detail(product_id):
     # or a size chip already identifies a size.
     requested = request.args.get('size')
     selected = bool(product.stock and (
-        len(same_color) == 1 or requested == product.size or
+        len({p.size for p in variants}) == 1 or requested == product.size or
         (requested is None and not request.args.get('choose') and product != same_color[0])))
     in_cart = db.session.get(CartItem, (session['cart_id'], product.id)) if session.get('cart_id') else None
     remaining = max(0, product.stock - (in_cart.quantity if in_cart else 0)) if selected else 0

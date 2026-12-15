@@ -65,3 +65,22 @@ def test_purchase_checks_combination_and_records_size(app):
     assert OrderItem.query.one().variant_label == 'آبی · M'
     response = post(client, '/style', dict(question='مانتو سایز M'))
     assert [i['name'] for i in response.json['items']] == ['مانتو · سبز M']
+
+
+def test_invalid_inventory_table_is_atomic(app):
+    from app.models import User
+    user = User(email='inventory@example.org', password_hash='unused', is_admin=True)
+    db.session.add(user)
+    db.session.commit()
+    client = app.test_client()
+    with client.session_transaction() as session:
+        session['user_id'] = user.id
+    row = dict(name='مانتو', category='مانتو', color='آبی', size='M', stock=2,
+               price_toman=470000, extra_size='XL', extra_stock=0)
+    for invalid in [dict(size='M.L'), dict(extra_size='L,S'), dict(extra_size='m'),
+                    dict(extra_stock=-1), dict(extra_size=['S','L'])]:
+        assert post(client, '/admin/products/new', row | invalid).status_code == 400
+        assert Product.query.count() == 0
+    assert post(client, '/admin/products/new', row).status_code == 302
+    assert post(client, '/admin/products/new', row).status_code == 400
+    assert Product.query.count() == 2

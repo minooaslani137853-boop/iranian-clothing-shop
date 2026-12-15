@@ -62,7 +62,14 @@ def migrate_sizes():
 
 def size_options(variants, color):
     """Show missing combinations as unavailable for the current colour."""
-    options = dict.fromkeys(p.size for p in variants)
+    sequence = ('XXS', 'XS', *STANDARD, 'XXXL', '4XL')
+    def rank(size):
+        if size in sequence:
+            return 0, sequence.index(size)
+        if size.isdecimal():
+            return 1, int(size)
+        return 2, size
+    options = dict.fromkeys(sorted({p.size for p in variants}, key=rank))
     for row in variants:
         if row.color == color and (not options[row.size] or row.stock):
             options[row.size] = row

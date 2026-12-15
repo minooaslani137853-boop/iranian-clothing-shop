@@ -10,13 +10,13 @@ function setSizes(fill) {
   custom.querySelector('input').required = !custom.hidden
   const match = choices.find(o => o.value === categoryField.value)
   const sizes = match ? match.dataset.sizes.split(',').map(s => s.trim()) : []
-  document.querySelector('#size-options').replaceChildren(...sizes.map(s => new Option(s,s)))
+  if (categoryField.value === 'اکسسوری') sizes.unshift(rows.dataset.free)
   if (fill && sizes.length) sizeField.value = sizes[0]
 }
 let automatic = !categoryField.value
 categoryField.addEventListener('input', () => {
   automatic = !categoryField.value
-  setSizes(!sizeField.value)
+  setSizes(!sizeField.value || sizeField.value === rows.dataset.free)
 })
 studio.elements.namedItem('name').addEventListener('input', event => {
   const name = normalizeName(event.target.value)
@@ -182,4 +182,48 @@ syncLocalPhoto()
 renderSample()
 document.querySelectorAll('.photo-list form').forEach(form => {
   form.onsubmit = () => window.confirm('این عکس از گالری حذف شود؟ تغییرات ذخیره‌نشدهٔ فرم از دست می‌رود.')
+})
+
+function addSize(row, size = '') {
+  const table = row.querySelector('.inventory')
+  const tr = document.getElementById('size-template').content.firstElementChild.cloneNode(true)
+  for (const field of tr.querySelectorAll('[name]')) field.name = table.dataset.prefix + field.name
+  tr.querySelector('select').value = size
+  table.tBodies[0].append(tr)
+  return tr
+}
+
+function standardSizes(row) {
+  const option = categoryField.selectedOptions[0]
+  const free = rows.dataset.free
+  const defaults = option.value === 'اکسسوری' || option.dataset.sizes === free
+    ? [free] : rows.dataset.standard.split(',')
+  const existing = new Set()
+  const color = part(row,'color').value.trim()
+  for (const saved of studio.querySelectorAll('.existing tr[data-color]')) {
+    if (saved.dataset.color === color) existing.add(saved.dataset.size)
+  }
+  for (const other of rows.children) {
+    if (part(other,'color').value.trim() !== color) continue
+    for (const select of other.querySelectorAll('.inventory select')) existing.add(select.value)
+  }
+  const first = part(row,'size')
+  if (!part(row,'stock').value && !defaults.includes(first.value)) first.value = ''
+  for (const size of defaults) {
+    if (existing.has(size)) continue
+    const empty = row.querySelector('.inventory select:invalid')
+    if (empty) empty.value = size
+    else addSize(row, size)
+  }
+  if (!part(row,'stock').value) part(row,'stock').value = '0'
+}
+
+rows.addEventListener('click', event => {
+  const button = event.target
+  if (!button.matches('.add-size,.standard-sizes,.remove-size')) return
+  activeRow = button.closest('.variant')
+  if (button.matches('.remove-size')) button.closest('tr').remove()
+  if (button.matches('.add-size')) addSize(activeRow).querySelector('select').focus()
+  if (button.matches('.standard-sizes')) standardSizes(activeRow)
+  renderSample()
 })

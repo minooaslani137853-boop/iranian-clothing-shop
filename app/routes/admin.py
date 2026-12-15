@@ -9,6 +9,8 @@ from sqlalchemy.exc import IntegrityError
 from app.extensions import db
 from app.services.editorial import append_gallery, current_photo_keys, gallery_files, set_photo_order
 from app.models import CustomerOrder, Product
+from app.services.catalog import FREE
+from app.services.sizes import STANDARD, single_size, split_sizes
 
 admin = Blueprint('admin', __name__, url_prefix='/admin')
 MAX_INTEGER = 9223372036854775807
@@ -68,19 +70,31 @@ def product_values():
     path = values['image_path']
     if path and (len(path) > 300 or not path.startswith('images/') or '..' in PurePosixPath(path).parts or '\\' in path or '?' in path or '#' in path or PurePosixPath(path).suffix.lower() not in {'.png', '.jpg', '.jpeg', '.webp', '.avif'}):
         raise ValueError('مسیر تصویر باید فایل محلی مانند images/product.webp باشد.')
+    if 'size' in request.form:
+        values['size'] = single_size(values['size'])
     values.update(numbers(''))
     values['is_active'] = request.form.get('is_active') == '1'
     return values
 
 
+def nonnegative(value):
+    value = value.strip()
+    if not value.isdecimal() or len(value) > 19 or int(value) > MAX_INTEGER:
+        raise ValueError('قیمت و موجودی باید عدد صحیح نامنفی باشند.')
+    return int(value)
+
+
 def numbers(prefix):
-    result = {}
-    for field in ('price_toman', 'stock'):
-        value = request.form.get(prefix + field, '').strip()
-        if not value.isdecimal() or len(value) > 19 or int(value) > MAX_INTEGER:
-            raise ValueError('قیمت و موجودی باید عدد صحیح نامنفی باشند.')
-        result[field] = int(value)
-    return result
+    return {field: nonnegative(request.form.get(prefix + field, ''))
+            for field in ('price_toman', 'stock')}
+
+
+def extra_sizes(prefix):
+    sizes = request.form.getlist(prefix + 'extra_size')
+    stocks = request.form.getlist(prefix + 'extra_stock')
+    if len(sizes) != len(stocks):
+        abort(400)
+    return list(zip(sizes, stocks))
 
 
 def variant_rows():
@@ -93,25 +107,49 @@ def variant_rows():
 
 def save_variants(product, values, rows):
     from app.services.catalog import register_existing
-    entries = [(product, values, 'photos')]
-    seen = {(values['color'].casefold(), values['size'].casefold())}
+    entries = []
+    seen = set()
+
+    def add_color(item, fields, prefix):
+        entries.append((item, fields, prefix + 'photos'))
+        for size, stock in extra_sizes(prefix):
+            extra = dict(fields, size=single_size(size), stock=nonnegative(stock), image_path='')
+            entries.append((Product(), extra, None))
+
+    add_color(product, values, '')
     for row in rows:
         prefix = f"v{row['key']}_"
-        color, size = row['color'], row['size']
-        if not color or max(len(color), len(size)) > 100:
-            raise ValueError('برای هر ردیف رنگ را وارد کنید. رنگ و سایز حداکثر ۱۰۰ نویسه باشند.')
-        pair = (color.casefold(), size.casefold())
+        color = row['color']
+        if not color or len(color) > 100:
+            raise ValueError('برای هر ردیف رنگ را وارد کنید. رنگ حداکثر ۱۰۰ نویسه باشد.')
+        variant = dict(values, color=color, size=single_size(row['size']), image_path='', **numbers(prefix))
+        add_color(Product(), variant, prefix)
+
+    for _, fields, _ in entries:
+        pair = (fields['color'].casefold(), fields['size'].casefold())
         if pair in seen:
             raise ValueError('ترکیب رنگ و سایز تکراری است.')
         seen.add(pair)
-        variant = dict(values, color=color, size=size, image_path='', **numbers(prefix))
-        entries.append((Product(), variant, prefix + 'photos'))
-    if rows:
+    if values['size'] or len(entries) > 1:
         existing = Product.query.filter_by(name=values['name'], category=values['category'],
                                            gender=values['gender']).all()
         if any(other.id != product.id and (other.color.casefold(), other.size.casefold()) in seen
                for other in existing):
             raise ValueError('این رنگ و سایز قبلاً ثبت شده است. ردیف موجود را ویرایش کنید.')
+
+    # Only update siblings in the original model and reject stale edits.
+    if product.id:
+        siblings = Product.query.filter_by(name=product.name, gender=product.gender,
+                                           category=product.category).filter(Product.id != product.id)
+        for sibling in siblings:
+            name = f'inventory_{sibling.id}'
+            if name in request.form:
+                stock = nonnegative(request.form[name])
+                previous = nonnegative(request.form.get(name + '_original', ''))
+                if stock != previous:
+                    if previous != sibling.stock:
+                        raise ValueError('موجودی تغییر کرده است. صفحه را تازه کنید.')
+                    sibling.stock = stock
     for item, fields, _ in entries:
         for key, value in fields.items():
             setattr(item, key, value)
@@ -119,6 +157,8 @@ def save_variants(product, values, rows):
     register_existing()
     with ExitStack() as batch:
         for item, _, field in entries:
+            if field is None:
+                continue
             uploads = [f for f in request.files.getlist(field) if f.filename]
             added = batch.enter_context(append_gallery(item.id, uploads))
             set_photo_order(item, request.form.getlist(field + '_order'), added)
@@ -156,7 +196,14 @@ def edit_product_form(product):
         choices.setdefault(product.category, '')
         siblings = Product.query.filter_by(name=product.name, gender=product.gender,
                                            category=product.category).filter(Product.id != product.id).all()
-    return render_template('admin/product_form.html', choices=choices, inactive=hidden(), rows=rows,
+    choices = {name: ','.join(split_sizes(sizes)) for name, sizes in choices.items()}
+    options = ['XS', *STANDARD, 'XXXL', '4XL', FREE, *map(str, range(16, 65))]
+    for sizes in choices.values():
+        options.extend(split_sizes(sizes))
+    if product and product.size:
+        options.append(product.size)
+    return render_template('admin/product_form.html', options=list(dict.fromkeys(options)),
+                           extra_sizes=extra_sizes, standard=STANDARD, free=FREE, choices=choices, inactive=hidden(), rows=rows,
                            genders=GENDERS, siblings=siblings, product=product, error=error), 400 if error else 200
 
 
@@ -238,6 +285,9 @@ def categories():
         icon = form.get('icon', 'عمومی')
         color = form.get('color', '#984238')
         sizes = form.get('sizes', WEAR).strip().replace('،', ',')
+        if not all(s.strip() for s in sizes.split(',')):
+            abort(400)
+        sizes = ','.join(split_sizes(sizes))
         parent = by_id.get(form.get('parent', type=int))
         if (not 1 <= len(name) <= 100 or icon not in ICONS or not re.fullmatch('#[a-fA-F0-9]{6}', color)
                 or not 1 <= len(sizes) <= 100 or not all(s.strip() for s in sizes.split(','))

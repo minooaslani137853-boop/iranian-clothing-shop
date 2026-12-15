@@ -58,3 +58,56 @@ def test_stock_switch(live_shop, chromium_page, width):
     expect(page.locator('#quantity')).to_have_attribute('max', '3')
     buy.click()
     expect(page.locator('main')).to_contain_text('آبی · M')
+
+
+@pytest.mark.parametrize('width', [390, 1440])
+def test_inventory_editor(live_shop, chromium_page, width):
+    app, url = live_shop
+    with app.app_context():
+        admin = User(email='sizes@example.org', is_admin=True)
+        admin.set_password('testing-only')
+        db.session.add(admin)
+        db.session.commit()
+    page = chromium_page
+    page.set_viewport_size(dict(width=width, height=920))
+    page.goto(url + '/login')
+    page.fill('#email', 'sizes@example.org')
+    page.fill('#password', 'testing-only')
+    page.click('main button')
+    page.wait_for_url('**/products')
+    page.goto(url + '/admin/products/new')
+    page.fill('#name', 'مدل نسیم')
+    page.select_option('#category', label='اکسسوری')
+    page.click('.standard-sizes')
+    expect(page.locator('.inventory select')).to_have_value('فری‌سایز')
+    page.select_option('#category', label='مانتو')
+    page.fill('#price_toman', '650000')
+    page.fill('#color', 'سبز')
+    page.click('.standard-sizes')
+    page.click('.standard-sizes')
+    expect(page.locator('.inventory select')).to_have_count(5)
+    page.fill('#stock', '4')
+    page.locator('[name=extra_stock]').first.fill('2')
+    page.click('#add-color')
+    page.fill('#v1_color', 'آبی')
+    page.fill('#v1_stock', '7')
+    page.locator('.add-size').last.click()
+    page.select_option('[name=v1_extra_size]', 'XL')
+    page.fill('[name=v1_extra_stock]', '13')
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+    page.locator('.variant').first.screenshot(path=f'docs/test-reports/stage20-admin-{width}.png')
+    page.click('#studio-form button')
+    page.wait_for_url('**/admin/products')
+    with app.app_context():
+        products = Product.query.filter_by(name='مدل نسیم').order_by(Product.id).all()
+        counts = {(p.color,p.size): p.stock for p in products}
+        assert len(products) == 7
+        assert counts == {('سبز','M'):4, ('سبز','S'):2, ('سبز','L'):0, ('سبز','XL'):0,
+                          ('سبز','XXL'):0, ('آبی','M'):7, ('آبی','XL'):13}
+        pid, other = products[0].id, products[-1].id
+    page.goto(url + f'/admin/products/{pid}/edit')
+    page.fill(f'[name=inventory_{other}]', '1')
+    page.click('#studio-form button')
+    page.wait_for_url('**/admin/products')
+    with app.app_context():
+        assert db.session.get(Product, other).stock == 1

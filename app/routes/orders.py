@@ -74,7 +74,7 @@ def add_item():
     if size is None:
         # Old clients can identify a single-size product by its ID alone.
         multiple = Product.query.filter_by(name=product.name, category=product.category,
-                                           gender=product.gender, color=product.color,
+                                           gender=product.gender,
                                            is_active=True).filter(Product.size != product.size).first()
         if multiple:
             return error('لطفاً سایز را انتخاب کنید')

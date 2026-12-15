@@ -252,10 +252,18 @@ body:has(.studio) #widget:not([open]){width:fit-content}
 }
 .sizes .size-chip{min-width:32px;min-height:32px;padding:3px 6px}
 .size-chip small{font-weight:400;white-space:nowrap;font-size:.75rem}
-.size-chip[aria-disabled]{color:var(--muted);background:var(--sand);cursor:not-allowed}
+.size-chip[aria-disabled]{opacity:1;color:var(--muted);background:var(--sand);cursor:not-allowed}
 .size-chip[aria-disabled] s{opacity:.7}
 a.size-chip:hover,a.size-chip:focus-visible{border-color:var(--ink)}
 .variants .size-chip[aria-current]{background:var(--ink);border-color:var(--ink);color:var(--paper)}
 .product-detail .variants{margin-bottom:10px}
 .stock-state{font-size:.95rem;font-weight:600;margin:0 0 18px}
 .buy :disabled{opacity:.48;cursor:not-allowed}
+.studio .inventory{table-layout:fixed;margin:1rem 0;white-space:normal}
+.inventory td,.inventory th{padding:.35rem;overflow-wrap:anywhere}
+.inventory:not(.existing) th:last-child{width:62px}
+.inventory input,.inventory select{width:100%;padding-inline:.4rem}
+.inventory .remove-size{font-size:.8rem;padding:.4rem}
+@media(max-width:600px){
+  .product-detail .buy button{margin-inline-start:54px}
+}

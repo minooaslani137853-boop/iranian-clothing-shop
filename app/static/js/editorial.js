@@ -147,7 +147,9 @@ document.addEventListener('click', async event => {
     if (full) {
       wireCards(doc)
       content.replaceWith(doc.querySelector('main'))
-      history.replaceState(null, '', url.pathname + (swatch ? '' : url.search))
+      const multi = section.querySelectorAll('.size-chip').length > 1
+      const query = section.querySelector('.size-chip[aria-current]') ? url.search : '?choose=1'
+      history.replaceState(null, '', url.pathname + (multi ? query : ''))
     } else {
       const quantity = section.querySelector('#quantity')
       quantity.id = 'preview-quantity'
