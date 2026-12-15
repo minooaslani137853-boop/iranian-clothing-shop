@@ -104,6 +104,9 @@ def delete_product(product_id):
         db.session.rollback()
         return render_template('error.html', code=409, message='این محصول در سبد یا سفارش استفاده شده است؛ به جای حذف، آن را غیرفعال کنید.'), 409
     uploaded.unlink(missing_ok=True)
+    (directory() / f"back-{product_id}.webp").unlink(missing_ok=True)
+    from app.services.editorial import details_path
+    details_path(product_id).unlink(missing_ok=True)
     flash('محصول حذف شد.', 'success')
     return redirect(url_for('admin.products'))
 
@@ -197,7 +200,10 @@ def showcase():
     slots = {f'{key}-{i}': f'{title} {i}' for key, title, count in
              [('hero', 'اسلاید', 3), ('banner', 'بنر', 3)] for i in range(1, count + 1)}
     names = [c.name for c in ordered()] + [p for p, in db.session.query(Product.category).distinct() if p]
+    slots.update({f"branch-{i}": f"شعبه {i}" for i in range(1, 7)})
+    slots.update({f"menu-{i}": f"تصویر منو {name}" for i, name in enumerate(("زنانه", "مردانه", "اکسسوری"), 1)})
     slots.update({category_slot(name): name for name in names})
+    slots.update({f"back-{p.id}": f"عکس دوم · {p.name} (#{p.id})" for p in Product.query.all()})
     slots.update({f'product-{p.id}': f'{p.name} · {p.size} · {p.color} (#{p.id})'
                   for p in Product.query.all()})
     if request.method == 'POST':
@@ -214,3 +220,18 @@ def showcase():
         flash('ویترین به‌روز شد.')
         return redirect(url_for('admin.showcase'))
     return render_template('admin/showcase.html', slots=slots)
+
+
+@admin.route('/details/<int:pid>', methods=['GET', 'POST'])
+def edit_details(pid):
+    from app.services.editorial import STORE_FIELDS, ITEM_FIELDS, details, write_details
+    product = db.get_or_404(Product, pid) if pid else None
+    fields = ITEM_FIELDS if pid else STORE_FIELDS
+    if request.method == 'POST':
+        values = {key: request.form.get(key, '').strip() for key in fields}
+        if any(len(value) > 250 for value in values.values()):
+            abort(400)
+        write_details(pid, values)
+        flash('اطلاعات ذخیره شد.')
+        return redirect(request.path)
+    return render_template('admin/details.html', item=product, fields=fields, values=details(pid))

@@ -36,3 +36,31 @@ def photo(path):
             not path.startswith(('images/catalog/', 'images/cover.webp'))):
         return 'static/' + path
     return None
+
+
+STORE_FIELDS = {'phone': 'تلفن', 'email': 'ایمیل'}
+STORE_FIELDS.update({f'branch-{i}': f'نام و نشانی شعبه {i}' for i in range(1, 7)})
+ITEM_FIELDS = {'model': 'کد مدل', 'season': 'فصل', 'fit': 'مناسب برای',
+               'material': 'نوع و جنس پارچه', 'wash': 'شست‌وشو', 'iron': 'اتو',
+               'dry': 'خشک کردن', 'bleach': 'سفیدکننده', 'guide': 'راهنمای سایز'}
+
+
+def details_path(pid):
+    return directory() / f'details-{pid}.json'
+
+
+def details(pid=0):
+    import json
+    try:
+        return json.loads(details_path(pid).read_text())
+    except FileNotFoundError:
+        return {}
+
+
+def write_details(pid, values):
+    import json
+    directory().mkdir(parents=True, exist_ok=True)
+    path = details_path(pid)
+    temporary = directory() / f'{uuid4().hex}.tmp'
+    temporary.write_text(json.dumps(values, ensure_ascii=False))
+    temporary.replace(path)

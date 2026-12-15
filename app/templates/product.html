@@ -1,15 +1,44 @@
-{% extends 'base.html' %}{% block title %}{{ product.name }} | فروشگاه لباس ایرانی{% endblock %}{% block content %}<a class="back-link" href="{{ url_for('shop.products') }}">محصولات / {{ product.category or 'پوشاک' }}</a><section class="product-detail"><div class="detail-visual">{% if gallery %}<img src="{{ gallery[0] }}" alt="{{ product.name }}">{% else %}<img src="{{ url_for('shop.outline',category=product.category) }}" alt="{{ product.name }}">{% endif %}</div><article><p class="eyebrow">انتخابی از پوشه</p><h1>{{ product.name }}</h1><p class="price large-price">{{ '{:,}'.format(product.price_toman) }} تومان</p><p>{{ product.description }}</p><dl class="specs"><div><dt>دسته</dt><dd>{{ product.category }}</dd></div><div><dt>سایز</dt><dd>{{ product.size }}</dd></div><div><dt>رنگ</dt><dd>{{ product.color }}</dd></div><div><dt>موجودی</dt><dd>{{ product.stock }}</dd></div></dl>{% if product.stock %}<form class="stack" method="post" action="{{ url_for('orders.add_item') }}"><input type="hidden" name="csrf_token" value="{{ session.csrf_token }}"><input type="hidden" name="product_id" value="{{ product.id }}"><div class="field"><label for="quantity">تعداد</label><input id="quantity" type="number" name="quantity" min="1" max="{{ product.stock }}" value="1" required></div><button>افزودن به سبد</button></form>{% else %}<p class="notice">این محصول فعلاً ناموجود است.</p>{% endif %}{% for path in gallery %}<button type="button" class="thumbnail"><img width="55" src="{{ path }}" alt="تصویر {{ loop.index }}"></button>{% endfor %}</article></section>
-<section class="picks">
-<h2>رنگ و سایز</h2>
-{% for p in variants %}
-<a href="/products/{{ p.id }}" {% if p.id==product.id %}aria-current="page"{% endif %}>
-{% if picture(p) %}<img width="72" src="{{ picture(p) }}" alt="{{ p.name }}">{% endif %}
-{{ p.color }} · {{ p.size }} {{ '' if p.stock else 'ناموجود' }}</a>
-{% endfor %}
+{% extends 'base.html' %}
+{% block title %}{{ product.name }} | پوشه{% endblock %}
+{% block content %}
+<section class="product-detail">
+<div>
+<div class="detail-visual"><img src="{{ gallery[0] if gallery else url_for('shop.outline',category=product.category) }}" alt="{{ product.name }}"></div>
+{% for path in gallery %}<button type="button" class="thumbnail"><img width="90" src="{{ path }}" alt="تصویر {{ loop.index }}"></button>{% endfor %}
+</div>
+<article>
+<nav class="muted"><a href="/products">خانه</a> ‹ <a href="{{ url_for('shop.products',category=product.category) }}">{{ product.category or 'محصولات' }}</a> ‹ {{ product.name }}</nav>
+<h1>{{ product.name }}</h1>
+<p class="muted">کد محصول　{{ product.id }}　{% if info.model %}کد مدل　{{ info.model }}{% endif %}</p>
+<p class="price large-price">{{ '{:,}'.format(product.price_toman) }} تومان</p>
+<div class="variants">رنگ　{{ product.color or '—' }}
+{% for color,items in variants|groupby('color') if color and color != product.color %}
+<a href="/products/{{ (items|selectattr('stock')|first or items[0]).id }}">{{ color }}</a>{% endfor %}</div>
+<div class="variants">سایز
+{% for p in variants if p.color == product.color %}
+<a href="/products/{{ p.id }}" {% if p.id==product.id %}aria-current="page"{% endif %}>{% if not p.stock %}<s>{{ p.size or 'ناموجود' }}</s>{% else %}{{ p.size or 'تک‌سایز' }}{% endif %}</a>
+{% endfor %}</div>
+<details><summary>راهنمای سایز</summary>{{ info.guide }} <a href="/style">پیشنهاد سایز با دستیار پوشه ←</a></details>
+<p class="payment">{{ 'پرداخت بانکی' if config.BANK else 'پرداخت آزمایشی' }} · <a href="/info/terms">شرایط خرید و بازگشت</a></p>
+{% if product.stock %}
+<form class="buy" method="post" action="{{ url_for('orders.add_item') }}">
+<input type="hidden" name="csrf_token" value="{{ session.csrf_token }}"><input type="hidden" name="product_id" value="{{ product.id }}">
+<label for="quantity">تعداد</label>
+<div dir="ltr"><input type="button" value="−" data-step="-1" aria-label="کاهش تعداد"><input id="quantity" type="number" name="quantity" min="1" max="{{ product.stock }}" value="1" required><input type="button" value="+" data-step="1" aria-label="افزایش تعداد"></div>
+<button>افزودن به سبد</button></form>
+<p>موجودی　{{ product.stock }} عدد</p>
+{% else %}<p class="notice">این محصول فعلاً ناموجود است.</p>{% endif %}
 <form method="post" action="/products/{{ product.id }}/save">
 <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}">
 <input type="submit" value="{{ '♥ حذف از علاقه‌مندی‌ها' if product.id in session.get('saved',[]) else '♡ ذخیره در علاقه‌مندی‌ها' }}">
-</form></section>
+</form>
+
+<div class="care">{% for key in ['wash','iron','dry','bleach'] if info.get(key) %}<span><b>{{ fields[key] }}</b>{{ info[key] }}</span>{% endfor %}</div>
+</article></section>
+<h2 class="spec-title">مشخصات تکمیلی</h2>
+<p>{{ product.description }}</p>
+<dl class="specs">{% for key in ['season','fit','material'] if info.get(key) %}<div><dt>{{ fields[key] }}</dt><dd>{{ info[key] }}</dd></div>{% endfor %}</dl>
+{% if similar %}<h2>محصولات مشابه</h2><div class="grid">{% for product in similar %}{% include 'card.html' %}{% endfor %}</div>{% endif %}
 <section class="panel"><h2>نظر خریداران</h2>
 {% for r in reviews %}<p>{{ '★' * r.stars }} · {{ r.body }}</p>{% else %}هنوز نظری ثبت نشده است.{% endfor %}
 {% if g.user %}<form class="stack" method="post" action="/products/{{ product.id }}/review">

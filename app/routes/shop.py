@@ -1,6 +1,7 @@
 """Persian storefront and session authentication."""
 from app.services.catalog import ordered, hidden, visible, ICONS
 from app.services.offer import public_offer
+from app.services.editorial import details, ITEM_FIELDS
 from pathlib import Path
 from flask import current_app
 import hmac
@@ -153,9 +154,14 @@ def product_detail(product_id):
     folder = Path(current_app.static_folder) / 'images' / str(product.id)
     gallery = [f'images/{product.id}/{p.name}' for p in sorted(folder.glob('*')) if p.suffix.lower() in ('.jpg','.jpeg','.webp','.png')]
     gallery = ["/static/" + path for path in gallery]
-    if main_photo := storefront()["picture"](product):
+    assets = storefront()
+    if back := assets["media"].get(f"back-{product.id}"):
+        gallery.insert(0, back)
+    if main_photo := assets["picture"](product):
         gallery.insert(0, main_photo)
-    return render_template('product.html', gallery=gallery, product=product, variants=variants, reviews=Review.query.filter_by(product_id=product.id).all())
+    similar = Product.query.filter(Product.is_active, Product.category == product.category, Product.name != product.name, Product.stock > 0).limit(4).all()
+    groups = {(p.category, p.name): Product.query.filter_by(category=p.category, name=p.name, is_active=True).all() for p in similar}
+    return render_template('product.html', similar=similar, groups=groups, info=details(product.id), fields=ITEM_FIELDS, recent=set(), gallery=gallery, product=product, variants=variants, reviews=Review.query.filter_by(product_id=product.id).all())
 
 
 @shop.app_errorhandler(404)
@@ -259,12 +265,16 @@ def storefront():
         return media.get(f'product-{p.id}') or ('/' + local if (local := photo(p.image_path)) else '')
 
     def alternate(p):
+        if back := media.get(f"back-{p.id}"):
+            return back
         folder = Path(current_app.static_folder) / 'images' / str(p.id)
         return next((f'/static/images/{p.id}/{f.name}' for f in sorted(folder.glob('*'))
                      if f.suffix.lower() in ('.jpg', '.jpeg', '.webp', '.png') and
                      f'/static/images/{p.id}/{f.name}' != picture(p)), '')
 
-    return dict(alternate=alternate, media=media, category_slot=category_slot, picture=picture,
+    store = details()
+    has_branches = any(value for key, value in store.items() if key.startswith("branch-"))
+    return dict(store=store, has_branches=has_branches, alternate=alternate, media=media, category_slot=category_slot, picture=picture,
                 bag_count=sum(i.quantity for i in cart.items) if cart else 0,
                 bag_total=total(cart) if cart else 0)
 

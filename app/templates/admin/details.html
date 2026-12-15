@@ -1,0 +1,11 @@
+{% extends 'admin/base.html' %}
+{% block admin_title %}{{ item.name if item else 'تماس و شعب' }}{% endblock %}
+{% block admin_content %}
+<form class="stack panel" method="post">
+<input type="hidden" name="csrf_token" value="{{ session.csrf_token }}">
+{% for key,label in fields.items() %}
+<label>{{ label }}<input name="{{ key }}" value="{{ values.get(key,'') }}" maxlength="250" type="{{ 'email' if key=='email' else 'text' }}"></label>
+{% endfor %}
+<button>ذخیره اطلاعات</button>
+</form>
+{% endblock %}
