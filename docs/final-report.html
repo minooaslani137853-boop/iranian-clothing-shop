@@ -1,110 +1,408 @@
-<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>گزارش نهایی پوشه</title><style>@font-face{font-family:Vazirmatn;src:url('../app/static/fonts/Vazirmatn.woff2')}body{font-family:Vazirmatn,Tahoma,sans-serif;background:#faf9f6;color:#243c35;line-height:1.9;max-width:1100px;margin:auto;padding:2rem}table{border-collapse:collapse;width:100%;background:white}th,td{border:1px solid #ccd4ca;padding:.7rem;text-align:right}article{background:white;border:1px solid #dce2d8;border-radius:10px;padding:1rem;margin:1rem 0}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#edf1e9;padding:1rem}a{color:#164b40}code{direction:ltr;unicode-bidi:isolate}h1,h2{color:#164b40}.table-wrap{overflow:auto}</style></head><body><article><h1>گزارش مرحلهٔ ۱۳ پوشه</h1>
-<p>۱۳۵ موفق · ۰ شکست · ۰ خطا · ۰ ردشده</p><p>۲۳ واحد، ۱۰۱ یکپارچه، ۴ سیستم و ۷ پذیرش</p>
-<p>فروشگاه، پشتیبانی، دستیار استایل، تنظیمات انتشار و سناریوهای Playwright بررسی شدند. بانک و مدل با شبیه‌سازی آزموده شدند. استقرار عمومی انجام نشده و رفع رزرو پرداخت ناموفق خودکار نیست.</p>
-<a href="test-reports/stage13.xml">جزئیات آزمون‌ها</a> · <a href="final-report.md">گزارش و محدودیت‌ها</a>
-<h2>آرشیو تا مرحلهٔ ۸</h2></article><h1>گزارش نهایی تجمیعی پوشه</h1><p>نتیجهٔ آزمون‌ها از اجرای واقعی همین نوبت.</p><h2>نتیجهٔ اجرای مرحلهٔ ۸</h2><p>2026-11-28T17:59:37.269019+03:30 — pytest exit 0</p><div class="table-wrap"><table><thead><tr><th>نوع</th><th>Passed</th><th>Failed</th><th>Error</th><th>Skipped</th><th>مجموع</th></tr></thead><tbody><tr><td>Unit</td><td>23</td><td>0</td><td>0</td><td>0</td><td>23</td></tr><tr><td>Integration</td><td>92</td><td>0</td><td>0</td><td>0</td><td>92</td></tr><tr><td>System</td><td>1</td><td>0</td><td>0</td><td>0</td><td>1</td></tr><tr><td>Acceptance</td><td>3</td><td>0</td><td>0</td><td>0</td><td>3</td></tr><tr><td>کل</td><td>119</td><td>0</td><td>0</td><td>0</td><td>119</td></tr></tbody></table></div><p><a href="test-reports/stage-7.html">HTML مرحلهٔ ۷</a> · <a href="test-reports/stage-7.xml">JUnit XML مرحلهٔ ۷</a> · <a href="../README.md">README</a> · <a href="final-report.md">نسخه Markdown</a></p><h2>خلاصهٔ مراحل</h2><article><h3>مرحله ۱</h3><p>نیازمندی‌ها، داستان‌های کاربر، معماری، ER و اسکلت Flask/pytest.</p><p>تستی وجود نداشت؛ خروج اولیه pytest کد ۵ بود و قبولی محسوب نشد.</p></article><article><h3>مرحله ۲</h3><p>کارخانه برنامه، تنظیمات، SQLAlchemy، SQLite و قیود مدل‌ها.</p><p>۲۳ تست مدل و کارخانه موفق؛ منبع: stage-2.xml.</p></article><article><h3>مرحله ۳</h3><p>ثبت‌نام و ورود scrypt، جستجو و فیلترها، صفحات RTL و ارتقای دیتابیس.</p><p>۵۶ تست موفق: ۲۳ واحد و ۳۳ یکپارچه؛ منبع: stage-3.xml.</p></article><article><h3>مرحله ۴</h3><p>سبد، checkout اتمیک، پرداخت Mock، تأیید و تاریخچه با مالکیت.</p><p>۸۳ تست موفق: ۲۳ واحد و ۶۰ یکپارچه؛ منبع: stage-4.xml.</p></article><article><h3>مرحله ۵</h3><p>پنل ادمین، مدیریت موجودی و سفارش، UI مینیمال، وزیرمتن و خطاهای فارسی.</p><p>۱۱۵ تست موفق: ۲۳ واحد و ۹۲ یکپارچه؛ منبع: stage-5.xml.</p></article><article><h3>مرحله ۶</h3><p>یک فرآیند System و سه سناریوی پذیرش روی سایت زنده؛ Selenium و fallback به Playwright.</p><p>۱۱۹ تست موفق: ۲۳ واحد، ۹۲ یکپارچه، ۱ سیستم، ۳ پذیرش؛ منبع: stage-6.xml.</p></article><article><h3>مرحله ۷</h3><p>README یکپارچه، اجرای دوباره کل suite و گزارش تجمیعی قابل بازتولید.</p><p>منبع تاریخی: stage-7.xml.</p></article><article><h3>مرحله ۸</h3><p>آرشیو و خلاصهٔ دو تحقیق و نگاشت آن‌ها به مدیریت پروژه و تست‌های فروشگاه.</p><p>نتیجهٔ اجرای مرحلهٔ ۸ در stage-8.md ثبت می‌شود.</p></article><h2>مرحلهٔ ۸ و تحقیقات تکمیلی</h2><p>دو تحقیق مینو اصلانی و نگاشت آن‌ها به مدیریت پروژه و تست‌های فروشگاه.</p><p><a href="research/trello-vs-jira.md">خلاصهٔ Trello و Jira</a> · <a href="research/test-automation-tools.md">خلاصهٔ ابزارهای تست خودکار</a> · <a href="project-management.md">نگاشت مدیریت پروژه</a> · <a href="test-tools-mapping.md">نگاشت ابزارهای تست</a> · <a href="test-reports/stage-8.md">گزارش اجرای مرحلهٔ ۸</a></p><h2>متن کامل گزارش و شواهد</h2><pre># گزارش نهایی تجمیعی فروشگاه پوشه
-
-## معرفی و روش ساخت
-فروشگاه آنلاین لباس ایرانی با Flask، SQLAlchemy و SQLite، رابط فارسی RTL، وزیرمتن محلی و قیمت صحیح تومان. کدنویسی، مستندسازی، طراحی، تست و آماده‌سازی کامیت‌ها در هفت مرحله توسط عامل AI و بدون ویرایش دستی کد انجام شد؛ انسان درخواست مراحل و ادغام PRها را انجام داده است. ادعای نتیجه تست تنها به شواهد اجرای واقعی محدود است.
-
-## خلاصه مراحل
-| مرحله | خروجی | شواهد تاریخی |
-|---|---|---|
-| ۱ | نیازمندی‌ها، داستان‌های کاربر، معماری، ER و اسکلت Flask/pytest. | تستی وجود نداشت؛ خروج اولیه pytest کد ۵ بود و قبولی محسوب نشد. |
-| ۲ | کارخانه برنامه، تنظیمات، SQLAlchemy، SQLite و قیود مدل‌ها. | ۲۳ تست مدل و کارخانه موفق؛ منبع: stage-2.xml. |
-| ۳ | ثبت‌نام و ورود scrypt، جستجو و فیلترها، صفحات RTL و ارتقای دیتابیس. | ۵۶ تست موفق: ۲۳ واحد و ۳۳ یکپارچه؛ منبع: stage-3.xml. |
-| ۴ | سبد، checkout اتمیک، پرداخت Mock، تأیید و تاریخچه با مالکیت. | ۸۳ تست موفق: ۲۳ واحد و ۶۰ یکپارچه؛ منبع: stage-4.xml. |
-| ۵ | پنل ادمین، مدیریت موجودی و سفارش، UI مینیمال، وزیرمتن و خطاهای فارسی. | ۱۱۵ تست موفق: ۲۳ واحد و ۹۲ یکپارچه؛ منبع: stage-5.xml. |
-| ۶ | یک فرآیند System و سه سناریوی پذیرش روی سایت زنده؛ Selenium و fallback به Playwright. | ۱۱۹ تست موفق: ۲۳ واحد، ۹۲ یکپارچه، ۱ سیستم، ۳ پذیرش؛ منبع: stage-6.xml. |
-| ۷ | README یکپارچه، اجرای دوباره کل suite و گزارش تجمیعی قابل بازتولید. | منبع تاریخی: stage-7.xml. |
-| ۸ | آرشیو و خلاصهٔ دو تحقیق و نگاشت آن‌ها به مدیریت پروژه و تست‌های فروشگاه. | نتیجهٔ اجرای مرحلهٔ ۸ در stage-8.md ثبت می‌شود. |
-
-منابع تاریخی در [test-reports](test-reports/) نگهداری می‌شوند؛ این اعداد به اجرای فعلی نسبت داده نشده‌اند.
-
-## مرحلهٔ ۸ و تحقیقات تکمیلی
-
-فایل‌های اصلی و خلاصه‌های فارسی دو تحقیق مینو اصلانی به مستندات فروشگاه اضافه شدند. نگاشت مدیریت پروژه از داستان‌های کاربر و شواهد Git و نگاشت تست از آزمون‌های موجود و اجرای واقعی استفاده می‌کند.
-
-[خلاصهٔ Trello و Jira](research/trello-vs-jira.md) · [خلاصهٔ ابزارهای تست خودکار](research/test-automation-tools.md) · [نگاشت مدیریت پروژه](project-management.md) · [نگاشت ابزارهای تست](test-tools-mapping.md) · [گزارش اجرای مرحلهٔ ۸](test-reports/stage-8.md)
-
-## اجرای نهایی مرحلهٔ ۸
-
-- شروع (Asia/Tehran): 2026-11-28T17:59:37.269019+03:30
-- کامیت مبنای اجرا: `8d01773e37fcd081dba4a2e0e9c975e74e3652d0`
-- فرمان بازتولید: `python scripts/run_final_report.py --stage-8`
-- کد خروج واقعی pytest: **0**
-- مرورگر: **Playwright headless / Chromium 156.0.8078.79**
-
-| نوع | Passed | Failed | Error | Skipped | مجموع |
-|---|---:|---:|---:|---:|---:|
-| Unit | 23 | 0 | 0 | 0 | 23 |
-| Integration | 92 | 0 | 0 | 0 | 92 |
-| System | 1 | 0 | 0 | 0 | 1 |
-| Acceptance | 3 | 0 | 0 | 0 | 3 |
-| کل | 119 | 0 | 0 | 0 | 119 |
-
-[جزئیات اجرای مرحلهٔ ۸](test-reports/stage-8.md)
-
-Unit شامل مدل‌ها، قیود، کارخانه و ماندگاری دیتابیس است. Integration شامل احراز هویت، کاتالوگ، سبد، پرداخت، rollback، خرید هم‌زمان و مجوز ادمین است. System فرآیند حساب‌دار ثبت‌نام تا جستجو، سبد، پرداخت Mock، تأیید، تاریخچه و سبد خالی را اجرا می‌کند. Acceptance شامل US-01 جستجو، US-02 افزودن/تغییر/حذف و US-03 تکمیل خرید با حالت خطا است.
-
-تست‌های System و Acceptance روی سرور HTTP واقعی، پورت آزاد و فایل SQLite مستقل اجرا می‌شوند؛ فرم‌ها توسط مرورگر و CSRF واقعی ارسال می‌شوند. تغییر موجودی، snapshot سفارش و مبلغ در دیتابیس نیز بررسی می‌شوند. داده شخصی آزمون ساختگی است و هیچ اطلاعات کارت دریافت یا ذخیره نمی‌شود. پرداخت شبکه بانکی تست نشده است.
-
-## Selenium و Playwright
-در بررسی مرحله ۶ cache پیش‌فرض فقط‌خواندنی بود؛ مسیر موقت قابل نوشتن تنظیم شد. علت واقعی انتخاب backend در اجرای نهایی:
-```text
-NoSuchDriverException: Unable to obtain driver for chrome; For documentation on this error, please visit: https://www.selenium.dev/documentation/webdriver/troubleshooting/errors/driver_location
+<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>گزارش نهایی پوشه</title><style>@font-face{font-family:Vazirmatn;src:url('../app/static/fonts/Vazirmatn.woff2')}body{font-family:Vazirmatn,Tahoma,sans-serif;background:#faf9f6;color:#243c35;line-height:1.9;max-width:1100px;margin:auto;padding:2rem}table{border-collapse:collapse;width:100%;background:white}th,td{border:1px solid #ccd4ca;padding:.7rem;text-align:right}article{background:white;border:1px solid #dce2d8;border-radius:10px;padding:1rem;margin:1rem 0}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#edf1e9;padding:1rem}a{color:#164b40}code{direction:ltr;unicode-bidi:isolate}h1,h2{color:#164b40}.table-wrap{overflow:auto}</style></head><body><h1 id="گزارش-نهایی-پوشه-تا-مرحلهٔ-۱۶">گزارش نهایی پوشه تا مرحلهٔ ۱۶</h1>
+<table>
+<thead>
+<tr class="header">
+<th>مرحله</th>
+<th>تغییر</th>
+<th>تست موفق</th>
+<th>ادغام</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>14</td>
+<td>طراحی و دسترس‌پذیری</td>
+<td><a href="test-reports/stage14.xml">137</a></td>
+<td><a
+href="https://github.com/minooaslani137853-boop/iranian-clothing-shop/pull/14">PR
+#14</a></td>
+</tr>
+<tr class="even">
+<td>15</td>
+<td>صفحهٔ شروع و خبرنامه</td>
+<td><a href="test-reports/stage15.xml">139</a></td>
+<td><a
+href="https://github.com/minooaslani137853-boop/iranian-clothing-shop/pull/15">PR
+#15</a></td>
+</tr>
+<tr class="odd">
+<td>16</td>
+<td>کاتالوگ و مدیریت دسته‌ها</td>
+<td><a href="test-reports/stage16.xml">144</a></td>
+<td><a
+href="https://github.com/minooaslani137853-boop/iranian-clothing-shop/pull/16">PR
+#16</a></td>
+</tr>
+</tbody>
+</table>
+<p><a href="test-reports/page390.jpg">نمای موبایل</a> · <a
+href="test-reports/page1360.jpg">نمای دسکتاپ</a> · <a
+href="test-reports/cat1360.jpg">دسته‌ها</a></p>
+<h2 id="مرحله-14">مرحله 14</h2>
+<p>هویت مرجانی پوشه با وزیرمتن، هدر چسبان، فوتر اعتماد، حرکت سازگار با
+تنظیمات کاربر، بارگذاری جستجو، نشان جدید بر اساس چهار شناسه آخر، قوانین
+و حریم خصوصی. متن تعهدات پیش از فروش واقعی با سیاست فروشگاه تطبیق داده
+شود.</p>
+<p>اجرای کامل با
+<code>python -m pytest -q --junitxml=docs/test-reports/stage14.xml</code>
+در Chromium و SQLite، 137 تست موفق بدون شکست یا رد شدن. <a
+href="test-reports/stage14.xml">گزارش JUnit</a></p>
+<h2 id="مرحله-15">مرحله 15</h2>
+<p>صفحه شروع در /products بدون فیلتر، با عکس تولیدشده، محصولات جدید،
+رتبه‌بندی فروش و نظرهای پایگاه داده، دستیار، پرسش‌ها و عضویت خبرنامه.
+ابتدا flask --app app upgrade-db را اجرا کنید. ایمیل در subscriber ذخیره
+می‌شود و ارسال گروهی متصل نیست. برای انتشار عمومی کد ۱۰٪، DISCOUNT_CODE و
+PUBLIC_OFFER_UNTIL (ثانیه یونیکس پایان کمپین) را همزمان تنظیم کنید. بدون
+مهلت، کد خصوصی می‌ماند. تست ساختار جدول‌ها برای subscriber به‌روز شد.</p>
+<p>اجرای کامل با
+<code>python -m pytest -q --junitxml=docs/test-reports/stage15.xml</code>
+در Chromium و SQLite، 139 تست موفق بدون شکست یا رد شدن. <a
+href="test-reports/stage15.xml">گزارش JUnit</a></p>
+<h2 id="مرحله-16">مرحله 16</h2>
+<p>کاتالوگ نمونه با ۲۴۰ محصول در ۱۲ دسته و ۲۰ مدل در هر دسته. برای نصب
+یا ارتقا به ترتیب اجرا می‌شود.</p>
+<div class="sourceCode" id="cb1"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="ex">python</span> <span class="at">-m</span> flask <span class="at">--app</span> app upgrade-db</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="ex">python</span> <span class="at">-m</span> flask <span class="at">--app</span> app seed-catalog</span></code></pre></div>
+<p>دستور اول جدول‌های جدید را می‌سازد و دسته‌های متنی قبلی را ثبت می‌کند.
+دستور دوم به هر دستهٔ ثبت‌شده ۲۰ مدل نمونه می‌افزاید. کلید هر مدل در
+seed_entry ثبت می‌شود و اجرای دوباره مشخصات، قیمت یا موجودی قبلی را
+بازنویسی نمی‌کند. حذف محصول نمونه و اجرای مجدد باعث ساخت مجدد همان مدل
+می‌شود. برای فروشگاه واقعی از اجرای seed روی موجودی زنده پرهیز شود.</p>
+<p>تصاویر app/static/images/catalog با هوش مصنوعی ساخته شده‌اند و
+نمونه‌اند. دسته‌های سفارشی از نزدیک‌ترین خانواده یا تصویر پیش‌فرض پیراهن
+استفاده می‌کنند. ادمین پیش از فروش واقعی عکس و مشخصات هر کالا را با
+موجودی واقعی تطبیق دهد و تصاویر نمونه را جایگزین کند.</p>
+<p>در /admin/categories دو سطح دسته و زیردسته با رنگ، آیکون، ترتیب،
+تعداد مستقیم محصولات و وضعیت نمایش مدیریت می‌شود. حذف دستهٔ دارای کالا یا
+زیردسته مسدود است. در فرم محصول، اولین سایز پیشنهادی انتخاب می‌شود و بقیه
+در فهرست سایز در دسترس‌اند. هر ردیف محصول یک رنگ و اندازه دارد. برای
+تنوع‌های یک مدل نام و دسته را یکسان نگه دارید.</p>
+<p>اجرای کامل با
+<code>python -m pytest -q --junitxml=docs/test-reports/stage16.xml</code>
+در Chromium و SQLite، 144 تست موفق بدون شکست یا رد شدن. <a
+href="test-reports/stage16.xml">گزارش JUnit</a></p>
+<h2 id="سوابق-تا-پایان-مرحلهٔ-۱۳">سوابق تا پایان مرحلهٔ ۱۳</h2>
+<p><strong>۱۳۵ آزمون موفق، صفر شکست، صفر خطا و صفر ردشده</strong> شامل
+۲۳ واحد، ۱۰۱ یکپارچه، ۴ سیستم و ۷ پذیرش است. <a
+href="test-reports/stage13.md">مدارک و روند اجرا</a> · <a
+href="deploy-fa.md">راهنمای انتشار</a></p>
+<table>
+<thead>
+<tr class="header">
+<th>مرحله</th>
+<th>خروجی</th>
+<th>PR</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>۹</td>
+<td>مرور کاتالوگ، گالری، مدل‌ها، علاقه‌مندی، نظر، تخفیف و صفحات
+راهنما</td>
+<td><a
+href="https://github.com/minooaslani137853-boop/iranian-clothing-shop/pull/9">۹</a></td>
+</tr>
+<tr class="even">
+<td>۱۰</td>
+<td>گفتگوی مهمان و حساب، تاریخچه و صندوق ادمین با polling سه‌ثانیه‌ای</td>
+<td><a
+href="https://github.com/minooaslani137853-boop/iranian-clothing-shop/pull/10">۱۰</a></td>
+</tr>
+<tr class="odd">
+<td>۱۱</td>
+<td>پیشنهاد موجودی فروشگاه، انتخاب مدل اختیاری، قوانین رنگ و تخمین
+سایز</td>
+<td><a
+href="https://github.com/minooaslani137853-boop/iranian-clothing-shop/pull/11">۱۱</a></td>
+</tr>
+<tr class="even">
+<td>۱۲</td>
+<td>تنظیمات تولید، امنیت، Docker، Actions و درخواست و تأیید زرین‌پال</td>
+<td><a
+href="https://github.com/minooaslani137853-boop/iranian-clothing-shop/pull/12">۱۲</a></td>
+</tr>
+<tr class="odd">
+<td>۱۳</td>
+<td>هفت سناریوی مستقیم Playwright و گزارش تجمیعی</td>
+<td><a
+href="https://github.com/minooaslani137853-boop/iranian-clothing-shop/pull/13">۱۳</a></td>
+</tr>
+</tbody>
+</table>
+<h2 id="محدودهٔ-ارزیابی-و-ریسکهای-انتشار">محدودهٔ ارزیابی و ریسک‌های
+انتشار</h2>
+<ul>
+<li>تماس واقعی با مدل یا بانک و انتشار روی دامنه انجام نشده است.
+تراکنش‌های خرید مرورگر Mock هستند. تست زرین‌پال پاسخ درخواست و تأیید را
+شبیه‌سازی می‌کند. لغو یا بازنگشتن خریدار از بانک موجودی را رزرو نگه
+می‌دارد. رفع رزرو و بازپرداخت خودکار نیست. درخواست اولیهٔ بانک در قفل
+نوشتن SQLite انجام می‌شود.</li>
+<li>بدون کلید، راهنمای قانون‌محور فعال است. مدل فقط در انتخاب کالا دخالت
+دارد. تخمین اندازه جای جدول اختصاصی برند را نمی‌گیرد. فیلتر موضوع مبتنی
+بر کلیدواژه است. تاریخچهٔ چت استایل پس از بارگذاری مجدد باقی
+نمی‌ماند.</li>
+<li>علاقه‌مندی و دسترسی مهمان به نشست وابسته‌اند. پیام‌ها در بانک ذخیره
+می‌شوند. اعلان ادمین تا پاسخ یا تغییر وضعیت باقی می‌ماند. برای حجم زیاد،
+صفحه‌بندی گفتگو، سیاست حذف داده و محدودیت نرخ مشترک لازم است.</li>
+<li>عکس و محتوای تجاری واقعی، سیاست مرجوعی، مالیات و ارسال باید برای
+فروشگاه مقصد تعیین شوند. صفحات اطلاعاتی عمومی‌اند. ارزیابی موبایل با
+Chromium در عرض ۳۶۰ پیکسل انجام شد و پوشش همهٔ دستگاه‌ها یا ممیزی امنیتی
+نیست.</li>
+</ul>
+<hr />
+<h2 id="آرشیو-نسخههای-پیشین">آرشیو نسخه‌های پیشین</h2>
+<h1 id="گزارش-نهایی-تجمیعی-فروشگاه-پوشه">گزارش نهایی تجمیعی فروشگاه
+پوشه</h1>
+<h2 id="معرفی-و-روش-ساخت">معرفی و روش ساخت</h2>
+<p>فروشگاه آنلاین لباس ایرانی با Flask، SQLAlchemy و SQLite، رابط فارسی
+RTL، وزیرمتن محلی و قیمت صحیح تومان. کدنویسی، مستندسازی، طراحی، تست و
+آماده‌سازی کامیت‌ها در هفت مرحله توسط عامل AI و بدون ویرایش دستی کد انجام
+شد؛ انسان درخواست مراحل و ادغام PRها را انجام داده است. ادعای نتیجه تست
+تنها به شواهد اجرای واقعی محدود است.</p>
+<h2 id="خلاصه-مراحل">خلاصه مراحل</h2>
+<table>
+<thead>
+<tr class="header">
+<th>مرحله</th>
+<th>خروجی</th>
+<th>شواهد تاریخی</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>۱</td>
+<td>نیازمندی‌ها، داستان‌های کاربر، معماری، ER و اسکلت Flask/pytest.</td>
+<td>تستی وجود نداشت؛ خروج اولیه pytest کد ۵ بود و قبولی محسوب نشد.</td>
+</tr>
+<tr class="even">
+<td>۲</td>
+<td>کارخانه برنامه، تنظیمات، SQLAlchemy، SQLite و قیود مدل‌ها.</td>
+<td>۲۳ تست مدل و کارخانه موفق؛ منبع: stage-2.xml.</td>
+</tr>
+<tr class="odd">
+<td>۳</td>
+<td>ثبت‌نام و ورود scrypt، جستجو و فیلترها، صفحات RTL و ارتقای
+دیتابیس.</td>
+<td>۵۶ تست موفق: ۲۳ واحد و ۳۳ یکپارچه؛ منبع: stage-3.xml.</td>
+</tr>
+<tr class="even">
+<td>۴</td>
+<td>سبد، checkout اتمیک، پرداخت Mock، تأیید و تاریخچه با مالکیت.</td>
+<td>۸۳ تست موفق: ۲۳ واحد و ۶۰ یکپارچه؛ منبع: stage-4.xml.</td>
+</tr>
+<tr class="odd">
+<td>۵</td>
+<td>پنل ادمین، مدیریت موجودی و سفارش، UI مینیمال، وزیرمتن و خطاهای
+فارسی.</td>
+<td>۱۱۵ تست موفق: ۲۳ واحد و ۹۲ یکپارچه؛ منبع: stage-5.xml.</td>
+</tr>
+<tr class="even">
+<td>۶</td>
+<td>یک فرآیند System و سه سناریوی پذیرش روی سایت زنده؛ Selenium و
+fallback به Playwright.</td>
+<td>۱۱۹ تست موفق: ۲۳ واحد، ۹۲ یکپارچه، ۱ سیستم، ۳ پذیرش؛ منبع:
+stage-6.xml.</td>
+</tr>
+<tr class="odd">
+<td>۷</td>
+<td>README یکپارچه، اجرای دوباره کل suite و گزارش تجمیعی قابل
+بازتولید.</td>
+<td>منبع تاریخی: stage-7.xml.</td>
+</tr>
+<tr class="even">
+<td>۸</td>
+<td>آرشیو و خلاصهٔ دو تحقیق و نگاشت آن‌ها به مدیریت پروژه و تست‌های
+فروشگاه.</td>
+<td>نتیجهٔ اجرای مرحلهٔ ۸ در stage-8.md ثبت می‌شود.</td>
+</tr>
+</tbody>
+</table>
+<p>منابع تاریخی در <a href="test-reports/">test-reports</a> نگهداری
+می‌شوند؛ این اعداد به اجرای فعلی نسبت داده نشده‌اند.</p>
+<h2 id="مرحلهٔ-۸-و-تحقیقات-تکمیلی">مرحلهٔ ۸ و تحقیقات تکمیلی</h2>
+<p>فایل‌های اصلی و خلاصه‌های فارسی دو تحقیق مینو اصلانی به مستندات فروشگاه
+اضافه شدند. نگاشت مدیریت پروژه از داستان‌های کاربر و شواهد Git و نگاشت
+تست از آزمون‌های موجود و اجرای واقعی استفاده می‌کند.</p>
+<p><a href="research/trello-vs-jira.md">خلاصهٔ Trello و Jira</a> · <a
+href="research/test-automation-tools.md">خلاصهٔ ابزارهای تست خودکار</a> ·
+<a href="project-management.md">نگاشت مدیریت پروژه</a> · <a
+href="test-tools-mapping.md">نگاشت ابزارهای تست</a> · <a
+href="test-reports/stage-8.md">گزارش اجرای مرحلهٔ ۸</a></p>
+<h2 id="اجرای-نهایی-مرحلهٔ-۸">اجرای نهایی مرحلهٔ ۸</h2>
+<ul>
+<li>شروع (Asia/Tehran): 2026-11-28T17:59:37.269019+03:30</li>
+<li>کامیت مبنای اجرا:
+<code>8d01773e37fcd081dba4a2e0e9c975e74e3652d0</code></li>
+<li>فرمان بازتولید:
+<code>python scripts/run_final_report.py --stage-8</code></li>
+<li>کد خروج واقعی pytest: <strong>0</strong></li>
+<li>مرورگر: <strong>Playwright headless / Chromium
+156.0.8078.79</strong></li>
+</ul>
+<table>
+<thead>
+<tr class="header">
+<th>نوع</th>
+<th style="text-align: right;">Passed</th>
+<th style="text-align: right;">Failed</th>
+<th style="text-align: right;">Error</th>
+<th style="text-align: right;">Skipped</th>
+<th style="text-align: right;">مجموع</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Unit</td>
+<td style="text-align: right;">23</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">23</td>
+</tr>
+<tr class="even">
+<td>Integration</td>
+<td style="text-align: right;">92</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">92</td>
+</tr>
+<tr class="odd">
+<td>System</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">1</td>
+</tr>
+<tr class="even">
+<td>Acceptance</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">3</td>
+</tr>
+<tr class="odd">
+<td>کل</td>
+<td style="text-align: right;">119</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">119</td>
+</tr>
+</tbody>
+</table>
+<p><a href="test-reports/stage-8.md">جزئیات اجرای مرحلهٔ ۸</a></p>
+<p>Unit شامل مدل‌ها، قیود، کارخانه و ماندگاری دیتابیس است. Integration
+شامل احراز هویت، کاتالوگ، سبد، پرداخت، rollback، خرید هم‌زمان و مجوز
+ادمین است. System فرآیند حساب‌دار ثبت‌نام تا جستجو، سبد، پرداخت Mock،
+تأیید، تاریخچه و سبد خالی را اجرا می‌کند. Acceptance شامل US-01 جستجو،
+US-02 افزودن/تغییر/حذف و US-03 تکمیل خرید با حالت خطا است.</p>
+<p>تست‌های System و Acceptance روی سرور HTTP واقعی، پورت آزاد و فایل
+SQLite مستقل اجرا می‌شوند؛ فرم‌ها توسط مرورگر و CSRF واقعی ارسال می‌شوند.
+تغییر موجودی، snapshot سفارش و مبلغ در دیتابیس نیز بررسی می‌شوند. داده
+شخصی آزمون ساختگی است و هیچ اطلاعات کارت دریافت یا ذخیره نمی‌شود. پرداخت
+شبکه بانکی تست نشده است.</p>
+<h2 id="selenium-و-playwright">Selenium و Playwright</h2>
+<p>در بررسی مرحله ۶ cache پیش‌فرض فقط‌خواندنی بود؛ مسیر موقت قابل نوشتن
+تنظیم شد. علت واقعی انتخاب backend در اجرای نهایی:</p>
+<pre class="text"><code>NoSuchDriverException: Unable to obtain driver for chrome; For documentation on this error, please visit: https://www.selenium.dev/documentation/webdriver/troubleshooting/errors/driver_location
 [2026-11-28T14:29:38Z ERROR selenium_manager::logger] error sending request for url (https://googlechromelabs.github.io/chrome-for-testing/known-good-versions-with-downloads.json)
 
     Caused by:
         0: client error (Connect)
-        1: tunnel error: unsuccessful
-```
-فقط شکست startup Selenium باعث fallback می‌شود؛ assertion شکست‌خورده تغییر backend نمی‌دهد. اگر هر دو اجرا نشوند، error ثبت می‌شود، نه skip یا نتیجه ساختگی. نسخه‌ها و شمارش‌ها از metadata و XML همین اجرا استخراج شده‌اند.
-
-## معماری و راه‌اندازی
-کارخانه Flask، blueprintهای فروشگاه/سفارش/ادمین، شش مدل رابطه‌ای و مرز PaymentGateway، همراه با checkout تراکنشی SQLite استفاده می‌شوند. برای نصب، کلید نشست، upgrade-db، ثبت حساب و اعطای نقش CLI، [README](../README.md) را ببینید. تصاویر محصول محلی‌اند و وزیرمتن با مجوز OFL در مخزن قرار دارد.
-
-## کامیت‌ها
-تاریخچهٔ زیر تا کامیت مبنای اجرا از Git خوانده شد.
-
-- `abb733c` — Initial commit
-- `cc409f9` — docs: define Persian shop requirements and architecture
-- `e0cb964` — chore: scaffold Flask project and testing directories
-- `da7f8ae` — Merge pull request #1 from minooaslani137853-boop/chore/stage-1-project-foundation
-- `468f086` — feat: add application factory and SQLite SQLAlchemy models
-- `b114739` — test: verify model constraints and persist stage 2 results
-- `80f9eed` — Merge pull request #2 from minooaslani137853-boop/feat/stage-2-models
-- `5613279` — feat: add session authentication and Persian product catalog
-- `4eaa785` — test: record stage 3 integration and regression results
-- `a9aae8b` — Merge pull request #3 from minooaslani137853-boop/feat/stage-3-auth-products
-- `8177e14` — feat: add stock-aware cart, atomic mock checkout and order history
-- `61566ec` — test: record stage 4 checkout and concurrency validation
-- `f138ba8` — Merge pull request #4 from minooaslani137853-boop/feat/stage-4-cart-orders
-- `dceee17` — feat: add administrator management and responsive Persian storefront
-- `481aa32` — test: verify admin authorization and record stage 5 UI validation
-- `b7fd464` — Merge pull request #5 from minooaslani137853-boop/feat/stage-5-admin-ui
-- `e8e26a3` — test: add live browser purchase and user story acceptance suites
-- `2528241` — docs: publish actual stage 6 results for all test levels
-- `cb01cd3` — Merge pull request #6 from minooaslani137853-boop/test/stage-6-browser-workflows
-- `1545f4e` — docs: finalize project guide and reproducible aggregate reporting
-- `6e83b00` — docs: record final aggregate report and actual full-suite results
-- `072d114` — Merge pull request #7 from minooaslani137853-boop/docs/stage-7-final-report
-- `8d01773` — docs: archive and summarize stage 8 research slides
-
-## محدودیت‌های شناخته‌شده
-- پرداخت فقط Mock است؛ زرین‌پال، callback و verify واقعی فعال نیستند. هیچ اطلاعات کارت دریافت یا ذخیره نمی‌شود.
-- تماس درگاه واقعی نیازمند جریان pending/redirect/verify خارج از قفل SQLite و طراحی رزرو/انقضای موجودی است.
-- لغو و بازپرداخت، ارسال واقعی، مالیات، تخفیف، آپلود تصویر و تنوع چندسایز/رنگ برای یک محصول وجود ندارند.
-- تاریخچه مهمان به cookie همان سبد وابسته است؛ سفارش مهمان به حساب منتقل نمی‌شود.
-- بازیابی رمز، تأیید ایمیل، محدودسازی تلاش ورود و ممیزی جامع امنیت پیاده‌سازی نشده‌اند.
-- SQLite برای بار نوشتن بالا محدود است؛ جستجو در حافظه و بدون صفحه‌بندی برای کاتالوگ بزرگ نیازمند بازطراحی است.
-- upgrade-db فقط ارتقاهای مشخص این پروژه را انجام می‌دهد؛ migration عمومی و قفل کامل وابستگی‌های گذرا وجود ندارند.
-- repositories هنوز اسکلت است؛ بخشی از orchestration و ORM در routeهای سفارش قرار دارد.
-- سرور توسعه و debug برای تولید مناسب نیستند؛ HTTPS، کلید پایدار، تنظیم cookie امن و استقرار WSGI جداگانه لازم‌اند.
-- نتیجه Playwright به معنی موفقیت Selenium نیست؛ ابزار جایگزین و علت واقعی آن پایین ثبت شده‌اند.
-
-## شواهد و بازتولید
-گزارش‌ساز فایل‌های تاریخی مرحلهٔ ۶ را پس از اجرای fixture بازمی‌گرداند و کد خروج pytest را حفظ می‌کند. شواهد مرحلهٔ ۷ شامل XML، اطلاعات مرورگر و تصاویر `stage-7-test_*.png` است. قبولی آزمون‌ها فقط قابلیت‌های بررسی‌شده را اثبات می‌کند.
-
-[نسخهٔ HTML گزارش تجمیعی](final-report.html) · [HTML مرحلهٔ ۷](test-reports/stage-7.html) · [JUnit XML مرحلهٔ ۷](test-reports/stage-7.xml) · [metadata مرورگر مرحلهٔ ۷](test-reports/stage-7-browser.json)
-</pre></body></html>
+        1: tunnel error: unsuccessful</code></pre>
+<p>فقط شکست startup Selenium باعث fallback می‌شود؛ assertion شکست‌خورده
+تغییر backend نمی‌دهد. اگر هر دو اجرا نشوند، error ثبت می‌شود، نه skip یا
+نتیجه ساختگی. نسخه‌ها و شمارش‌ها از metadata و XML همین اجرا استخراج
+شده‌اند.</p>
+<h2 id="معماری-و-راهاندازی">معماری و راه‌اندازی</h2>
+<p>کارخانه Flask، blueprintهای فروشگاه/سفارش/ادمین، شش مدل رابطه‌ای و مرز
+PaymentGateway، همراه با checkout تراکنشی SQLite استفاده می‌شوند. برای
+نصب، کلید نشست، upgrade-db، ثبت حساب و اعطای نقش CLI، <a
+href="../README.md">README</a> را ببینید. تصاویر محصول محلی‌اند و وزیرمتن
+با مجوز OFL در مخزن قرار دارد.</p>
+<h2 id="کامیتها">کامیت‌ها</h2>
+<p>تاریخچهٔ زیر تا کامیت مبنای اجرا از Git خوانده شد.</p>
+<ul>
+<li><code>abb733c</code> — Initial commit</li>
+<li><code>cc409f9</code> — docs: define Persian shop requirements and
+architecture</li>
+<li><code>e0cb964</code> — chore: scaffold Flask project and testing
+directories</li>
+<li><code>da7f8ae</code> — Merge pull request #1 from
+minooaslani137853-boop/chore/stage-1-project-foundation</li>
+<li><code>468f086</code> — feat: add application factory and SQLite
+SQLAlchemy models</li>
+<li><code>b114739</code> — test: verify model constraints and persist
+stage 2 results</li>
+<li><code>80f9eed</code> — Merge pull request #2 from
+minooaslani137853-boop/feat/stage-2-models</li>
+<li><code>5613279</code> — feat: add session authentication and Persian
+product catalog</li>
+<li><code>4eaa785</code> — test: record stage 3 integration and
+regression results</li>
+<li><code>a9aae8b</code> — Merge pull request #3 from
+minooaslani137853-boop/feat/stage-3-auth-products</li>
+<li><code>8177e14</code> — feat: add stock-aware cart, atomic mock
+checkout and order history</li>
+<li><code>61566ec</code> — test: record stage 4 checkout and concurrency
+validation</li>
+<li><code>f138ba8</code> — Merge pull request #4 from
+minooaslani137853-boop/feat/stage-4-cart-orders</li>
+<li><code>dceee17</code> — feat: add administrator management and
+responsive Persian storefront</li>
+<li><code>481aa32</code> — test: verify admin authorization and record
+stage 5 UI validation</li>
+<li><code>b7fd464</code> — Merge pull request #5 from
+minooaslani137853-boop/feat/stage-5-admin-ui</li>
+<li><code>e8e26a3</code> — test: add live browser purchase and user
+story acceptance suites</li>
+<li><code>2528241</code> — docs: publish actual stage 6 results for all
+test levels</li>
+<li><code>cb01cd3</code> — Merge pull request #6 from
+minooaslani137853-boop/test/stage-6-browser-workflows</li>
+<li><code>1545f4e</code> — docs: finalize project guide and reproducible
+aggregate reporting</li>
+<li><code>6e83b00</code> — docs: record final aggregate report and
+actual full-suite results</li>
+<li><code>072d114</code> — Merge pull request #7 from
+minooaslani137853-boop/docs/stage-7-final-report</li>
+<li><code>8d01773</code> — docs: archive and summarize stage 8 research
+slides</li>
+</ul>
+<h2 id="محدودیتهای-شناختهشده">محدودیت‌های شناخته‌شده</h2>
+<ul>
+<li>پرداخت فقط Mock است؛ زرین‌پال، callback و verify واقعی فعال نیستند.
+هیچ اطلاعات کارت دریافت یا ذخیره نمی‌شود.</li>
+<li>تماس درگاه واقعی نیازمند جریان pending/redirect/verify خارج از قفل
+SQLite و طراحی رزرو/انقضای موجودی است.</li>
+<li>لغو و بازپرداخت، ارسال واقعی، مالیات، تخفیف، آپلود تصویر و تنوع
+چندسایز/رنگ برای یک محصول وجود ندارند.</li>
+<li>تاریخچه مهمان به cookie همان سبد وابسته است؛ سفارش مهمان به حساب
+منتقل نمی‌شود.</li>
+<li>بازیابی رمز، تأیید ایمیل، محدودسازی تلاش ورود و ممیزی جامع امنیت
+پیاده‌سازی نشده‌اند.</li>
+<li>SQLite برای بار نوشتن بالا محدود است؛ جستجو در حافظه و بدون صفحه‌بندی
+برای کاتالوگ بزرگ نیازمند بازطراحی است.</li>
+<li>upgrade-db فقط ارتقاهای مشخص این پروژه را انجام می‌دهد؛ migration
+عمومی و قفل کامل وابستگی‌های گذرا وجود ندارند.</li>
+<li>repositories هنوز اسکلت است؛ بخشی از orchestration و ORM در routeهای
+سفارش قرار دارد.</li>
+<li>سرور توسعه و debug برای تولید مناسب نیستند؛ HTTPS، کلید پایدار،
+تنظیم cookie امن و استقرار WSGI جداگانه لازم‌اند.</li>
+<li>نتیجه Playwright به معنی موفقیت Selenium نیست؛ ابزار جایگزین و علت
+واقعی آن پایین ثبت شده‌اند.</li>
+</ul>
+<h2 id="شواهد-و-بازتولید">شواهد و بازتولید</h2>
+<p>گزارش‌ساز فایل‌های تاریخی مرحلهٔ ۶ را پس از اجرای fixture بازمی‌گرداند و
+کد خروج pytest را حفظ می‌کند. شواهد مرحلهٔ ۷ شامل XML، اطلاعات مرورگر و
+تصاویر <code>stage-7-test_*.png</code> است. قبولی آزمون‌ها فقط قابلیت‌های
+بررسی‌شده را اثبات می‌کند.</p>
+<p><a href="final-report.html">نسخهٔ HTML گزارش تجمیعی</a> · <a
+href="test-reports/stage-7.html">HTML مرحلهٔ ۷</a> · <a
+href="test-reports/stage-7.xml">JUnit XML مرحلهٔ ۷</a> · <a
+href="test-reports/stage-7-browser.json">metadata مرورگر مرحلهٔ ۷</a></p>
+</body></html>
