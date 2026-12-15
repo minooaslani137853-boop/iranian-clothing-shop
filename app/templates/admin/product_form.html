@@ -1,11 +1,87 @@
-{% extends 'admin/base.html' %}{% block admin_title %}{{ 'ویرایش محصول' if product else 'محصول جدید' }}{% endblock %}{% block admin_content %}{% if product %}<a class="button-quiet" href="/admin/details/{{ product.id }}">مشخصات تکمیلی و نگهداری</a>{% endif %}<section class="panel"><p class="muted">قیمت به تومان است. برای حفظ سابقه خرید، محصول استفاده‌شده را غیرفعال کنید.</p>{% if error %}<p role="alert">{{ error }}</p>{% endif %}<form method="post" enctype="multipart/form-data" class="form-grid"><input type="hidden" name="csrf_token" value="{{ session.csrf_token }}">{% for field,label in [('name','نام محصول'),('category','دسته'),('size','سایز'),('color','رنگ'),('price_toman','قیمت (تومان)'),('stock','موجودی'),('image_path','مسیر تصویر محلی')] %}<div class="field"><label for="{{ field }}">{{ label }}</label><input {% if field in ("category","size") %}list="{{ field }}-options"{% endif %} id="{{ field }}" name="{{ field }}" {% if field in ['price_toman','stock'] %}type="number" min="0" max="9223372036854775807" required{% elif field == 'name' %}maxlength="200" required{% else %}maxlength="{{ 300 if field == 'image_path' else 100 }}"{% endif %} value="{{ request.form.get(field, product|attr(field) if product else '') }}"></div>{% endfor %}<div class="field field-wide"><label for="description">توضیحات</label><textarea id="description" name="description" maxlength="5000" rows="5">{{ request.form.get('description', product.description if product else '') }}</textarea></div>
-<div class="field field-wide">
-<label for="photos">افزودن عکس‌های محصول</label>
-<input id="photos" name="photos" type="file" multiple accept="image/jpeg,image/png,image/webp" aria-describedby="photo-guide">
-<small id="photo-guide">چند عکس را هم‌زمان انتخاب کنید. با ذخیرهٔ محصول به انتهای گالری اضافه می‌شوند. اگر محصول عکس ندارد، اولین عکس روی کارت نمایش داده می‌شود. هر عکس JPEG، PNG یا WebP تا ۸ مگابایت و ۲۰ مگاپیکسل، کل درخواست تا ۶۴ مگابایت.</small>
-<div id="pending" class="photo-list"></div>
+{% extends 'admin/base.html' %}
+{% block admin_title %}{{ 'ویرایش محصول' if product else 'محصول جدید' }}{% endblock %}
+{% macro value(key) %}{{ request.form.get(key, product|attr(key) if product else '') }}{% endmacro %}
+{% macro variant(key, row, primary=false) %}
+{% set prefix = '' if primary else 'v'~key~'_' %}
+<fieldset class="variant" data-key="{{ key }}">
+<legend>{{ 'رنگ اصلی' if primary else 'رنگ یا سایز جدید' }}</legend>
+{% if not primary %}<input type="hidden" name="variant" value="{{ key }}">{% endif %}
+<div class="studio-fields">
+{% for field,label in [('color','رنگ'),('size','سایز'),('price_toman','قیمت (تومان)'),('stock','موجودی')] %}
+<label>{{ label }}
+<input name="{{ prefix~field }}" id="{{ prefix~field }}" data-part="{{ field }}"
+{% if field in ('price_toman','stock') %}type="number" min="0" max="9223372036854775807" required
+{% else %}maxlength="100" list="{{ field }}-options" {% if field=='color' and not primary %}required{% endif %}{% endif %}
+value="{{ value(field) if primary else row.get(field,'') }}"></label>
+{% endfor %}
 </div>
-<label class="checkbox"><input type="checkbox" name="is_active" value="1" {% if (request.method == 'POST' and request.form.get('is_active') == '1') or (request.method == 'GET' and (not product or product.is_active)) %}checked{% endif %}>نمایش محصول در فروشگاه</label><div class="actions field-wide"><button>ذخیره محصول</button><a href="{{ url_for('admin.products') }}">بازگشت</a></div><datalist id="category-options">{% for c in choices %}<option value="{{ c.name }}" data-sizes="{{ c.sizes }}"></option>{% endfor %}</datalist><datalist id="size-options"></datalist><output id="suggestion" aria-live="polite"></output></form><script defer src="/static/js/category.js"></script></section>
+<label>عکس‌های این رنگ
+<input id="{{ prefix }}photos" type="file" name="{{ prefix }}photos" multiple accept="image/jpeg,image/png,image/webp">
+</label>
+<div class="photo-list pending" {% if primary %}id="pending"{% endif %}></div>
+<div class="actions">
+<input class="button-quiet inspect-row" type="button" value="پیش‌نمایش این رنگ">
+{% if not primary %}<input class="button-quiet discard" type="button" value="حذف ردیف">{% endif %}
+</div>
+</fieldset>
+{% endmacro %}
+{% block admin_content %}
+{% if error %}<p role="alert">{{ error }} در صورت انتخاب عکس، فایل‌ها را دوباره انتخاب کنید.</p>{% endif %}
+{% if product %}
+<div class="actions"><a href="/admin/details/{{ product.id }}">مشخصات تکمیلی و نگهداری ←</a>
+{% for sibling in siblings %}<a class="button-quiet" href="/admin/products/{{ sibling.id }}/edit">ویرایش {{ sibling.color }} · {{ sibling.size }}</a>{% endfor %}</div>
+{% endif %}
+<div class="studio">
+<aside class="sample panel" aria-label="پیش‌نمایش زنده">
+<header><b>پیش‌نمایش زنده</b><small id="sample-status"></small></header>
+<div class="sample-body">
+<img id="sample-image" alt="پیش‌نمایش محصول" src="{{ picture(product) if product and picture(product) else '/outline.svg' }}" data-original="{{ picture(product) if product else '' }}">
+<div><small id="sample-meta"></small>
+<h2 id="sample-title">نام محصول</h2>
+<strong id="sample-price"></strong>
+<p id="sample-color"></p>
+<div id="sample-tabs"></div></div></div>
+</aside>
+<form method="post" enctype="multipart/form-data" class="form-grid" id="studio-form">
+<input type="hidden" name="csrf_token" value="{{ session.csrf_token }}">
+<section class="panel">
+<h2>مشخصات مدل</h2>
+<label>نام محصول<input id="name" name="name" value="{{ value('name') }}" maxlength="200" required placeholder="مثلاً پیراهن لینن"></label>
+<div class="studio-fields">
+<label>مناسب برای
+<select id="gender" name="gender"><option value="">تعیین نشده</option>
+{% for label in genders %}<option {% if value('gender') == label %}selected{% endif %}>{{ label }}</option>{% endfor %}
+</select></label>
+<label>دسته‌بندی
+<select id="category" name="category"><option value="">انتخاب دسته</option>
+{% for name,sizes in choices.items() if name %}<option value="{{ name }}" data-sizes="{{ sizes }}" {% if name == value('category') %}selected{% endif %}>{{ name }}{{ ' (غیرفعال)' if name in inactive }}</option>{% endfor %}
+<option value="__custom__" {% if value('category') == '__custom__' %}selected{% endif %}>＋ دسته جدید</option></select></label>
+</div>
+<output class="muted" id="suggestion"></output>
+<label id="custom-wrap" hidden>نام دسته جدید<input name="custom_category" maxlength="100" value="{{ request.form.get('custom_category','') }}"></label>
+<label>توضیحات<textarea name="description" rows="3" maxlength="5000">{{ value('description') }}</textarea></label>
+<details><summary>مسیر عکس محلی (اختیاری)</summary><input id="image_path" name="image_path" dir="ltr" value="{{ value('image_path') }}" maxlength="300" placeholder="images/coat.webp"></details>
+</section>
+<section class="panel">
+<h2>رنگ‌ها و موجودی</h2>
+<p class="muted">برای هر رنگ یا سایز یک ردیف بسازید. برای چند سایز از یک رنگ، یک گالری کافی است.</p>
+<small>هر تصویر JPEG، PNG یا WebP تا ۸ مگابایت و ۲۰ مگاپیکسل. مجموع درخواست تا ۶۴ مگابایت. عکس‌های جدید به گالری قبلی اضافه می‌شوند.</small>
+<div id="variants">
+{{ variant('main', {}, true) }}
+{% for row in rows %}{{ variant(row.key,row) }}{% endfor %}
+</div>
+<input class="button-quiet" type="button" id="add-color" value="＋ افزودن رنگ یا سایز دیگر">
+</section>
+<div class="actions panel">
+<label class="checkbox"><input type="checkbox" name="is_active" value="1" {% if (request.method == 'POST' and request.form.get('is_active') == '1') or (request.method == 'GET' and (not product or product.is_active)) %}checked{% endif %}>نمایش در فروشگاه</label>
+<button>ذخیره محصول</button><a href="/admin/products">بازگشت</a>
+</div>
+<datalist id="size-options"></datalist>
+<datalist id="color-options"></datalist>
+</form>
+</div>
+<template id="variant-template">{{ variant('INDEX',{}) }}</template>
+<script defer src="/static/js/category.js"></script>
 {% if product and upload_slots(product.id) %}
 <section class="panel">
 <h2>عکس‌های بارگذاری‌شده</h2>

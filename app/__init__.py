@@ -96,7 +96,7 @@ def create_app(config=None):
         db.create_all()
         columns = {column['name'] for column in inspect(db.engine).get_columns('product')}
         with db.engine.begin() as connection:
-            for column in ('category', 'size', 'color'):
+            for column in ('category', 'size', 'color', 'gender'):
                 if column not in columns:
                     connection.execute(text(f"ALTER TABLE product ADD COLUMN {column} TEXT NOT NULL DEFAULT ''"))
         order_columns = {column['name'] for column in inspect(db.engine).get_columns('customer_order')}

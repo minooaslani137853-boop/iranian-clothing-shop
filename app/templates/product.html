@@ -9,7 +9,7 @@
 <article>
 <nav class="muted"><a href="/products">خانه</a> ‹ <a href="{{ url_for('shop.products',category=product.category) }}">{{ product.category or 'محصولات' }}</a> ‹ {{ product.name }}</nav>
 <h1>{{ product.name }}</h1>
-<p class="muted">کد محصول　{{ product.id }}　{% if info.model %}کد مدل　{{ info.model }}{% endif %}</p>
+<p class="muted">{% if product.gender %}{{ product.gender }} · {% endif %}کد محصول　{{ product.id }}　{% if info.model %}کد مدل　{{ info.model }}{% endif %}</p>
 <p class="price large-price">{{ '{:,}'.format(product.price_toman) }} تومان</p>
 {% set fallback = url_for('shop.outline',category=product.category) %}
 {% include 'swatches.html' %}

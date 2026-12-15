@@ -1,4 +1,5 @@
 """Administrator-only product, inventory and fulfillment management."""
+from contextlib import ExitStack
 from functools import wraps
 from pathlib import PurePosixPath
 
@@ -37,13 +38,29 @@ def dashboard():
     return render_template('admin/dashboard.html', product_count=db.session.scalar(db.select(db.func.count(Product.id))), order_count=db.session.scalar(db.select(db.func.count(CustomerOrder.id))))
 
 
+GENDERS = ('زنانه', 'مردانه', 'یونیسکس')
+
+
 @admin.get('/products')
 def products():
-    return render_template('admin/products.html', products=db.session.scalars(db.select(Product).order_by(Product.id.desc())).all())
+    query = db.select(Product).order_by(Product.id.desc())
+    for key in ('gender', 'category'):
+        if request.args.get(key):
+            query = query.where(getattr(Product, key) == request.args[key])
+    names = db.session.scalars(db.select(Product.category).distinct().order_by(Product.category)).all()
+    return render_template('admin/products.html', products=db.session.scalars(query).all(),
+                           genders=GENDERS, names=names)
 
 
 def product_values():
-    values = {key: request.form.get(key, '').strip() for key in ('name', 'description', 'category', 'size', 'color', 'image_path')}
+    values = {key: request.form.get(key, '').strip() for key in
+              ('name', 'description', 'category', 'size', 'color', 'image_path', 'gender')}
+    if values['category'] == '__custom__':
+        values['category'] = request.form.get('custom_category', '').strip()
+        if not values['category']:
+            raise ValueError('نام دسته جدید را وارد کنید.')
+    if values['gender'] and values['gender'] not in GENDERS:
+        raise ValueError('گروه پوشاک را انتخاب کنید.')
     if not values['name'] or len(values['name']) > 200:
         raise ValueError('نام محصول الزامی و حداکثر ۲۰۰ نویسه است.')
     if len(values['description']) > 5000 or any(len(values[k]) > 100 for k in ('category', 'size', 'color')):
@@ -51,13 +68,60 @@ def product_values():
     path = values['image_path']
     if path and (len(path) > 300 or not path.startswith('images/') or '..' in PurePosixPath(path).parts or '\\' in path or '?' in path or '#' in path or PurePosixPath(path).suffix.lower() not in {'.png', '.jpg', '.jpeg', '.webp', '.avif'}):
         raise ValueError('مسیر تصویر باید فایل محلی مانند images/product.webp باشد.')
-    for field in ('price_toman', 'stock'):
-        value = request.form.get(field, '').strip()
-        if not value.isdecimal() or len(value) > 19 or not 0 <= int(value) <= MAX_INTEGER:
-            raise ValueError('قیمت و موجودی باید عدد صحیح نامنفی باشند.')
-        values[field] = int(value)
+    values.update(numbers(''))
     values['is_active'] = request.form.get('is_active') == '1'
     return values
+
+
+def numbers(prefix):
+    result = {}
+    for field in ('price_toman', 'stock'):
+        value = request.form.get(prefix + field, '').strip()
+        if not value.isdecimal() or len(value) > 19 or int(value) > MAX_INTEGER:
+            raise ValueError('قیمت و موجودی باید عدد صحیح نامنفی باشند.')
+        result[field] = int(value)
+    return result
+
+
+def variant_rows():
+    keys = request.form.getlist('variant')
+    if len(set(keys)) != len(keys) or any(not k.isdecimal() or len(k) > 8 for k in keys):
+        abort(400)
+    return [dict(key=k, **{field: request.form.get(f'v{k}_{field}', '').strip()
+                           for field in ('size', 'color', 'price_toman', 'stock')}) for k in keys]
+
+
+def save_variants(product, values, rows):
+    from app.services.catalog import register_existing
+    entries = [(product, values, 'photos')]
+    seen = {(values['color'].casefold(), values['size'].casefold())}
+    for row in rows:
+        prefix = f"v{row['key']}_"
+        color, size = row['color'], row['size']
+        if not color or max(len(color), len(size)) > 100:
+            raise ValueError('برای هر ردیف رنگ را وارد کنید. رنگ و سایز حداکثر ۱۰۰ نویسه باشند.')
+        pair = (color.casefold(), size.casefold())
+        if pair in seen:
+            raise ValueError('ترکیب رنگ و سایز تکراری است.')
+        seen.add(pair)
+        variant = dict(values, color=color, size=size, image_path='', **numbers(prefix))
+        entries.append((Product(), variant, prefix + 'photos'))
+    if rows:
+        existing = Product.query.filter_by(name=values['name'], category=values['category'],
+                                           gender=values['gender']).all()
+        if any(other.id != product.id and (other.color.casefold(), other.size.casefold()) in seen
+               for other in existing):
+            raise ValueError('این رنگ و سایز قبلاً ثبت شده است. ردیف موجود را ویرایش کنید.')
+    for item, fields, _ in entries:
+        for key, value in fields.items():
+            setattr(item, key, value)
+        db.session.add(item)
+    register_existing()
+    with ExitStack() as batch:
+        for item, _, field in entries:
+            uploads = [f for f in request.files.getlist(field) if f.filename]
+            batch.enter_context(append_gallery(item.id, uploads))
+        db.session.commit()
 
 
 @admin.route('/products/new', methods=['GET', 'POST'])
@@ -71,31 +135,28 @@ def edit_product(product_id):
 
 
 def edit_product_form(product):
+    from app.services.catalog import FAMILIES, ordered, hidden
+    rows = variant_rows()
     error = None
     if request.method == 'POST':
-        original = product
         try:
-            values = product_values()
-            if product is None:
-                product = Product()
-                db.session.add(product)
-            for key, value in values.items():
-                setattr(product, key, value)
-            from app.services.catalog import register_existing
-            register_existing()
-            uploads = [f for f in request.files.getlist('photos') if f.filename]
-            with append_gallery(product.id, uploads):
-                db.session.commit()
+            save_variants(product or Product(), product_values(), rows)
         except ValueError as exc:
             db.session.rollback()
-            product = original
             error = str(exc)
         else:
             flash('محصول با موفقیت ذخیره شد.', 'success')
             return redirect(url_for('admin.products'))
-    from app.services.catalog import ordered
-    choices = ordered()
-    return render_template('admin/product_form.html', choices=choices, product=product, error=error), 400 if error else 200
+    choices = {c.name: c.sizes for c in ordered()}
+    for name, _, sizes, *_ in FAMILIES:
+        choices.setdefault(name, sizes)
+    siblings = []
+    if product:
+        choices.setdefault(product.category, '')
+        siblings = Product.query.filter_by(name=product.name, gender=product.gender,
+                                           category=product.category).filter(Product.id != product.id).all()
+    return render_template('admin/product_form.html', choices=choices, inactive=hidden(), rows=rows,
+                           genders=GENDERS, siblings=siblings, product=product, error=error), 400 if error else 200
 
 
 @admin.post('/products/<int:product_id>/delete')

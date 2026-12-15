@@ -1,8 +1,13 @@
-const categoryField = document.querySelector('#category')
-const sizeField = document.querySelector('#size')
-const choices = [...document.querySelectorAll('#category-options option')]
+const studio = document.getElementById('studio-form')
+const rows = document.getElementById('variants')
+const categoryField = studio.elements.category
+const sizeField = studio.elements.size
+const choices = [...categoryField.querySelectorAll('[data-sizes]')]
+const custom = document.getElementById('custom-wrap')
 const normalizeName = text => text.replace(/ي/g,'ی').replace(/ك/g,'ک').replace(/[\s‌-]/g,'')
 function setSizes(fill) {
+  custom.hidden = categoryField.value !== '__custom__'
+  custom.querySelector('input').required = !custom.hidden
   const match = choices.find(o => o.value === categoryField.value)
   const sizes = match ? match.dataset.sizes.split(',').map(s => s.trim()) : []
   document.querySelector('#size-options').replaceChildren(...sizes.map(s => new Option(s,s)))
@@ -11,9 +16,9 @@ function setSizes(fill) {
 let automatic = !categoryField.value
 categoryField.addEventListener('input', () => {
   automatic = !categoryField.value
-  setSizes(true)
+  setSizes(!sizeField.value)
 })
-document.querySelector('#name').addEventListener('input', event => {
+studio.elements.namedItem('name').addEventListener('input', event => {
   const name = normalizeName(event.target.value)
   const match = choices.filter(o => o.value.split(' و ').some(word => name.includes(normalizeName(word)))
     || (o.value==='اکسسوری' && /دستبند|گردنبند|گوشواره/.test(name)))
@@ -25,19 +30,83 @@ document.querySelector('#name').addEventListener('input', event => {
   }
 })
 setSizes(false)
+document.getElementById('color-options').replaceChildren(...Object.keys(palette).map(c=>new Option(c,c)))
 
-const photos = document.getElementById('photos')
-const pending = document.getElementById('pending')
-photos.addEventListener('change', () => {
-  pending.querySelectorAll('img').forEach(img => URL.revokeObjectURL(img.src))
-  pending.replaceChildren()
-  for (const file of photos.files) {
+let activeRow = rows.firstElementChild
+let serial = Math.max(0,...Array.from(studio.querySelectorAll('[name=variant]'), field => Number(field.value)))
+const part = (row, key) => row.querySelector('[data-part="'+key+'"]')
+const sampleImage = document.getElementById('sample-image')
+const output = (key, text) => document.getElementById('sample-'+key).textContent = text
+function renderSample() {
+  const fields = studio.elements
+  const category = custom.hidden ? categoryField.value : fields.custom_category.value
+  const color = part(activeRow,'color').value.trim()
+  const stock = part(activeRow,'stock').value
+  const price = part(activeRow,'price_toman').value
+  output('meta', [fields.gender.value,category].filter(Boolean).join(' · '))
+  output('title', fields.namedItem('name').value || 'نام محصول')
+  output('price', price ? Number(price).toLocaleString('fa-IR')+' تومان' : 'قیمت محصول')
+  output('color', [color,part(activeRow,'size').value].filter(Boolean).join(' · '))
+  output('status', !fields.is_active.checked ? 'پیش‌نویس' : !stock ? '' : Number(stock)>0 ? stock+' عدد' : 'ناموجود')
+  const local = fields.image_path.value
+  const saved = activeRow === rows.firstElementChild && (sampleImage.dataset.original ||
+    (local.startsWith('images/') && !local.includes('..') && !local.startsWith('images/catalog/') && local !== 'images/cover.webp' ? '/static/'+local : ''))
+  const pending = activeRow.querySelector('.pending img')
+  sampleImage.src = pending?.src || saved || '/outline.svg?category='+encodeURIComponent(category)
+  sampleImage.style.backgroundColor = palette[color] ? '#'+palette[color]+'55' : ''
+  const tabs = document.getElementById('sample-tabs')
+  tabs.replaceChildren(...Array.from(rows.children, (row,index) => {
+    const tab = document.createElement('button')
+    tab.type = 'button'
+    tab.textContent = [part(row,'color').value,part(row,'size').value].filter(Boolean).join(' · ') || 'ردیف '+(index+1)
+    tab.setAttribute('aria-pressed', row === activeRow)
+    tab.onclick = () => {activeRow = row; renderSample()}
+    return tab
+  }))
+}
+studio.oninput = event => {
+  activeRow = event.target.closest('.variant') || activeRow
+  renderSample()
+}
+document.getElementById('add-color').onclick = () => {
+  const markup = document.getElementById('variant-template').innerHTML.replaceAll('INDEX',String(++serial))
+  rows.insertAdjacentHTML('beforeend',markup)
+  const next = rows.lastElementChild
+  for (const key of ['price_toman','size']) part(next,key).value = part(activeRow,key).value
+  activeRow = next
+  part(next,'color').focus()
+  renderSample()
+}
+function clearPhotos(row) {
+  row.querySelectorAll('.pending img').forEach(img => URL.revokeObjectURL(img.src))
+  row.querySelector('.pending').replaceChildren()
+}
+rows.onchange = event => {
+  if (event.target.type !== 'file') return
+  activeRow = event.target.closest('.variant')
+  clearPhotos(activeRow)
+  for (const file of event.target.files) {
     const img = document.createElement('img')
     img.alt = file.name
     img.src = URL.createObjectURL(file)
-    pending.append(img)
+    activeRow.querySelector('.pending').append(img)
   }
-})
+  renderSample()
+}
+rows.onclick = event => {
+  const row = event.target.closest('.variant')
+  if (!row) return
+  if (event.target.matches('.discard')) {
+    clearPhotos(row)
+    row.remove()
+    activeRow = rows.firstElementChild
+  } else if (event.target.matches('.inspect-row,.pending img')) activeRow = row
+  else return
+  renderSample()
+  if (event.target.matches('.pending img')) sampleImage.src = event.target.src
+  if (matchMedia('(max-width:800px)').matches) sampleImage.closest('aside').scrollIntoView({block:'center'})
+}
+renderSample()
 document.querySelectorAll('.photo-list form').forEach(form => {
   form.onsubmit = () => window.confirm('این عکس از گالری حذف شود؟ تغییرات ذخیره‌نشدهٔ فرم از دست می‌رود.')
 })
