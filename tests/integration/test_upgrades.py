@@ -76,3 +76,11 @@ def test_style_rate(app):
     for _ in range(9):
         assert 'آبی' in post(c, '/style', question='لباس آبی').json['answer']
     assert post(c, '/style', question='لباس').status_code == 429
+
+
+def test_headers_and_throttle(app):
+    c = app.test_client()
+    assert c.get('/login').headers['X-Frame-Options'] == 'DENY'
+    for _ in range(12):
+        assert post(c, '/login', email='bad', password='x').status_code == 400
+    assert post(c, '/login').status_code == 429

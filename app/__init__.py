@@ -79,6 +79,11 @@ def create_app(config=None):
         click.echo('Administrator access updated.')
     from app.services.payments import MockGateway
     app.extensions['payment_gateway'] = app.config.get('PAYMENT_GATEWAY') or MockGateway()
+    merchant = os.getenv("ZARINPAL_MERCHANT_ID", "").strip()
+    if merchant and not app.testing:
+        from app.services.payments import ZarinpalGateway
+        app.extensions["payment_gateway"] = ZarinpalGateway(merchant, os.getenv("PUBLIC_URL", ""))
+        app.config["BANK"] = True
 
     @app.cli.command('upgrade-db')
     def upgrade_db():
