@@ -115,3 +115,19 @@ class Review(db.Model):
     stars = db.Column(db.Integer, nullable=False)
     body = db.Column(db.Text, nullable=False)
     __table_args__ = (db.UniqueConstraint('product_id', 'user_id'),)
+
+
+class Conversation(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    owner = db.Column(db.Text, unique=True, nullable=False)
+    closed = db.Column(db.Boolean, default=False)
+    unread = db.Column(db.Boolean, default=True)
+    messages = db.relationship('Message', order_by='Message.id')
+
+
+class Message(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    conversation_id = db.Column(db.ForeignKey('conversation.id'), nullable=False)
+    staff = db.Column(db.Boolean, nullable=False)
+    body = db.Column(db.Text, nullable=False)
+    sent = db.Column(db.DateTime, server_default=db.func.now())
