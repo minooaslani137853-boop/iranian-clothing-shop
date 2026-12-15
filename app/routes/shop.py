@@ -1,4 +1,6 @@
 """Persian storefront and session authentication."""
+from pathlib import Path
+from flask import current_app
 import hmac
 import re
 import secrets
@@ -9,7 +11,7 @@ from sqlalchemy.exc import IntegrityError
 from werkzeug.security import check_password_hash, generate_password_hash
 
 from app.extensions import db
-from app.models import Product, User
+from app.models import Product, User, Review
 
 shop = Blueprint('shop', __name__)
 DUMMY_HASH = generate_password_hash('not-a-real-user-password')
@@ -119,6 +121,11 @@ def products():
         term = normalize(filters['q'])
         results = [p for p in results if term in normalize(p.name + ' ' + p.description)]
     options = {key: list(db.session.scalars(db.select(getattr(Product, key)).where(Product.is_active.is_(True), getattr(Product, key) != '').distinct().order_by(getattr(Product, key)))) for key in ('category', 'size', 'color')}
+    if request.args.get('saved'):
+        results = [p for p in results if p.id in session.get('saved', [])]
+    sort = request.args.get('sort')
+    if sort in ('low', 'high'):
+        results.sort(key=lambda p: p.price_toman, reverse=sort == 'high')
     return render_template('products.html', products=results, filters=filters, options=options, error=error), 400 if error else 200
 
 
@@ -127,7 +134,12 @@ def product_detail(product_id):
     product = db.session.get(Product, product_id)
     if product is None or not product.is_active:
         abort(404)
-    return render_template('product.html', product=product)
+    variants = Product.query.filter_by(name=product.name, category=product.category, is_active=True).all()
+    folder = Path(current_app.static_folder) / 'images' / str(product.id)
+    gallery = [f'images/{product.id}/{p.name}' for p in sorted(folder.glob('*')) if p.suffix.lower() in ('.jpg','.jpeg','.webp','.png')]
+    if product.image_path:
+        gallery.insert(0, product.image_path)
+    return render_template('product.html', gallery=gallery, product=product, variants=variants, reviews=Review.query.filter_by(product_id=product.id).all())
 
 
 @shop.app_errorhandler(404)
@@ -138,3 +150,40 @@ def not_found(_error):
 @shop.app_errorhandler(400)
 def bad_request(_error):
     return render_template('error.html', message='درخواست نامعتبر است؛ اطلاعات را بررسی و صفحه را تازه کنید.'), 400
+
+
+@shop.post('/products/<int:pid>/save')
+def save(pid):
+    Product.query.filter_by(id=pid, is_active=True).first_or_404()
+    saved = session.get('saved', [])
+    session['saved'] = [i for i in saved if i != pid] if pid in saved else (saved + [pid])[-100:]
+    return redirect(url_for('shop.product_detail', product_id=pid))
+
+
+@shop.post('/products/<int:pid>/review')
+def review(pid):
+    if not g.user:
+        abort(403)
+    Product.query.filter_by(id=pid, is_active=True).first_or_404()
+    stars = request.form.get('stars', type=int)
+    body = request.form.get('body', '').strip()
+    if stars not in range(1, 6) or not 1 <= len(body) <= 600:
+        abort(400)
+    row = Review.query.filter_by(product_id=pid, user_id=g.user.id).first() or Review(product_id=pid, user_id=g.user.id)
+    row.body, row.stars = body, stars
+    db.session.add(row)
+    db.session.commit()
+    return redirect(url_for('shop.product_detail', product_id=pid))
+
+
+@shop.get('/info/<page>')
+def info(page):
+    pages = {
+        'about': ('درباره ما', 'پوشه فروشگاه پوشاک ایرانی است. لباس‌ها را بر اساس رنگ، اندازه و بودجه کنار هم ببینید و انتخاب‌های دلخواه را ذخیره کنید.'),
+        'contact': ('تماس با ما', 'برای پیگیری خرید از پشتیبانی پایین صفحه استفاده کنید. کد پیگیری سفارش را بنویسید و اطلاعات بانکی نفرستید.'),
+        'terms': ('قوانین خرید', 'قیمت‌ها به تومان است. موجودی هنگام ثبت بررسی می‌شود. برای درخواست تغییر یا لغو، پیش از ارسال با پشتیبانی تماس بگیرید.'),
+        'faq': ('سؤالات متداول', 'خرید مهمان ممکن است؟ بله. سفارش را کجا ببینم؟ با همان مرورگر به سفارش‌ها بروید. برای انتخاب سایز، مشخصات هر مدل را بررسی کنید.'),
+    }
+    if page not in pages:
+        abort(404)
+    return render_template('info.html', title=pages[page][0], body=pages[page][1])

@@ -1,0 +1,29 @@
+........................................................................ [ 59%]
+.................................................                        [100%]
+121 passed in 34.00s
+Previous run before adding review to the expected schema (failure excerpt):
+============== FAILURES ===================================
+__________________ test_init_db_is_repeatable_and_persistent ___________________
+
+tmp_path = PosixPath('/tmp/pytest-of-agent/pytest-3/test_init_db_is_repeatable_and0')
+
+    def test_init_db_is_repeatable_and_persistent(tmp_path):
+        settings = {'TESTING': True, 'SECRET_KEY': 'test', 'SQLALCHEMY_DATABASE_URI': f'sqlite:///{tmp_path / "shop.sqlite3"}'}
+        app = create_app(settings)
+        runner = app.test_cli_runner()
+        assert runner.invoke(args=['init-db']).exit_code == 0
+        assert runner.invoke(args=['init-db']).exit_code == 0
+        from app.models import Product
+        with app.app_context():
+>           assert set(inspect(db.engine).get_table_names()) == {'product', 'cart', 'cart_item', 'customer_order', 'order_item', 'review', 'user'}
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           AssertionError: assert {'cart', 'car...'review', ...} == {'cart', 'car...duct', 'user'}
+E             
+E             Extra items in the left set:
+E             'review'
+E             Use -v to get more diff
+
+tests/unit/test_factory.py:14: AssertionError
+=========================== short test summary info ============================
+FAILED tests/unit/test_factory.py::test_init_db_is_repeatable_and_persistent
+1 failed, 120 passed in 32.02s

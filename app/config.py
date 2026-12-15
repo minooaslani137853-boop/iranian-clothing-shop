@@ -3,6 +3,7 @@ import os
 
 
 class Config:
+    DISCOUNT_CODE = os.getenv("DISCOUNT_CODE")
     SECRET_KEY = os.environ.get('SECRET_KEY')
     SQLALCHEMY_TRACK_MODIFICATIONS = False
 

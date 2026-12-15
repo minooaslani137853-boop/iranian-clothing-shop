@@ -106,3 +106,12 @@ class User(db.Model):
     def check_password(self, password):
         from werkzeug.security import check_password_hash
         return check_password_hash(self.password_hash, password)
+
+
+class Review(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    product_id = db.Column(db.ForeignKey('product.id', ondelete='CASCADE'), nullable=False)
+    user_id = db.Column(db.ForeignKey('user.id'), nullable=False)
+    stars = db.Column(db.Integer, nullable=False)
+    body = db.Column(db.Text, nullable=False)
+    __table_args__ = (db.UniqueConstraint('product_id', 'user_id'),)
