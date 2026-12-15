@@ -85,6 +85,11 @@ def create_app(config=None):
         app.extensions["payment_gateway"] = ZarinpalGateway(merchant, os.getenv("PUBLIC_URL", ""))
         app.config["BANK"] = True
 
+    @app.cli.command('seed-catalog')
+    def seed_catalog():
+        from app.services.seed import seed
+        click.echo(f'Added {seed()} products')
+
     @app.cli.command('upgrade-db')
     def upgrade_db():
         """Upgrade stage 2/3 SQLite schemas without deleting existing data."""
@@ -106,6 +111,9 @@ def create_app(config=None):
         if 'is_admin' not in user_columns:
             with db.engine.begin() as connection:
                 connection.execute(text('ALTER TABLE user ADD COLUMN is_admin BOOLEAN NOT NULL DEFAULT 0 CHECK (is_admin IN (0, 1))'))
+        from app.services.catalog import register_existing
+        register_existing()
+        db.session.commit()
         click.echo('Database upgraded.')
 
     return app

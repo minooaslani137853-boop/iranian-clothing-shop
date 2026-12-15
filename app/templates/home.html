@@ -10,7 +10,7 @@
 <h2>امروز دنبال چه می‌گردی؟</h2>
 <nav class="departments" aria-label="دسته‌بندی‌ها">
 {% for category in options.category %}
-<a href="{{ url_for('shop.products',category=category,_anchor='catalog') }}"><svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M9 6a3 3 0 1 1 3 3v2L2 18v1h20v-1l-10-7"/></svg>{{ category }}</a>
+<a href="{{ url_for('shop.products',category=category,_anchor='catalog') }}">{% set c=categories.get(category) %}<svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="{{ c.color if c else 'currentColor' }}" stroke-width="1.6" stroke-linejoin="round"><path d="{{ icons[c.icon if c else 'عمومی'] }}"/></svg>{{ category }}</a>
 {% else %}<a href="/style">از راهنمای انتخاب لباس شروع کنید</a>{% endfor %}
 </nav>
 {% for heading,items in [('پرفروش‌ها',home.best),('تازه‌های پوشه',home.latest)] %}

@@ -1,4 +1,5 @@
 """Persian storefront and session authentication."""
+from app.services.catalog import ordered, hidden, visible, ICONS
 from app.services.offer import public_offer
 from pathlib import Path
 from flask import current_app
@@ -95,7 +96,9 @@ def logout():
 @shop.get('/products')
 def products():
     filters = {key: request.args.get(key, '').strip() for key in ('q', 'category', 'size', 'color', 'min_price', 'max_price')}
-    query = db.select(Product).where(Product.is_active.is_(True))
+    enabled = db.and_(Product.is_active.is_(True), Product.category.not_in(hidden()))
+    categories = {c.name:c for c in ordered()}
+    query = db.select(Product).where(enabled)
     error = None
     bounds = {}
     for key in ('min_price', 'max_price'):
@@ -111,7 +114,10 @@ def products():
     if bounds.get('min_price', 0) > bounds.get('max_price', 9223372036854775807):
         error = 'حداقل قیمت نباید بیشتر از حداکثر باشد.'
     for key in ('category', 'size', 'color'):
-        if filters[key]:
+        if key == 'category' and filters[key] in categories:
+            parent = categories[filters[key]]
+            query = query.where(Product.category.in_([parent.name]+[c.name for c in categories.values() if c.parent_id == parent.id]))
+        elif filters[key]:
             query = query.where(getattr(Product, key) == filters[key])
     if 'min_price' in bounds:
         query = query.where(Product.price_toman >= bounds['min_price'])
@@ -121,19 +127,22 @@ def products():
     if filters['q']:
         term = normalize(filters['q'])
         results = [p for p in results if term in normalize(p.name + ' ' + p.description)]
-    options = {key: list(db.session.scalars(db.select(getattr(Product, key)).where(Product.is_active.is_(True), getattr(Product, key) != '').distinct().order_by(getattr(Product, key)))) for key in ('category', 'size', 'color')}
+    options = {key: list(db.session.scalars(db.select(getattr(Product, key)).where(enabled, getattr(Product, key) != '').distinct().order_by(getattr(Product, key)))) for key in ('category', 'size', 'color')}
+    names = options['category']
+    parents = {categories[n].parent_id for n in names if n in categories}
+    options['category'] = [name for name,c in categories.items() if name in names or c.id in parents] + [n for n in names if n not in categories]
     if request.args.get('saved'):
         results = [p for p in results if p.id in session.get('saved', [])]
     sort = request.args.get('sort')
     if sort in ('low', 'high'):
         results.sort(key=lambda p: p.price_toman, reverse=sort == 'high')
-    return render_template('products.html', products=results, promo=public_offer(), home=landing(results) if not request.args else None, recent=set(db.session.scalars(db.select(Product.id).filter_by(is_active=True).order_by(Product.id.desc()).limit(4))), filters=filters, options=options, error=error), 400 if error else 200
+    return render_template('products.html', products=results, categories=categories, icons=ICONS, promo=public_offer(), home=landing(results) if not request.args else None, recent=set(db.session.scalars(db.select(Product.id).where(enabled).order_by(Product.id.desc()).limit(4))), filters=filters, options=options, error=error), 400 if error else 200
 
 
 @shop.get('/products/<int:product_id>')
 def product_detail(product_id):
     product = db.session.get(Product, product_id)
-    if product is None or not product.is_active:
+    if product is None or not visible(product):
         abort(404)
     variants = Product.query.filter_by(name=product.name, category=product.category, is_active=True).all()
     folder = Path(current_app.static_folder) / 'images' / str(product.id)
@@ -155,7 +164,7 @@ def bad_request(_error):
 
 @shop.post('/products/<int:pid>/save')
 def save(pid):
-    Product.query.filter_by(id=pid, is_active=True).first_or_404()
+    Product.query.filter(Product.id == pid, Product.is_active, Product.category.not_in(hidden())).first_or_404()
     saved = session.get('saved', [])
     session['saved'] = [i for i in saved if i != pid] if pid in saved else (saved + [pid])[-100:]
     return redirect(url_for('shop.product_detail', product_id=pid))
@@ -165,7 +174,7 @@ def save(pid):
 def review(pid):
     if not g.user:
         abort(403)
-    Product.query.filter_by(id=pid, is_active=True).first_or_404()
+    Product.query.filter(Product.id == pid, Product.is_active, Product.category.not_in(hidden())).first_or_404()
     stars = request.form.get('stars', type=int)
     body = request.form.get('body', '').strip()
     if stars not in range(1, 6) or not 1 <= len(body) <= 600:

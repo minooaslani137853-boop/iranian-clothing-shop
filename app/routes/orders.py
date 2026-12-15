@@ -1,4 +1,5 @@
 """Session-owned carts and atomic mock checkout."""
+from app.services.catalog import visible, hidden
 from app.services.offer import public_offer
 import re
 import secrets
@@ -67,7 +68,7 @@ def add_item():
     product = db.session.get(Product, product_id)
     item = db.session.get(CartItem, (cart.id, product_id))
     count = quantity + (item.quantity if item else 0)
-    if not product or not product.is_active or count > product.stock:
+    if not product or not visible(product) or count > product.stock:
         return error('محصول فعال نیست یا موجودی کافی نیست.')
     if item:
         item.quantity = count
@@ -88,7 +89,7 @@ def update_item(product_id):
         quantity = quantity_value()
     except ValueError:
         return error('تعداد باید عدد صحیح مثبت باشد.')
-    if not item.product.is_active or quantity > item.product.stock:
+    if not visible(item.product) or quantity > item.product.stock:
         return error('موجودی کافی نیست.')
     item.quantity = quantity
     db.session.commit()
@@ -139,7 +140,8 @@ def checkout():
         if not cart.items or snapshot(cart) != pending['snapshot']:
             db.session.rollback()
             return error('سبد یا قیمت تغییر کرده است؛ مبلغ تازه را دوباره تأیید کنید.', 409)
-        if any(not i.product.is_active or i.quantity > i.product.stock for i in cart.items):
+        blocked = hidden()
+        if any(i.product.category in blocked or not i.product.is_active or i.quantity > i.product.stock for i in cart.items):
             db.session.rollback()
             return error('موجودی کافی نیست؛ سبد را اصلاح کنید.', 409)
         amount = total(cart)
