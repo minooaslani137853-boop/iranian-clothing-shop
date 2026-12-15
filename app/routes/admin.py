@@ -6,6 +6,7 @@ from flask import Blueprint, abort, flash, g, redirect, render_template, request
 from sqlalchemy.exc import IntegrityError
 
 from app.extensions import db
+from app.services.editorial import append_gallery, gallery_files
 from app.models import CustomerOrder, Product
 
 admin = Blueprint('admin', __name__, url_prefix='/admin')
@@ -72,11 +73,9 @@ def edit_product(product_id):
 def edit_product_form(product):
     error = None
     if request.method == 'POST':
+        original = product
         try:
             values = product_values()
-        except ValueError as exc:
-            error = str(exc)
-        else:
             if product is None:
                 product = Product()
                 db.session.add(product)
@@ -84,7 +83,14 @@ def edit_product_form(product):
                 setattr(product, key, value)
             from app.services.catalog import register_existing
             register_existing()
-            db.session.commit()
+            uploads = [f for f in request.files.getlist('photos') if f.filename]
+            with append_gallery(product.id, uploads):
+                db.session.commit()
+        except ValueError as exc:
+            db.session.rollback()
+            product = original
+            error = str(exc)
+        else:
             flash('محصول با موفقیت ذخیره شد.', 'success')
             return redirect(url_for('admin.products'))
     from app.services.catalog import ordered
@@ -103,6 +109,8 @@ def delete_product(product_id):
     except IntegrityError:
         db.session.rollback()
         return render_template('error.html', code=409, message='این محصول در سبد یا سفارش استفاده شده است؛ به جای حذف، آن را غیرفعال کنید.'), 409
+    for path in gallery_files(product_id):
+        path.unlink(missing_ok=True)
     uploaded.unlink(missing_ok=True)
     (directory() / f"swatch-{product_id}.webp").unlink(missing_ok=True)
     (directory() / f"back-{product_id}.webp").unlink(missing_ok=True)
@@ -217,6 +225,14 @@ def showcase():
             (directory() / f'{slot}.webp').unlink(missing_ok=True)
         else:
             try:
+                uploads = request.files.getlist('photo')
+                if len(uploads) > 1:
+                    if not slot.startswith('product-'):
+                        abort(400, description='فقط برای محصول می‌توانید چند عکس انتخاب کنید.')
+                    pid = int(slot.split('-')[1])
+                    with append_gallery(pid, uploads):
+                        flash('عکس‌ها به گالری اضافه شدند.', 'success')
+                    return redirect(url_for('admin.edit_product', product_id=pid))
                 save_image(slot, request.files['photo'].stream)
             except (OSError, ValueError, Image.DecompressionBombError):
                 abort(400, description='تصویر معتبر تا ۲۰ مگاپیکسل انتخاب کنید.')
@@ -238,3 +254,16 @@ def edit_details(pid):
         flash('اطلاعات ذخیره شد.')
         return redirect(request.path)
     return render_template('admin/details.html', item=product, fields=fields, values=details(pid))
+
+
+@admin.post('/products/<int:product_id>/photos/<slot>/delete')
+def delete_photo(product_id, slot):
+    from app.services.editorial import directory
+    db.get_or_404(Product, product_id)
+    allowed = {f'product-{product_id}', f'back-{product_id}'}
+    allowed.update(path.stem for path in gallery_files(product_id))
+    if slot not in allowed:
+        abort(404)
+    (directory() / f'{slot}.webp').unlink(missing_ok=True)
+    flash('عکس حذف شد.', 'success')
+    return redirect(url_for('admin.edit_product', product_id=product_id))
