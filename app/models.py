@@ -131,3 +131,8 @@ class Message(db.Model):
     staff = db.Column(db.Boolean, nullable=False)
     body = db.Column(db.Text, nullable=False)
     sent = db.Column(db.DateTime, server_default=db.func.now())
+
+
+class Subscriber(db.Model):
+    email = db.Column(db.String(254), primary_key=True)
+    joined = db.Column(db.Text, default=utc_now, nullable=False)

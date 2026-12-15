@@ -1,4 +1,5 @@
 """Persian storefront and session authentication."""
+from app.services.offer import public_offer
 from pathlib import Path
 from flask import current_app
 import hmac
@@ -126,7 +127,7 @@ def products():
     sort = request.args.get('sort')
     if sort in ('low', 'high'):
         results.sort(key=lambda p: p.price_toman, reverse=sort == 'high')
-    return render_template('products.html', products=results, recent=set(db.session.scalars(db.select(Product.id).filter_by(is_active=True).order_by(Product.id.desc()).limit(4))), filters=filters, options=options, error=error), 400 if error else 200
+    return render_template('products.html', products=results, promo=public_offer(), home=landing(results) if not request.args else None, recent=set(db.session.scalars(db.select(Product.id).filter_by(is_active=True).order_by(Product.id.desc()).limit(4))), filters=filters, options=options, error=error), 400 if error else 200
 
 
 @shop.get('/products/<int:product_id>')
@@ -188,3 +189,31 @@ def info(page):
     if page not in pages:
         abort(404)
     return render_template('info.html', title=pages[page][0], body=pages[page][1])
+
+
+@shop.post('/newsletter')
+def newsletter():
+    from app.models import Subscriber
+    from flask import flash
+    email = request.form.get('email', '').strip().casefold()
+    if len(email) > 254 or not re.fullmatch(r'[^@\s]+@[^@\s]+\.[^@\s]+', email):
+        abort(400)
+    db.session.add(Subscriber(email=email))
+    try:
+        db.session.commit()
+    except IntegrityError:
+        db.session.rollback()
+    flash('عضویت شما در خبرنامه پوشه ثبت شد.', 'success')
+    return redirect('/')
+
+
+def landing(products):
+    from app.models import OrderItem, CustomerOrder
+    available = {p.id: p for p in products if p.stock}
+    sales = (db.session.query(OrderItem.product_id, db.func.sum(OrderItem.quantity))
+             .join(CustomerOrder).filter(CustomerOrder.status.in_(['paid', 'processing', 'shipped', 'delivered']))
+             .group_by(OrderItem.product_id).order_by(db.func.sum(OrderItem.quantity).desc()))
+    reviews = (db.session.query(Review, Product).join(Product)
+               .filter(Product.id.in_(available.keys())).order_by(Review.id.desc()).limit(3).all())
+    return dict(best=[available[i] for i, _ in sales if i in available][:4],
+                latest=list(available.values())[::-1][:4], voices=reviews)

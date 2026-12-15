@@ -9,6 +9,7 @@ class Config:
     AI_API_KEY = os.getenv("AI_API_KEY")
     AI_MODEL = os.getenv("AI_MODEL", "gpt-4o-mini")
     DISCOUNT_CODE = os.getenv("DISCOUNT_CODE")
+    PUBLIC_OFFER_UNTIL = int(os.getenv("PUBLIC_OFFER_UNTIL") or 0)
     SECRET_KEY = os.environ.get('SECRET_KEY')
     SQLALCHEMY_TRACK_MODIFICATIONS = False
 
