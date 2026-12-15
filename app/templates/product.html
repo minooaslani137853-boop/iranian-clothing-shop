@@ -11,9 +11,8 @@
 <h1>{{ product.name }}</h1>
 <p class="muted">کد محصول　{{ product.id }}　{% if info.model %}کد مدل　{{ info.model }}{% endif %}</p>
 <p class="price large-price">{{ '{:,}'.format(product.price_toman) }} تومان</p>
-<div class="variants">رنگ　{{ product.color or '—' }}
-{% for color,items in variants|groupby('color') if color and color != product.color %}
-<a href="/products/{{ (items|selectattr('stock')|first or items[0]).id }}">{{ color }}</a>{% endfor %}</div>
+{% set fallback = url_for('shop.outline',category=product.category) %}
+{% include 'swatches.html' %}
 <div class="variants">سایز
 {% for p in variants if p.color == product.color %}
 <a href="/products/{{ p.id }}" {% if p.id==product.id %}aria-current="page"{% endif %}>{% if not p.stock %}<s>{{ p.size or 'ناموجود' }}</s>{% else %}{{ p.size or 'تک‌سایز' }}{% endif %}</a>

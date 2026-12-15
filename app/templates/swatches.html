@@ -1,0 +1,22 @@
+{% if variants|selectattr('color')|list %}
+<div class="swatches">
+  <strong>رنگ</strong>
+  <div>
+    <div class="tones">
+    {% for color,items in variants|groupby('color',case_sensitive=true) if color %}
+      {% set item = color_target(items, product) %}
+      {% set photo = color_photo(item, items) %}
+      {% set texture = namespace(url='') %}
+      {% for sibling in items if not texture.url %}
+        {% set texture.url = media.get('swatch-'~sibling.id) %}
+      {% endfor %}
+      <a href="/products/{{ item.id }}" aria-label="{{ color }}" title="{{ color }}"
+         {% if product.color == color %}aria-current="true"{% endif %}
+         data-tone="{{ color }}" data-photo="{{ photo or fallback }}"
+         data-texture="{{ texture.url or photo }}">{{ color }}</a>
+    {% endfor %}
+    </div>
+    <span class="tone-name" aria-live="polite">{{ product.color }}</span>
+  </div>
+</div>
+{% endif %}
