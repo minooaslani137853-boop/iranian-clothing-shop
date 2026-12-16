@@ -1,0 +1,58 @@
+[
+  {
+    "width": 320,
+    "excess": 0,
+    "buttonHeight": 48,
+    "chatClear": true,
+    "sticky": true,
+    "buttonFits": true
+  },
+  {
+    "width": 360,
+    "excess": 0,
+    "buttonHeight": 48,
+    "chatClear": true,
+    "sticky": true,
+    "buttonFits": true
+  },
+  {
+    "width": 390,
+    "excess": 0,
+    "buttonHeight": 48,
+    "chatClear": true,
+    "sticky": true,
+    "buttonFits": true
+  },
+  {
+    "width": 768,
+    "excess": 0,
+    "buttonHeight": 48,
+    "chatClear": true,
+    "sticky": true,
+    "buttonFits": true
+  },
+  {
+    "width": 900,
+    "excess": 0,
+    "buttonHeight": 48,
+    "chatClear": true,
+    "sticky": true,
+    "buttonFits": true
+  },
+  {
+    "width": 1024,
+    "excess": 0,
+    "buttonHeight": 52,
+    "chatClear": true,
+    "sticky": false,
+    "buttonFits": true
+  },
+  {
+    "width": 1440,
+    "excess": 0,
+    "buttonHeight": 52,
+    "chatClear": true,
+    "sticky": false,
+    "buttonFits": true
+  }
+]
