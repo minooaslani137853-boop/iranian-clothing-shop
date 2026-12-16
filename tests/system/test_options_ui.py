@@ -71,5 +71,7 @@ def test_admin_to_storefront(live_shop,chromium_page,width):
     page.get_by_text('مراقبت و شستشو',exact=True).click()
     expect(page.locator('[data-care]')).to_have_count(4)
     expect(page.locator('.care')).to_contain_text('ماشین ۳۰ درجه')
+    page.click(".delivery")
+    expect(page.locator("#delivery")).to_have_attribute("open","")
     assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
     assert not errors
