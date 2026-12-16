@@ -132,6 +132,8 @@ def create_app(config=None):
         db.session.execute(text('BEGIN IMMEDIATE'))
         register_existing()
         migrated = migrate_sizes()
+        from app.services.options import migrate_options
+        migrate_options()
         db.session.commit()
         click.echo(f'Split {migrated} product rows.')
         click.echo('Database upgraded.')

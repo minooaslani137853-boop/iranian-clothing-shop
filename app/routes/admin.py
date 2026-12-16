@@ -57,14 +57,8 @@ def products():
 
 
 def specifications():
-    result = {}
-    for key in ITEM_FIELDS:
-        if key in request.form:
-            value = request.form[key].strip()
-            if len(value) > (2000 if key == 'features' else 250):
-                raise ValueError('متن مشخصات بیش از حد طولانی است.')
-            result[key] = value
-    return result
+    from app.services.options import read_specs
+    return read_specs(request.form)
 
 
 def product_values(product):
