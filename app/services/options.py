@@ -43,7 +43,7 @@ def vocabulary():
         if key not in lists:
             lists[key] = SpecificationList(field=key, choices=choices.copy(),
                                            blend=BLEND if key == 'material' else '', revision=0)
-    return lists
+    return {key: lists[key] for key in DEFAULTS}
 
 
 def parts(key, value):
@@ -67,7 +67,9 @@ def mapped(key, value, choices):
     if key == 'collar':
         lookup.update({normalized('یقه ' + v): v for v in choices})
     if key == 'season':
-        value = re.sub(r'\s+و\s+|[/؛]', '،', value)
+        tokens = re.split(r'\s+و\s+|[/؛]', value)
+        if all(normalized(v) in lookup for v in tokens):
+            value = '،'.join(tokens)
     return MULTI.get(key, '').join(lookup.get(normalized(v), v) for v in parts(key, value))
 
 
@@ -118,6 +120,10 @@ def form_fields(specs, form):
 
 def read_specs(form):
     result = {}
+    if any(k.startswith('pick_') and k[5:] not in DEFAULTS for k in form):
+        raise ValueError('فیلد مشخصات نامعتبر است.')
+    if len(form.getlist('percent')) > 1 or ('percent' in form and not {'pick_material','material'}.intersection(form)):
+        raise ValueError('درصد مخصوص پارچه ترکیبی است.')
     for key, row in vocabulary().items():
         field = 'pick_' + key
         if field not in form and key not in form:
@@ -126,6 +132,8 @@ def read_specs(form):
         if len(form.getlist(key)) > 1 or '\x00' in custom:
             raise ValueError('مقدار مشخصات معتبر نیست.')
         if field in form:
+            if key not in MULTI and len(form.getlist(field)) != 1:
+                raise ValueError('فقط یک گزینه انتخاب کنید.')
             picks = [v for v in form.getlist(field) if v]
             if len(set(picks)) != len(picks) or (key not in MULTI and len(picks) > 1):
                 raise ValueError('گزینهٔ تکراری یا اضافی است.')
@@ -135,7 +143,10 @@ def read_specs(form):
                 raise ValueError('برای سایر، متن و گزینه را با هم وارد کنید.')
             values = [v for v in picks if v != OTHER]
             if custom:
-                values.extend(parts(key, custom))
+                extra = parts(key, custom)
+                if not extra:
+                    raise ValueError('متن سایر را وارد کنید.')
+                values.extend(extra)
         else:
             # Earlier clients send the label directly, without a picker.
             values = parts(key, custom)
@@ -175,7 +186,7 @@ def rename_products(key, old, new, blend):
 def edit_choices(row, action, old, new):
     choices = row.choices.copy()
     if action in ('add', 'rename'):
-        if (not new or len(new) > 80 or new in (OTHER, 'سایر') or
+        if (not normalized(new) or len(new) > 80 or new in (OTHER, 'سایر') or
                 re.search(r'[,،\x00-\x1f]', new) or
                 any(normalized(new) == normalized(v) for v in choices)):
             raise ValueError('نام معتبر و غیرتکراری تا ۸۰ نویسه و بدون ویرگول وارد کنید.')
