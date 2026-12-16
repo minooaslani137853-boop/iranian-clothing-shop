@@ -1,0 +1,6 @@
+<div class="studio-fields">
+{% for key,label in fields.items() if key != 'features' %}
+<label>{{ label }}<input name="{{ key }}" maxlength="250" value="{{ request.form.get(key, specs.get(key,'')) }}"></label>
+{% endfor %}
+</div>
+<label>{{ fields.features }}<textarea name="features" rows="4" maxlength="2000">{{ request.form.get('features', specs.get('features','')) }}</textarea></label>

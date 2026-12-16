@@ -7,6 +7,7 @@
   <div class="card-photo"><a class="product-visual" href="/products/{{ product.id }}{{ choose }}">
     <img loading="lazy" alt="{{ product.name }}" src="{{ source }}" data-base="{{ source }}" data-next="{{ alternate(product, variants) }}" data-fallback="{{ fallback }}">
     {% if not product.stock %}<span class="ribbon">ناموجود</span>
+    {% elif product.discount_percent %}<span class="ribbon">{{ persian(product.discount_percent) }}٪ تخفیف</span>
     {% elif promo %}<span class="ribbon">۱۰٪ با کد {{ config.DISCOUNT_CODE }}</span>
     {% elif not shelf and product.id in recent %}<span class="ribbon">جدید</span>{% endif %}
   </a>
@@ -16,7 +17,8 @@
   </form>
   <div class="product-info">
     <h3><a href="/products/{{ product.id }}{{ choose }}">{{ product.name }}</a></h3>
-    <p class="price">{{ '{:,}'.format(product.price_toman) }} تومان</p>
+    {% if product.discount_percent %}<del class="muted">{{ '{:,}'.format(product.price_toman) }} تومان</del>{% endif %}
+    <p class="price">{{ '{:,}'.format(product.final_price) }} تومان</p>
     <div class="sizes">{% include 'size_chips.html' %}</div>
     {% include 'swatches.html' %}
   </div>

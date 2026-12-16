@@ -27,11 +27,11 @@ def get_cart():
 
 
 def snapshot(cart):
-    return [[item.product_id, item.quantity, item.product.price_toman, item.product.color, item.product.size] for item in sorted(cart.items, key=lambda i: i.product_id)]
+    return [[item.product_id, item.quantity, item.product.final_price, item.product.color, item.product.size] for item in sorted(cart.items, key=lambda i: i.product_id)]
 
 
 def total(cart):
-    subtotal = sum(item.quantity * item.product.price_toman for item in cart.items)
+    subtotal = sum(item.quantity * item.product.final_price for item in cart.items)
     return subtotal - subtotal // 10 if session.get('discount') and current_app.config.get('DISCOUNT_CODE') and (not current_app.config.get('PUBLIC_OFFER_UNTIL') or public_offer()) else subtotal
 
 
@@ -172,7 +172,7 @@ def checkout():
             raise PaymentError('Receipt mismatch')
         purchase = CustomerOrder(cart=cart, user_id=user_id, checkout_key=pending['key'], recipient_name=name, phone=phone, address=address, total_toman=amount, status='pending' if isinstance(receipt, PendingPayment) else 'mock_paid', payment_provider=receipt.provider, payment_reference=receipt.reference)
         for item in list(cart.items):
-            purchase.items.append(OrderItem(product=item.product, variant_label=item.product.variant_label, product_name=item.product.name, unit_price_toman=item.product.price_toman, quantity=item.quantity))
+            purchase.items.append(OrderItem(product=item.product, variant_label=item.product.variant_label, product_name=item.product.name, unit_price_toman=item.product.final_price, quantity=item.quantity))
             item.product.stock -= item.quantity
             db.session.delete(item)
         db.session.add(purchase)

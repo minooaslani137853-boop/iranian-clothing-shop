@@ -20,6 +20,14 @@ class Product(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     name = db.Column(db.Text, nullable=False)
     description = db.Column(db.Text, nullable=False, default='')
+    specifications = db.Column(db.JSON, nullable=False, default=dict, server_default='{}')
+    discount_percent = db.Column(db.Integer, nullable=False, default=0, server_default='0')
+
+    @property
+    def final_price(self):
+        # Discount is rounded down to whole tomans, like the store coupon.
+        return self.price_toman - self.price_toman * (self.discount_percent or 0) // 100
+
     photo_order = db.Column(db.JSON, nullable=False, default=list, server_default='[]')
     image_path = db.Column(db.Text, nullable=False, default='')
     price_toman = db.Column(db.Integer, nullable=False)
@@ -152,6 +160,7 @@ class Subscriber(db.Model):
 
 
 class Category(db.Model):
+    size_chart = db.Column(db.JSON, nullable=False, default=dict, server_default='{}')
     id = db.Column(db.Integer, primary_key=True)
     name = db.Column(db.String(100), nullable=False, unique=True)
     parent_id = db.Column(db.ForeignKey('category.id'))

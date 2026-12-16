@@ -45,7 +45,8 @@ function renderSample() {
   const price = part(activeRow,'price_toman').value
   output('meta', [fields.gender.value,category].filter(Boolean).join(' · '))
   output('title', fields.namedItem('name').value || 'نام محصول')
-  output('price', price ? Number(price).toLocaleString('fa-IR')+' تومان' : 'قیمت محصول')
+  const finalPrice = price - Math.floor(price * fields.discount_percent.value / 100)
+  output('price', price ? finalPrice.toLocaleString('fa-IR')+' تومان' : 'قیمت محصول')
   output('color', [color,part(activeRow,'size').value].filter(Boolean).join(' · '))
   output('status', !fields.is_active.checked ? 'پیش‌نویس' : !stock ? '' : Number(stock)>0 ? stock+' عدد' : 'ناموجود')
   const first = activeRow.querySelector('.pending img')

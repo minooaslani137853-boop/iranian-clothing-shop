@@ -117,16 +117,15 @@ def products():
     if bounds.get('min_price', 0) > bounds.get('max_price', 9223372036854775807):
         error = 'حداقل قیمت نباید بیشتر از حداکثر باشد.'
     for key in ('category', 'gender', 'size', 'color'):
-        if key == 'category' and filters[key] in categories:
+        if key == 'category' and filters[key] in categories and not request.args.get('exact'):
             parent = categories[filters[key]]
             query = query.where(Product.category.in_([parent.name]+[c.name for c in categories.values() if c.parent_id == parent.id]))
         elif filters[key]:
             query = query.where(getattr(Product, key) == filters[key])
-    if 'min_price' in bounds:
-        query = query.where(Product.price_toman >= bounds['min_price'])
-    if 'max_price' in bounds:
-        query = query.where(Product.price_toman <= bounds['max_price'])
-    results = [] if error else list(db.session.scalars(query.order_by(Product.id)))
+    if request.args.get('available') == '1':
+        query = query.where(Product.stock > 0)
+    results = [] if error else [p for p in db.session.scalars(query.order_by(Product.id))
+                                if bounds.get('min_price', 0) <= p.final_price <= bounds.get('max_price', 2**63 - 1)]
     if filters['q']:
         term = normalize(filters['q'])
         results = [p for p in results if term in normalize(p.name + ' ' + p.description)]
@@ -138,7 +137,7 @@ def products():
         results = [p for p in results if p.id in session.get('saved', [])]
     sort = request.args.get('sort')
     if sort in ('low', 'high'):
-        results.sort(key=lambda p: p.price_toman, reverse=sort == 'high')
+        results.sort(key=lambda p: p.final_price, reverse=sort == 'high')
     groups = {}
     for item in db.session.scalars(db.select(Product).where(enabled)):
         groups.setdefault(item.model_key, []).append(item)

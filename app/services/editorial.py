@@ -43,7 +43,8 @@ def photo(path):
 
 STORE_FIELDS = {'phone': 'تلفن', 'email': 'ایمیل'}
 STORE_FIELDS.update({f'branch-{i}': f'نام و نشانی شعبه {i}' for i in range(1, 7)})
-ITEM_FIELDS = {'model': 'کد مدل', 'season': 'فصل', 'fit': 'مناسب برای',
+ITEM_FIELDS = {'model': 'کد مدل', 'season': 'فصل', 'fit': 'فیت لباس',
+               'model_size': 'سایز تن مدل', 'features': 'ویژگی‌ها، هر مورد در یک خط',
                'material': 'نوع و جنس پارچه', 'wash': 'شست‌وشو', 'iron': 'اتو',
                'dry': 'خشک کردن', 'bleach': 'سفیدکننده', 'guide': 'راهنمای سایز'}
 

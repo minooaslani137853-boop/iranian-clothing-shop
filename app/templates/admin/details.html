@@ -3,9 +3,12 @@
 {% block admin_content %}
 <form class="stack panel" method="post">
 <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}">
+{% if item %}
+{% with specs=values %}{% include 'admin/spec_fields.html' %}{% endwith %}
+{% else %}
 {% for key,label in fields.items() %}
 <label>{{ label }}<input name="{{ key }}" value="{{ values.get(key,'') }}" maxlength="250" type="{{ 'email' if key=='email' else 'text' }}"></label>
-{% endfor %}
+{% endfor %}{% endif %}
 <button>ذخیره اطلاعات</button>
 </form>
 {% endblock %}
