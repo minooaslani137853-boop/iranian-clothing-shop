@@ -43,7 +43,7 @@ def test_remove_pending_uploads(live_shop, chromium_page, tmp_path, width):
     expect(tiles).to_have_count(4)
     assert page.locator('#photos').evaluate('el=>el.files.length') == 4
     tiles.first.locator('.remove-photo').click()
-    expect(page.locator('#sample-image')).to_have_attribute('src', tiles.first.locator('img').get_attribute('src'))
+    expect(page.locator('#sample-image')).to_have_js_property('src', tiles.first.locator('img').evaluate('img => img.src'))
     tiles.nth(1).locator('[data-move=cover]').click()
     expect(tiles.locator('.photo-index')).to_have_text(['۱','۲','۳'])
     page.click('#add-color')
@@ -71,4 +71,4 @@ def test_remove_pending_uploads(live_shop, chromium_page, tmp_path, width):
     tiles.last.locator('[data-move=cover]').click()
     tiles.first.locator('.remove-photo').click()
     expect(tiles).to_have_count(3)
-    expect(page.locator('#sample-image')).to_have_attribute('src', tiles.first.locator('img').get_attribute('src'))
+    expect(page.locator('#sample-image')).to_have_js_property('src', tiles.first.locator('img').evaluate('img => img.src'))
