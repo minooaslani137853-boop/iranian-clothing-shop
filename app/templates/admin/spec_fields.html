@@ -1,6 +1,32 @@
-<div class="studio-fields">
-{% for key,label in fields.items() if key != 'features' %}
-<label>{{ label }}<input name="{{ key }}" maxlength="250" value="{{ request.form.get(key, specs.get(key,'')) }}"></label>
+<a href="/admin/options">مدیریت گزینه‌ها</a>
+<div class="studio-fields spec-picker">
+{% for key,row,chosen,custom,percent in specification_fields(specs) %}
+<fieldset data-option="{{ key }}">
+<legend>{{ fields[key] }}</legend>
+{% if key in ['season','labels','features'] %}
+<div class="spec-checks">
+<input type="hidden" name="pick_{{ key }}" value="">
+{% for option in row.choices + ['__other__'] %}
+<label><input type="checkbox" name="pick_{{ key }}" value="{{ option }}" {{ 'checked' if option in chosen }}> {{ 'سایر' if option=='__other__' else option }}</label>
 {% endfor %}
 </div>
-<label>{{ fields.features }}<textarea name="features" rows="4" maxlength="2000">{{ request.form.get('features', specs.get('features','')) }}</textarea></label>
+{% else %}
+<select name="pick_{{ key }}" aria-label="{{ fields[key] }}">
+<option value="">انتخاب کنید</option>
+{% for option in row.choices + ['__other__'] %}
+<option value="{{ option }}" {{ 'selected' if option in chosen }}>{{ 'سایر' if option=='__other__' else option }}</option>
+{% endfor %}
+</select>
+{% endif %}
+{% if key=='material' and row.blend %}
+<label data-blend="{{ row.blend }}">درصد الیاف اصلی (۱ تا ۹۹)<input name="percent" inputmode="numeric" maxlength="2" value="{{ percent }}"></label>
+{% endif %}
+{% if key=='features' %}
+<textarea name="{{ key }}" aria-label="سایر ویژگی‌ها" placeholder="سایر ویژگی‌ها، هر مورد در یک خط" rows="3" maxlength="2000">{{ custom }}</textarea>
+{% else %}
+<input name="{{ key }}" aria-label="سایر · {{ fields[key] }}" placeholder="سایر…" maxlength="250" value="{{ custom }}">
+{% endif %}
+</fieldset>
+{% endfor %}
+</div>
+<script defer src="/static/js/options.js"></script>

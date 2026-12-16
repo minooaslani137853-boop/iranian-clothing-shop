@@ -89,6 +89,9 @@
           {% for feature in info.get('features','').splitlines() if feature.strip() %}<li>{{ feature }}</li>{% endfor %}
           {% if product.category %}<li>دسته‌بندی · {{ product.category }}</li>{% endif %}
           {% if product.color %}<li>رنگ · {{ product.color }}</li>{% endif %}
+          {% for key in ['season','fit','material','collar','sleeve','labels'] if info.get(key) %}
+          <li>{{ fields[key] }} · {{ info[key] }}</li>
+          {% endfor %}
         </ul>
       </details>
       <details>
@@ -98,7 +101,6 @@
           <div><dt>{{ fields[key] }}</dt><dd>{{ info[key] }}</dd></div>
           {% endfor %}
         </dl>
-        <div class="care">{% for key in ['wash','iron','dry','bleach'] if info.get(key) %}<span><b>{{ fields[key] }}</b>{{ info[key] }}</span>{% endfor %}</div>
         <button class="text-action" type="button" data-popup="measure">راهنمای اندازه‌گیری</button>
       </details>
       <details id="delivery">
@@ -106,6 +108,33 @@
         <p>وضعیت ارسال را در <a href="/orders">سفارش‌های من</a> ببینید. اگر کالا با سفارش شما مغایرت دارد، کد پیگیری را برای پشتیبانی بفرستید. در خریدهای مشمول قانون تجارت الکترونیکی، حداقل هفت روز کاری برای انصراف فرصت دارید.</p>
         <a href="/info/terms">شرایط کامل خرید و بازگشت ←</a>
       </details>
+      {% if info.wash or info.iron or info.dry or info.bleach %}
+      <details>
+        <summary>مراقبت و شستشو</summary>
+        <div class="care">
+          {% for key in ['wash','iron','dry','bleach'] if info.get(key) %}
+          <span>
+            <svg width="32" height="32" aria-hidden="true" data-care="{{ key }}" viewBox="0 0 32 32"
+                 stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" fill="none">
+            {% if key=='wash' %}
+              <rect x="5" y="2" width="22" height="28" rx="2"/><path d="M5 9h22M8 6h6M21 6h3"/>
+              <circle cx="16" cy="19" r="7"/><path d="M9 19q3-3 7 0t7 0"/>
+            {% elif key=='iron' %}
+              <path d="M3 24Q5 14 16 14h10l3 10zM8 8h14q3 0 4 6"/>
+              <path d="M12 19h2m3 0h2m3 0h2"/>
+            {% elif key=='dry' %}
+              <rect x="3" y="3" width="26" height="26"/><circle cx="16" cy="16" r="10"/>
+            {% else %}<path d="M16 4 2 28h28z"/>{% endif %}
+            {% if info[key] in ['اتو ندارد','خشک‌کن ممنوع','غیرمجاز است'] %}
+              <path d="M3 3l26 26M3 29 29 3"/>
+            {% endif %}
+            </svg>
+            <b>{{ fields[key] }}</b>{{ info[key] }}
+          </span>
+          {% endfor %}
+        </div>
+      </details>
+      {% endif %}
     </div>
     {% include 'product_dialogs.html' %}
   </article>

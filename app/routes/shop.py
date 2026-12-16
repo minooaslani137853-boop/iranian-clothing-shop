@@ -143,7 +143,8 @@ def products():
     if filters['saved']:
         rows = [p for p in rows if p.id in session.get('saved', [])]
     specs = {p.id: item_info(p) for p in rows}
-    matches, counts = filter_cards(rows, specs, filters, bounds)
+    from app.services.options import vocabulary
+    matches, counts = filter_cards(rows, specs, filters, bounds, vocabulary())
     home = landing(matches) if not request.args else None
     cards = [] if error else rank(matches, request.args.get('sort', 'special') if request.args else None)
     shown = min(len(cards), 24 * max(1, request.args.get('page', 1, type=int)))
