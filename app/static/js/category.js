@@ -105,10 +105,18 @@ function updateGallery(row) {
         input.dataset.move = action
         actions.append(input)
       }
+      if (tile.dataset.key.startsWith('new:')) {
+        const remove = document.createElement('input')
+        remove.type = 'button'
+        remove.className = 'remove-photo'
+        remove.value = '× حذف'
+        tile.append(remove)
+      }
       tile.append(field, position, actions)
     }
     const number = (index+1).toLocaleString('fa-IR')
     tile.querySelector('.photo-index').textContent = number
+    tile.querySelector('.remove-photo')?.setAttribute('aria-label', 'حذف عکس ' + number)
     const [cover, earlier, later] = tile.querySelectorAll('[data-move]')
     cover.value = index ? 'انتخاب اصلی' : '✓ عکس اصلی'
     cover.disabled = earlier.disabled = index === 0
@@ -119,6 +127,32 @@ function updateGallery(row) {
       button.setAttribute('aria-label', button.value + '، عکس ' + number)
     }
   })
+}
+
+function removePendingPhoto(row, tile) {
+  const input = row.querySelector('[type=file]')
+  const index = Number(tile.dataset.key.slice(4))
+  const remaining = new DataTransfer()
+  Array.from(input.files).forEach((file, i) => {
+    if (i !== index) remaining.items.add(file)
+  })
+  input.files = remaining.files
+  const neighbor = tile.nextElementSibling || tile.previousElementSibling
+  URL.revokeObjectURL(tile.querySelector('img').src)
+  tile.remove()
+  // Upload indices follow the file picker, independent of the visible cover order.
+  row.querySelectorAll('.photo-tile[data-key^="new:"]').forEach(item => {
+    const previous = Number(item.dataset.key.slice(4))
+    if (previous > index) {
+      item.dataset.key = 'new:' + (previous - 1)
+      item.querySelector('input[type=hidden]').value = item.dataset.key
+    }
+  })
+  activeRow = row
+  updateGallery(row)
+  renderSample()
+  const focus = neighbor?.querySelector('.remove-photo') || input
+  focus.focus({preventScroll:true})
 }
 
 function clearPhotos(row) {
@@ -141,6 +175,10 @@ rows.onchange = event => {
 rows.onclick = event => {
   const row = event.target.closest('.variant')
   if (!row) return
+  if (event.target.matches('.remove-photo')) {
+    removePendingPhoto(row, event.target.closest('.photo-tile'))
+    return
+  }
   const move = event.target.dataset.move
   if (move) {
     const tile = event.target.closest('.photo-tile')
