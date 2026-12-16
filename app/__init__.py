@@ -96,6 +96,12 @@ def create_app(config=None):
         db.create_all()
         columns = {column['name'] for column in inspect(db.engine).get_columns('product')}
         with db.engine.begin() as connection:
+            if 'discount_percent' not in columns:
+                connection.execute(text("ALTER TABLE product ADD COLUMN discount_percent INTEGER NOT NULL DEFAULT 0"))
+            if 'specifications' not in columns:
+                connection.execute(text("ALTER TABLE product ADD COLUMN specifications JSON NOT NULL DEFAULT '{}'"))
+            if 'size_chart' not in {c['name'] for c in inspect(connection).get_columns('category')}:
+                connection.execute(text("ALTER TABLE category ADD COLUMN size_chart JSON NOT NULL DEFAULT '{}'"))
             if 'photo_order' not in columns:
                 connection.execute(text("ALTER TABLE product ADD COLUMN photo_order JSON NOT NULL DEFAULT '[]'"))
             for column in ('category', 'size', 'color', 'gender'):

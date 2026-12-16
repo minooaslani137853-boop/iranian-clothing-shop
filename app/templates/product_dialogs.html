@@ -1,0 +1,40 @@
+{% macro popup(key,title) %}
+<dialog class="product-popup" data-panel="{{ key }}" aria-label="{{ title }}">
+  <header><h2>{{ title }}</h2><button type="button" data-close aria-label="بستن">×</button></header>
+  {{ caller() }}
+</dialog>
+{% endmacro %}
+{% call popup('measure','جزئیات سایز') %}
+  <p>{{ info.guide or 'اندازه‌ها را با متر، بدون کشیدن آن و به سانتی‌متر بگیرید.' }}</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>سایز</th>{% for field in measurements %}<th>{{ field }}</th>{% endfor %}</tr></thead>
+      <tbody>{% for size,values in chart.items() %}<tr {% if selected and product.size==size %}class="chosen"{% endif %}>
+        <th>{{ size or 'تک‌سایز' }}</th>{% for value in values %}<td dir="ltr">{{ value or '—' }}</td>{% endfor %}
+      </tr>{% endfor %}</tbody>
+    </table>
+  </div>
+  <p class="muted">{{ 'خط تیره یعنی اندازه ثبت نشده است.' if has_chart else 'برای این دسته هنوز اندازه‌ای ثبت نشده است.' }}</p>
+  <p>قد را از بالای سر تا زمین، دور سینه و باسن را از پهن‌ترین قسمت و دور کمر را از باریک‌ترین قسمت اندازه بگیرید. برای کفش، فاصلهٔ پاشنه تا بلندترین انگشت را بگیرید.</p>
+{% endcall %}
+{% call popup('advisor','کمک برای انتخاب سایز') %}
+  <p>قد و وزن را برای تخمین سایز لباس بزرگسال وارد کنید. برای اندازهٔ دقیق، جدول دسته را بررسی کنید.</p>
+  <form class="size-advisor stack">
+    <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}">
+    <input type="hidden" name="question" value="انتخاب سایز لباس {{ product.category }}">
+    <label>قد (سانتی‌متر)<input type="number" name="height" min="130" max="220" required></label>
+    <label>وزن (کیلوگرم)<input type="number" name="weight" min="35" max="200" required></label>
+    <input type="submit" value="پیشنهاد سایز">
+    <output aria-live="polite"></output>
+  </form>
+  <a href="/style">گفت‌وگو با دستیار استایل ←</a>
+{% endcall %}
+{% call popup('share','اشتراک‌گذاری') %}
+  <label>لینک این انتخاب<input dir="ltr" readonly></label>
+  <div class="actions">
+    <button type="button" data-copy>کپی لینک</button>
+    <a target="_blank" rel="noopener noreferrer" data-channel="telegram">تلگرام</a>
+    <a target="_blank" rel="noopener noreferrer" data-channel="whatsapp">واتس‌اپ</a>
+  </div>
+  <output aria-live="polite"></output>
+{% endcall %}

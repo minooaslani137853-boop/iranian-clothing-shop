@@ -1,5 +1,6 @@
 """Persian storefront and session authentication."""
 from app.services.catalog import ordered, hidden, visible, ICONS
+from app.services.product import MEASUREMENTS, chart_rows, item_info, product_options, related
 from app.services.sizes import persian, size_options
 from app.services.offer import public_offer
 from app.services.editorial import details, ITEM_FIELDS, color_posts, color_target
@@ -13,7 +14,7 @@ from sqlalchemy.exc import IntegrityError
 from werkzeug.security import check_password_hash, generate_password_hash
 
 from app.extensions import db
-from app.models import Product, User, Review
+from app.models import Product, User, Review, Category
 
 shop = Blueprint('shop', __name__)
 DUMMY_HASH = generate_password_hash('not-a-real-user-password')
@@ -117,16 +118,15 @@ def products():
     if bounds.get('min_price', 0) > bounds.get('max_price', 9223372036854775807):
         error = 'حداقل قیمت نباید بیشتر از حداکثر باشد.'
     for key in ('category', 'gender', 'size', 'color'):
-        if key == 'category' and filters[key] in categories:
+        if key == 'category' and filters[key] in categories and not request.args.get('exact'):
             parent = categories[filters[key]]
             query = query.where(Product.category.in_([parent.name]+[c.name for c in categories.values() if c.parent_id == parent.id]))
         elif filters[key]:
             query = query.where(getattr(Product, key) == filters[key])
-    if 'min_price' in bounds:
-        query = query.where(Product.price_toman >= bounds['min_price'])
-    if 'max_price' in bounds:
-        query = query.where(Product.price_toman <= bounds['max_price'])
-    results = [] if error else list(db.session.scalars(query.order_by(Product.id)))
+    if request.args.get('available') == '1':
+        query = query.where(Product.stock > 0)
+    results = [] if error else [p for p in db.session.scalars(query.order_by(Product.id))
+                                if bounds.get('min_price', 0) <= p.final_price <= bounds.get('max_price', 2**63 - 1)]
     if filters['q']:
         term = normalize(filters['q'])
         results = [p for p in results if term in normalize(p.name + ' ' + p.description)]
@@ -138,7 +138,7 @@ def products():
         results = [p for p in results if p.id in session.get('saved', [])]
     sort = request.args.get('sort')
     if sort in ('low', 'high'):
-        results.sort(key=lambda p: p.price_toman, reverse=sort == 'high')
+        results.sort(key=lambda p: p.final_price, reverse=sort == 'high')
     groups = {}
     for item in db.session.scalars(db.select(Product).where(enabled)):
         groups.setdefault(item.model_key, []).append(item)
@@ -169,12 +169,27 @@ def product_detail(product_id):
         (requested is None and not request.args.get('choose') and product != same_color[0])))
     in_cart = db.session.get(CartItem, (session['cart_id'], product.id)) if session.get('cart_id') else None
     remaining = max(0, product.stock - (in_cart.quantity if in_cart else 0)) if selected else 0
-    info = details(product.id) or details(same_color[0].id)
+    info = item_info(product)
+    if product != same_color[0]:
+        info = item_info(same_color[0]) | info
     gallery = storefront()['product_gallery'](product, variants)
-    similar = Product.query.filter(Product.is_active, Product.category == product.category, Product.gender == product.gender, Product.name != product.name, Product.stock > 0).limit(4).all()
-    groups = {p.model_key: Product.query.filter_by(category=p.category, name=p.name, gender=p.gender, is_active=True).all() for p in similar}
-    return render_template('product.html', similar=similar, groups=groups, info=info, selected=selected, remaining=remaining,
-                           available=any(p.stock for p in same_color), fields=ITEM_FIELDS, recent=set(), gallery=gallery, product=product, variants=variants, reviews=Review.query.filter_by(product_id=product.id).all())
+    groups = {}
+    catalog = Product.query.filter(Product.is_active, Product.category.not_in(hidden())).order_by(Product.id).all()
+    for item in catalog:
+        groups.setdefault(item.model_key, []).append(item)
+    similar, outfit, collections = related(product, catalog)
+    reviews = Review.query.filter(Review.product_id.in_([p.id for p in variants])).order_by(Review.id.desc()).all()
+    rating = sum(r.stars for r in reviews) / len(reviews) if reviews else None
+    options = product_options(variants, product)
+    category = Category.query.filter_by(name=product.category).first()
+    return render_template(
+        'product.html', similar=similar, outfit=outfit, collections=collections,
+        groups=groups, info=info, selected=selected, remaining=remaining,
+        available=any(p.stock for p in same_color), fields=ITEM_FIELDS, recent=set(),
+        gallery=gallery, product=product, variants=variants, reviews=reviews, rating=rating,
+        choices=options, chart=chart_rows(category, options), measurements=MEASUREMENTS,
+        has_chart=bool(category and category.size_chart), model_id=min(p.id for p in variants),
+        multi=len({p.size for p in variants}) > 1)
 
 
 @shop.app_errorhandler(404)

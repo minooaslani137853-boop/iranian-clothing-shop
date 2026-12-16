@@ -9,6 +9,8 @@ from sqlalchemy.exc import IntegrityError
 from app.extensions import db
 from app.services.editorial import append_gallery, current_photo_keys, gallery_files, set_photo_order
 from app.models import CustomerOrder, Product
+from app.services.product import MEASUREMENTS, chart_rows, item_info, read_chart, size_range
+from app.services.editorial import ITEM_FIELDS
 from app.services.catalog import FREE
 from app.services.sizes import STANDARD, single_size, split_sizes
 
@@ -54,7 +56,18 @@ def products():
                            genders=GENDERS, names=names)
 
 
-def product_values():
+def specifications():
+    result = {}
+    for key in ITEM_FIELDS:
+        if key in request.form:
+            value = request.form[key].strip()
+            if len(value) > (2000 if key == 'features' else 250):
+                raise ValueError('متن مشخصات بیش از حد طولانی است.')
+            result[key] = value
+    return result
+
+
+def product_values(product):
     values = {key: request.form.get(key, '').strip() for key in
               ('name', 'description', 'category', 'size', 'color', 'image_path', 'gender')}
     if values['category'] == '__custom__':
@@ -72,7 +85,11 @@ def product_values():
         raise ValueError('مسیر تصویر باید فایل محلی مانند images/product.webp باشد.')
     if 'size' in request.form:
         values['size'] = single_size(values['size'])
-    values.update(numbers(''))
+    discount = nonnegative(request.form.get('discount_percent', str(product.discount_percent if product else 0)))
+    if discount > 100:
+        raise ValueError('درصد تخفیف باید بین صفر و صد باشد.')
+    values.update(numbers(''), discount_percent=discount,
+                  specifications=item_info(product) | specifications())
     values['is_active'] = request.form.get('is_active') == '1'
     return values
 
@@ -142,6 +159,9 @@ def save_variants(product, values, rows):
         siblings = Product.query.filter_by(name=product.name, gender=product.gender,
                                            category=product.category).filter(Product.id != product.id)
         for sibling in siblings:
+            if request.form.get('sync_model') == '1':
+                sibling.discount_percent = values['discount_percent']
+                sibling.specifications = item_info(sibling) | specifications()
             name = f'inventory_{sibling.id}'
             if name in request.form:
                 stock = nonnegative(request.form[name])
@@ -181,7 +201,7 @@ def edit_product_form(product):
     error = None
     if request.method == 'POST':
         try:
-            save_variants(product or Product(), product_values(), rows)
+            save_variants(product or Product(), product_values(product), rows)
         except ValueError as exc:
             db.session.rollback()
             error = str(exc)
@@ -191,18 +211,20 @@ def edit_product_form(product):
     choices = {c.name: c.sizes for c in ordered()}
     for name, _, sizes, *_ in FAMILIES:
         choices.setdefault(name, sizes)
+    choices.setdefault('کفش', ','.join(size_range('کفش')))
     siblings = []
     if product:
         choices.setdefault(product.category, '')
         siblings = Product.query.filter_by(name=product.name, gender=product.gender,
                                            category=product.category).filter(Product.id != product.id).all()
     choices = {name: ','.join(split_sizes(sizes)) for name, sizes in choices.items()}
-    options = ['XS', *STANDARD, 'XXXL', '4XL', FREE, *map(str, range(16, 65))]
+    options = ['XXS', 'XS', *STANDARD, 'XXXL', '4XL', FREE, *map(str, range(16, 65))]
     for sizes in choices.values():
         options.extend(split_sizes(sizes))
     if product and product.size:
         options.append(product.size)
     return render_template('admin/product_form.html', options=list(dict.fromkeys(options)),
+                           fields=ITEM_FIELDS, specs=item_info(product),
                            extra_sizes=extra_sizes, standard=STANDARD, free=FREE, choices=choices, inactive=hidden(), rows=rows,
                            genders=GENDERS, siblings=siblings, product=product, error=error), 400 if error else 200
 
@@ -249,6 +271,24 @@ def order_detail(order_id):
         flash('وضعیت سفارش به‌روز شد.', 'success')
         return redirect(url_for('admin.order_detail', order_id=order_id))
     return render_template('admin/order.html', purchase=purchase, transitions=TRANSITIONS.get(purchase.status, ()), labels=STATUS_LABELS)
+
+
+@admin.route('/categories/<int:cid>/chart', methods=['GET', 'POST'])
+def category_chart(cid):
+    from app.models import Category
+    category = db.get_or_404(Category, cid)
+    if request.method == 'POST':
+        try:
+            category.size_chart = read_chart(request.form)
+        except ValueError as exc:
+            return render_template('error.html', message=str(exc)), 400
+        db.session.commit()
+        flash('جدول سایز ذخیره شد.', 'success')
+        return redirect(request.path)
+    sizes = [*size_range(category.name), *split_sizes(category.sizes)]
+    sizes.extend(p.size for p in Product.query.filter_by(category=category.name) if p.size)
+    return render_template('admin/chart.html', category=category, columns=MEASUREMENTS,
+                           rows=chart_rows(category, sizes))
 
 
 @admin.route('/categories', methods=['GET', 'POST'])
@@ -369,17 +409,24 @@ def showcase():
 
 @admin.route('/details/<int:pid>', methods=['GET', 'POST'])
 def edit_details(pid):
-    from app.services.editorial import STORE_FIELDS, ITEM_FIELDS, details, write_details
+    from app.services.editorial import STORE_FIELDS, details, write_details
     product = db.get_or_404(Product, pid) if pid else None
     fields = ITEM_FIELDS if pid else STORE_FIELDS
     if request.method == 'POST':
-        values = {key: request.form.get(key, '').strip() for key in fields}
-        if any(len(value) > 250 for value in values.values()):
-            abort(400)
-        write_details(pid, values)
+        if product:
+            try:
+                product.specifications = item_info(product) | specifications()
+            except ValueError:
+                abort(400)
+            db.session.commit()
+        else:
+            values = {key: request.form.get(key, '').strip() for key in fields}
+            if any(len(value) > 250 for value in values.values()):
+                abort(400)
+            write_details(pid, values)
         flash('اطلاعات ذخیره شد.')
         return redirect(request.path)
-    return render_template('admin/details.html', item=product, fields=fields, values=details(pid))
+    return render_template('admin/details.html', item=product, fields=fields, values=item_info(product) if product else details(pid))
 
 
 @admin.post('/products/<int:product_id>/photos/<slot>/delete')

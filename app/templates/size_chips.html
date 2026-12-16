@@ -1,13 +1,19 @@
-{% for size,row in size_options(variants,product.color).items() %}
+{% set options = choices if choosing else size_options(variants,product.color) %}
+{% for size,row in options.items() %}
   {% if row and row.stock %}
     <a class="size-chip" data-size="{{ size }}" href="{{ url_for('shop.product_detail', product_id=row.id, size=size) }}"
        {% if choosing and selected and row.id == product.id %}aria-current="page"{% endif %}>
       <bdi>{{ size or 'تک‌سایز' }}</bdi>
-      {% if row.stock <= 3 %}<small>تنها {{ persian(row.stock) }} عدد</small>{% endif %}
+      {% if row.stock <= 3 %}<small>تنها {{ persian(row.stock) }} عدد</small>{% elif choosing %}<small>{{ persian(row.stock) }} عدد</small>{% endif %}
     </a>
   {% else %}
+    {% if choosing %}<div class="unavailable">{% endif %}
     <button type="button" disabled class="size-chip" data-size="{{ size }}" aria-disabled="true">
       <s>{{ size or 'تک‌سایز' }}</s><small>ناموجود</small>
     </button>
+    {% if choosing %}
+      <a class="similar-size" aria-label="محصولات مشابه سایز {{ size }}"
+         href="{{ url_for('shop.products', category=product.category, size=size, available=1, exact=1, _anchor='catalog') }}">محصولات مشابه</a>
+    </div>{% endif %}
   {% endif %}
 {% endfor %}

@@ -1,0 +1,21 @@
+{% extends 'admin/base.html' %}
+{% block admin_title %}جدول سایز · {{ category.name }}{% endblock %}
+{% block admin_content %}
+<p>اندازه‌ها را به سانتی‌متر وارد کنید. برای بازه، دو عدد را با خط تیره جدا کنید. ردیف خالی منتشر نمی‌شود.</p>
+<form class="panel stack" method="post">
+<input type="hidden" name="csrf_token" value="{{ session.csrf_token }}">
+<div class="table-wrap">
+<table class="chart-editor">
+<thead><tr><th>سایز</th>{% for title in columns %}<th>{{ title }}</th>{% endfor %}</tr></thead>
+<tbody>
+{% for size, values in rows.items() %}
+<tr data-chart="{{ size }}"><th>{{ size }}<input type="hidden" name="chart_size" value="{{ size }}"></th>
+{% for measurement in values %}
+<td><input dir="ltr" name="measure_{{ loop.index0 }}" aria-label="{{ columns[loop.index0] }} {{ size }}" maxlength="24" value="{{ measurement }}"></td>
+{% endfor %}</tr>
+{% endfor %}
+</tbody></table>
+</div>
+<div class="actions"><button>ذخیره جدول سایز</button><a href="/admin/categories">بازگشت به دسته‌ها</a></div>
+</form>
+{% endblock %}

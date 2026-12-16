@@ -1,6 +1,6 @@
 {% if variants|selectattr('color')|list %}
 <div class="swatches">
-  <strong>رنگ</strong>
+  <strong>رنگ:</strong>
   <div>
     <div class="tones">
     {% for color,items in variants|groupby('color',case_sensitive=true) if color %}
@@ -12,6 +12,7 @@
       {% endfor %}
       <a href="/products/{{ item.id }}" aria-label="{{ color }}" title="{{ color }}"
          {% if product.color == color %}aria-current="true"{% endif %}
+         {% if detail_view %}data-gallery='{{ product_gallery(item,items)|tojson }}'{% endif %}
          data-tone="{{ color }}" data-photo="{{ photo or fallback }}"
          data-texture="{{ texture.url or photo }}">{{ color }}</a>
     {% endfor %}

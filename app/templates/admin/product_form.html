@@ -89,6 +89,12 @@ value="{{ value(field) if primary else row.get(field,'') }}"></label>
 </div>
 <output class="muted" id="suggestion"></output>
 <label id="custom-wrap" hidden>نام دسته جدید<input name="custom_category" maxlength="100" value="{{ request.form.get('custom_category','') }}"></label>
+<label>درصد تخفیف<input id="discount_percent" name="discount_percent" type="number" min="0" max="100" required value="{{ value('discount_percent') or '0' }}"></label>
+<details class="model-fields"><summary>جزئیات محصول و سایز مدل</summary>
+{% include 'admin/spec_fields.html' %}
+{% if siblings %}<label class="checkbox"><input type="checkbox" name="sync_model" value="1">اعمال مشخصات و درصد تخفیف روی همهٔ رنگ‌ها و سایزهای همین مدل</label>{% endif %}
+<a href="/admin/categories">مدیریت جدول سایز هر دسته ←</a>
+</details>
 <label>توضیحات<textarea name="description" rows="3" maxlength="5000">{{ value('description') }}</textarea></label>
 <details><summary>مسیر عکس محلی (اختیاری)</summary><input id="image_path" name="image_path" dir="ltr" value="{{ value('image_path') }}" maxlength="300" placeholder="images/coat.webp"></details>
 </section>
