@@ -21,14 +21,6 @@ filters?.querySelector('#q').addEventListener('input', () => {
     history.replaceState(null, '', url)
   }, 300)
 })
-document.addEventListener('click', event => {
-  const button = event.target.closest('.thumbnail')
-  if (!button) return
-  const detail = button.closest('.product-detail')
-  detail.querySelector('.detail-visual img').src = button.querySelector('img').src
-  detail.querySelectorAll('.thumbnail').forEach(item => item.setAttribute('aria-pressed', item === button))
-})
-
 if ('IntersectionObserver' in window) {
   const observer = new IntersectionObserver(entries => {
     for (const entry of entries) if (entry.isIntersecting) {

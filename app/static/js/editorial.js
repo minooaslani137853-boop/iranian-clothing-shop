@@ -116,13 +116,14 @@ document.addEventListener('click', async event => {
     event.preventDefault()
     return changeCard(card, swatch)
   }
-  const choice = event.target.closest('.product-detail [data-tone], .variants a')
+  const choice = event.target.closest('.product-detail [data-tone], .variants a.size-chip')
   const trigger = choice || event.target.closest('.quick')
   if (!trigger || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return
   event.preventDefault()
   const full = choice?.closest('main') && !preview.contains(choice)
   const url = new URL(choice ? choice.href : '/products/' + trigger.dataset.id + '?choose=1', location.href)
   if (swatch) {
+    showColorGallery(choice)
     const current = choice.closest('.product-detail').querySelector('.size-chip[aria-current]')
     if (current) url.searchParams.set('size', current.dataset.size)
     else url.searchParams.set('choose', '1')
@@ -147,11 +148,13 @@ document.addEventListener('click', async event => {
     if (full) {
       wireCards(doc)
       content.replaceWith(doc.querySelector('main'))
-      const multi = section.querySelectorAll('.size-chip').length > 1
+      const multi = section.dataset.multi === '1'
       const query = section.querySelector('.size-chip[aria-current]') ? url.search : '?choose=1'
       history.replaceState(null, '', url.pathname + (multi ? query : ''))
     } else {
       const quantity = section.querySelector('#quantity')
+      section.querySelector('#delivery').id = 'preview-delivery'
+      section.querySelector('.delivery').href = '#preview-delivery'
       quantity.id = 'preview-quantity'
       section.querySelector('label[for=quantity]').htmlFor = quantity.id
       wireSwatches(section)

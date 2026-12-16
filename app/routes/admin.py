@@ -211,6 +211,7 @@ def edit_product_form(product):
     choices = {c.name: c.sizes for c in ordered()}
     for name, _, sizes, *_ in FAMILIES:
         choices.setdefault(name, sizes)
+    choices.setdefault('کفش', ','.join(size_range('کفش')))
     siblings = []
     if product:
         choices.setdefault(product.category, '')
