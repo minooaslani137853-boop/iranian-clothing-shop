@@ -267,3 +267,9 @@ a.size-chip:hover,a.size-chip:focus-visible{border-color:var(--ink)}
 @media(max-width:600px){
   .product-detail .buy button{margin-inline-start:54px}
 }
+.studio .photo-tile .remove-photo{
+  position:absolute;inset:10px auto auto 10px;width:auto;min-height:36px;
+  padding:.25rem .55rem;border:1px solid var(--line);border-radius:20px;
+  background:var(--paper);color:var(--ink);font-weight:700;font-size:.82rem;cursor:pointer
+}
+.studio .photo-tile .remove-photo:is(:hover,:focus-visible){color:var(--accent);border-color:currentColor}
