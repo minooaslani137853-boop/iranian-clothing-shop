@@ -131,6 +131,9 @@ def create_app(config=None):
                 connection.execute(text("ALTER TABLE cart_item ADD COLUMN needs_size BOOLEAN NOT NULL DEFAULT 0"))
         db.session.execute(text('BEGIN IMMEDIATE'))
         register_existing()
+        from app.services.options import migrate_options
+        # Copy file-backed details before a legacy multi-size row is split.
+        migrate_options()
         migrated = migrate_sizes()
         db.session.commit()
         click.echo(f'Split {migrated} product rows.')

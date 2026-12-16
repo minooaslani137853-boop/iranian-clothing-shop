@@ -57,14 +57,8 @@ def products():
 
 
 def specifications():
-    result = {}
-    for key in ITEM_FIELDS:
-        if key in request.form:
-            value = request.form[key].strip()
-            if len(value) > (2000 if key == 'features' else 250):
-                raise ValueError('متن مشخصات بیش از حد طولانی است.')
-            result[key] = value
-    return result
+    from app.services.options import read_specs
+    return read_specs(request.form)
 
 
 def product_values(product):
@@ -490,3 +484,38 @@ def listing(cid):
         flash('محتوای دسته ذخیره شد.')
         return redirect(url_for('admin.categories'))
     return render_template('admin/listing.html', category=category, fields=fields)
+
+
+@admin.app_template_global()
+def specification_fields(specs):
+    from app.services.options import form_fields
+    return form_fields(specs, request.form)
+
+
+@admin.route('/options', methods=['GET', 'POST'])
+def options():
+    from sqlalchemy.orm.exc import StaleDataError
+    from app.services.options import edit_choices, vocabulary
+
+    lists = vocabulary()
+    key = request.values.get('field', 'season')
+    if key not in lists:
+        abort(400)
+    row = lists[key]
+    if request.method == 'POST':
+        if request.form.get('revision', type=int) != row.revision:
+            abort(409, description='فهرست تغییر کرده است. صفحه را تازه کنید.')
+        try:
+            edit_choices(row, request.form.get('action'), request.form.get('old'),
+                         request.form.get('value', '').strip())
+            db.session.commit()
+        except ValueError as exc:
+            db.session.rollback()
+            flash(str(exc), 'error')
+            return render_template('admin/options.html', fields=ITEM_FIELDS, row=row), 400
+        except (IntegrityError, StaleDataError):
+            db.session.rollback()
+            abort(409)
+        flash('فهرست ذخیره شد.', 'success')
+        return redirect(url_for('admin.options', field=key))
+    return render_template('admin/options.html', fields=ITEM_FIELDS, row=row)

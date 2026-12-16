@@ -1,0 +1,31 @@
+{% extends 'admin/base.html' %}
+{% block admin_title %}مدیریت گزینه‌ها{% endblock %}
+{% macro metadata() %}
+<input type="hidden" name="csrf_token" value="{{ session.csrf_token }}">
+<input type="hidden" name="field" value="{{ row.field }}">
+<input type="hidden" name="revision" value="{{ row.revision }}">
+{% endmacro %}
+{% block admin_content %}
+<nav class="tabs" aria-label="مشخصات محصول">
+{% for key,label in fields.items() %}
+<a href="{{ url_for('admin.options',field=key) }}" {% if key==row.field %}aria-current="page"{% endif %}>{{ label }}</a>
+{% endfor %}
+</nav>
+<section class="panel">
+<h2>{{ fields[row.field] }}</h2>
+<p>ویرایش نام در محصولات هم اعمال می‌شود. با حذف گزینه، مقدار محصولات قبلی در «سایر» باقی می‌ماند.</p>
+<form class="actions" method="post" action="/admin/options">{{ metadata() }}
+<label>گزینه جدید<input name="value" required maxlength="80"></label>
+<button name="action" value="add">افزودن</button></form>
+{% for value in row.choices %}
+<form class="actions option-row" method="post" action="/admin/options">{{ metadata() }}
+<input type="hidden" name="old" value="{{ value }}">
+<label>{{ persian(loop.index) }}<input name="value" value="{{ value }}" maxlength="80"></label>
+<button name="action" value="rename">ویرایش</button>
+<button name="action" value="up" aria-label="بالا" {{ 'disabled' if loop.first }}>↑</button>
+<button name="action" value="down" aria-label="پایین" {{ 'disabled' if loop.last }}>↓</button>
+<button class="button-quiet" name="action" value="delete">حذف</button>
+</form>
+{% endfor %}
+</section>
+{% endblock %}

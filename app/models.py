@@ -176,3 +176,12 @@ class Category(db.Model):
 class SeedEntry(db.Model):
     key = db.Column(db.Text, primary_key=True)
     product_id = db.Column(db.ForeignKey('product.id', ondelete='CASCADE'), nullable=False, unique=True)
+
+
+class SpecificationList(db.Model):
+    """One ordered list per field. An empty list is an intentional admin choice."""
+    field = db.Column(db.String(32), primary_key=True)
+    choices = db.Column(db.JSON, nullable=False)
+    blend = db.Column(db.Text, nullable=False, default='')
+    revision = db.Column(db.Integer, nullable=False, default=1)
+    __mapper_args__ = {'version_id_col': revision}

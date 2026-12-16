@@ -113,7 +113,7 @@ document.addEventListener('click', async event => {
   }
   if (el.matches('.delivery')) {
     event.preventDefault()
-    const info = el.closest('.product-detail').querySelector('.folds details:last-child')
+    const info = el.closest('.product-detail').querySelector(el.hash)
     info.open = true
     info.scrollIntoView({block:'center'})
   }
