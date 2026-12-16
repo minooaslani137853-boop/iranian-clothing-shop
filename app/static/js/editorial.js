@@ -190,6 +190,7 @@ async function changeCard(card, swatch) {
     wireCards(doc)
     const focused = card.contains(document.activeElement)
     card.replaceWith(replacement)
+    document.dispatchEvent(new Event('cardchange'))
     if (focused) replacement.querySelector('[aria-current]')?.focus({preventScroll:true})
   } catch {
     if (!controller.signal.aborted) location.assign(swatch.href)

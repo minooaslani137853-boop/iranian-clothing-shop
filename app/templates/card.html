@@ -3,7 +3,7 @@
 {% set fallback = url_for('shop.outline',category=product.category) %}
 {% set source = color_photo(product, variants) or fallback %}
 {% set saved = product.id in session.get('saved', []) %}
-<article class="product-card" data-shelf="{{ 1 if shelf else 0 }}" data-product="{{ product.id }}">
+<article class="product-card" {% if deferred %}hidden{% endif %} data-shelf="{{ 1 if shelf else 0 }}" data-product="{{ product.id }}">
   <div class="card-photo"><a class="product-visual" href="/products/{{ product.id }}{{ choose }}">
     <img loading="lazy" alt="{{ product.name }}" src="{{ source }}" data-base="{{ source }}" data-next="{{ alternate(product, variants) }}" data-fallback="{{ fallback }}">
     {% if not product.stock %}<span class="ribbon">ناموجود</span>
@@ -11,7 +11,7 @@
     {% elif promo %}<span class="ribbon">۱۰٪ با کد {{ config.DISCOUNT_CODE }}</span>
     {% elif not shelf and product.id in recent %}<span class="ribbon">جدید</span>{% endif %}
   </a>
-  <button type="button" class="quick" data-id="{{ product.id }}">نمایش سریع</button></div><form class="wish" method="post" action="/products/{{ product.id }}/save">
+  <button type="button" class="quick" data-id="{{ product.id }}">{{ 'خرید سریع' if specs is defined and not shelf else 'نمایش سریع' }}</button></div><form class="wish" method="post" action="/products/{{ product.id }}/save">
     <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}">
     <button aria-pressed="{{ 'true' if saved else 'false' }}" aria-label="علاقه‌مندی {{ product.name }}">{{ '♥' if saved else '♡' }}</button>
   </form>
@@ -21,5 +21,14 @@
     <p class="price">{{ '{:,}'.format(product.final_price) }} تومان</p>
     <div class="sizes">{% include 'size_chips.html' %}</div>
     {% include 'swatches.html' %}
+    {% if specs is defined and not shelf %}
+    {% set info = specs.get(product.id,{}) %}
+    <div class="tags">
+      {% for label in info.get('labels','').replace('،',',').split(',') if label.strip() %}<small>{{ label.strip() }}</small>{% endfor %}
+      {% if product.discount_percent %}<small>تخفیف ویژه</small>{% endif %}
+    </div>
+    <label class="compare"><input type="checkbox" data-compare="{{ product.id }}"
+      data-row='{{ [product.name ~ " " ~ product.color, "{:,}".format(product.final_price) ~ " تومان", info.get("material") or "—", variants|selectattr("color","equalto",product.color)|selectattr("stock")|map(attribute="size")|unique|join("، ") or ("تک‌سایز" if product.stock else "ناموجود")]|tojson }}'> مقایسه</label>
+    {% endif %}
   </div>
 </article>

@@ -99,10 +99,15 @@ def logout():
 
 @shop.get('/products')
 def products():
-    filters = {key: request.args.get(key, '').strip() for key in ('q', 'gender', 'category', 'size', 'color', 'min_price', 'max_price')}
-    enabled = db.and_(Product.is_active.is_(True), Product.category.not_in(hidden()))
-    categories = {c.name:c for c in ordered()}
-    query = db.select(Product).where(enabled)
+    from app.services.listing import FACETS, filter_cards, rank
+    filters = {k: request.args.get(k, '').strip() for k in
+               ('q', 'category', 'min_price', 'max_price', 'saved', *FACETS)}
+    disabled = hidden()
+    enabled = db.and_(Product.is_active.is_(True), Product.category.not_in(disabled))
+    categories = {c.name: c for c in ordered() if c.name not in disabled}
+    current = categories.get(filters['category'])
+    parent = next((c for c in categories.values() if current and c.id == current.parent_id), None)
+    content = current.listing if current else {}
     error = None
     bounds = {}
     for key in ('min_price', 'max_price'):
@@ -117,34 +122,42 @@ def products():
                 error = 'قیمت باید عدد صحیح نامنفی باشد.'
     if bounds.get('min_price', 0) > bounds.get('max_price', 9223372036854775807):
         error = 'حداقل قیمت نباید بیشتر از حداکثر باشد.'
-    for key in ('category', 'gender', 'size', 'color'):
-        if key == 'category' and filters[key] in categories and not request.args.get('exact'):
-            parent = categories[filters[key]]
-            query = query.where(Product.category.in_([parent.name]+[c.name for c in categories.values() if c.parent_id == parent.id]))
-        elif filters[key]:
-            query = query.where(getattr(Product, key) == filters[key])
-    if request.args.get('available') == '1':
-        query = query.where(Product.stock > 0)
-    results = [] if error else [p for p in db.session.scalars(query.order_by(Product.id))
-                                if bounds.get('min_price', 0) <= p.final_price <= bounds.get('max_price', 2**63 - 1)]
+    groups = {}
+    rows = list(db.session.scalars(db.select(Product).where(enabled).order_by(Product.id)))
+    for row in rows:
+        groups.setdefault(row.model_key, []).append(row)
+    names = {p.category for p in rows if p.category}
+    parents = {categories[n].parent_id for n in names if n in categories}
+    options = dict(category=[n for n,c in categories.items() if n in names or c.id in parents] + sorted(names - categories.keys()))
+    children = [c.name for c in categories.values() if current and c.parent_id == current.id]
+    related = [c.name for c in categories.values() if c != current and
+               c.parent_id == (current.parent_id if current else None)]
+    related.extend(sorted(names - categories.keys() - {filters['category']}))
+    if filters['category']:
+        allowed = [filters['category']] + ([] if request.args.get('exact') else children)
+        rows = [p for p in rows if p.category in allowed]
+    ceiling = max([1, *bounds.values(), *(p.final_price for p in rows)])
     if filters['q']:
         term = normalize(filters['q'])
-        results = [p for p in results if term in normalize(p.name + ' ' + p.description)]
-    options = {key: list(db.session.scalars(db.select(getattr(Product, key)).where(enabled, getattr(Product, key) != '').distinct().order_by(getattr(Product, key)))) for key in ('category', 'gender', 'size', 'color')}
-    names = options['category']
-    parents = {categories[n].parent_id for n in names if n in categories}
-    options['category'] = [name for name,c in categories.items() if name in names or c.id in parents] + [n for n in names if n not in categories]
-    if request.args.get('saved'):
-        results = [p for p in results if p.id in session.get('saved', [])]
-    sort = request.args.get('sort')
-    if sort in ('low', 'high'):
-        results.sort(key=lambda p: p.final_price, reverse=sort == 'high')
-    groups = {}
-    for item in db.session.scalars(db.select(Product).where(enabled)):
-        groups.setdefault(item.model_key, []).append(item)
-    home = landing(results) if not request.args else None
-    results = color_posts(results)
-    return render_template('products.html', groups=groups, products=results, categories=categories, icons=ICONS, promo=public_offer(), home=home, recent=set(db.session.scalars(db.select(Product.id).where(enabled).order_by(Product.id.desc()).limit(4))), filters=filters, options=options, error=error), 400 if error else 200
+        rows = [p for p in rows if term in normalize(p.name + ' ' + p.description)]
+    if filters['saved']:
+        rows = [p for p in rows if p.id in session.get('saved', [])]
+    specs = {p.id: item_info(p) for p in rows}
+    matches, counts = filter_cards(rows, specs, filters, bounds)
+    home = landing(matches) if not request.args else None
+    cards = [] if error else rank(matches, request.args.get('sort'))
+    shown = min(len(cards), 24 * max(1, request.args.get('page', 1, type=int)))
+    products = cards if home else cards[:shown]
+    schema = {'@context': 'https://schema.org', '@type': 'ItemList', 'numberOfItems': len(cards),
+              'itemListElement': [{'@type': 'ListItem', 'position': i, 'name': p.name,
+                                   'url': url_for('shop.product_detail', product_id=p.id, _external=True)}
+                                  for i, p in enumerate(products, 1)]}
+    return render_template('products.html', groups=groups, products=products, categories=categories,
+                           icons=ICONS, options=options, promo=public_offer(), home=home, recent={p.id for p in rows[-4:]},
+                           filters=filters, error=error, facets=FACETS, counts=counts, ceiling=ceiling,
+                           specs=specs, children=children, related=related, parent=parent, content=content,
+                           title=content.get('title') or filters['category'], body=content.get('description'),
+                           total=len(cards), shown=shown, schema=schema), 400 if error else 200
 
 
 @shop.get('/products/<int:product_id>')
@@ -156,7 +169,7 @@ def product_detail(product_id):
     if request.args.get('view') == 'card':
         recent = db.session.scalars(db.select(Product.id).where(
             Product.is_active, Product.category.not_in(hidden())).order_by(Product.id.desc()).limit(4))
-        return render_template('card.html', product=product, recent=set(recent),
+        return render_template('card.html', product=product, specs={product.id: item_info(product)}, recent=set(recent),
                                shelf=request.args.get('shelf') == '1', promo=public_offer(),
                                groups={product.model_key: variants})
     from app.models import CartItem
