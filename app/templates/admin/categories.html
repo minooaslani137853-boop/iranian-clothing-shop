@@ -8,6 +8,7 @@
 <input type="hidden" name="id" value="{{ c.id }}">
 <h3>{{ c.name }} · {{ counts.get(c.name,0) }} محصول · {{ 'فعال' if c.active else 'غیرفعال' }}</h3>
 <a class="button-quiet" href="{{ url_for('admin.category_chart',cid=c.id) }}">جدول سایز</a>
+<a class="button-quiet" href="{{ url_for('admin.listing',cid=c.id) }}">محتوای دسته</a>
 <button name="action" value="up" aria-label="بالا">↑</button>
 <button name="action" value="down" aria-label="پایین">↓</button>
 <button name="action" value="toggle">{{ 'غیرفعال کردن' if c.active else 'فعال کردن' }}</button>

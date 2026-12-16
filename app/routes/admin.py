@@ -443,3 +443,30 @@ def delete_photo(product_id, slot):
         db.session.commit()
     flash('عکس حذف شد.', 'success')
     return redirect(url_for('admin.edit_product', product_id=product_id))
+
+
+@admin.route('/categories/<int:cid>/listing', methods=['GET', 'POST'])
+def listing(cid):
+    from app.models import Category
+    category = db.get_or_404(Category, cid)
+    fields = {'title': 'عنوان سئو', 'description': 'توضیح سئو', 'guide': 'راهنمای خرید'}
+    for i in range(1, 4):
+        for key, label in [('question', 'پرسش'), ('answer', 'پاسخ'), ('banner', 'متن بنر'),
+                           ('link', 'مسیر لینک'), ('image', 'مسیر تصویر')]:
+            fields[f'{key}{i}'] = f'{label} {i}'
+    if request.method == 'POST':
+        data = {k: request.form.get(k, '').strip() for k in fields}
+        for key, value in data.items():
+            if len(value) > (5000 if key == 'guide' else 500):
+                abort(400)
+            if value and key.startswith(('link', 'image')):
+                if not value.startswith('/') or value.startswith('//') or '\\' in value or any(ord(c)<32 for c in value):
+                    abort(400)
+        for i in range(1, 4):
+            if bool(data[f'question{i}']) != bool(data[f'answer{i}']):
+                abort(400)
+        category.listing = data
+        db.session.commit()
+        flash('محتوای دسته ذخیره شد.')
+        return redirect(url_for('admin.categories'))
+    return render_template('admin/listing.html', category=category, fields=fields)

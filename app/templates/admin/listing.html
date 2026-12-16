@@ -1,0 +1,12 @@
+{% extends 'admin/base.html' %}
+{% block admin_title %}محتوای دسته · {{ category.name }}{% endblock %}
+{% block admin_content %}
+<form class="panel stack" method="post">
+<input type="hidden" name="csrf_token" value="{{ session.csrf_token }}">
+<p>پرسش و پاسخ را با هم بنویسید. مسیرها را از / شروع کنید، مثل /products یا /media/hero.webp. بنر بدون متن نمایش داده نمی‌شود.</p>
+{% for key,label in fields.items() %}
+<label>{{ label }}<textarea name="{{ key }}" rows="{{ 6 if key=='guide' else 2 }}" maxlength="{{ 5000 if key=='guide' else 500 }}">{{ category.listing.get(key,'') }}</textarea></label>
+{% endfor %}
+<button>ذخیره محتوا</button>
+</form>
+{% endblock %}
