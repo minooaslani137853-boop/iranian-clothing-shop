@@ -53,3 +53,26 @@ def test_best_uses_confirmed_sales(app):
     db.session.commit()
     html = app.test_client().get('/products?sort=best').get_data(as_text=True)
     assert html.index('data-product="2"') < html.index('data-product="1"')
+
+
+def test_product_fields_flow_to_category_filters(app):
+    parent = Category(name='پوشاک')
+    db.session.add_all([parent, User(email='catalog@test.org',password_hash='unused',is_admin=True)])
+    db.session.flush()
+    db.session.add_all([Category(name=n,parent_id=parent.id) for n in ['بلوز','پیراهن']])
+    db.session.commit()
+    client = app.test_client()
+    with client.session_transaction() as session:
+        session['user_id'] = 1
+    attrs = dict(material='پنبه', collar='گرد', sleeve='کوتاه', season='تابستان', fit='آزاد')
+    data = dict(name='بلوز دریا', category='بلوز', size='S', stock=2, price_toman=300000,
+                color='سفید', is_active='1', labels='جدید، ۱۰۰٪ نخ', discount_percent=20, **attrs)
+    assert post(client, '/admin/products/new', data).status_code == 302
+    query = dict(category='پوشاک',sale=1,available=1,**attrs)
+    html = client.get('/products',query_string=query).get_data(as_text=True)
+    assert all(s in html for s in ['زیردسته‌ها','بلوز دریا','۱۰۰٪ نخ','تخفیف ویژه','240,000','<del'])
+    for key in attrs:
+        response = client.get('/products',query_string={**query,key:'دیگر'})
+        assert 'محصولی یافت نشد' in response.get_data(as_text=True)
+    child = client.get('/products',query_string={'category':'بلوز'}).get_data(as_text=True)
+    assert all(s in child for s in ['مسیر صفحه','پوشاک','دسته‌های مرتبط','پیراهن'])

@@ -39,8 +39,16 @@ def test_listing(live_shop, chromium_page, width):
     expect(page.get_by_text('آبی روشن',exact=True)).to_be_visible()
     expect(page.locator('.progress')).to_contain_text('۲۴ از ۲۶')
     page.screenshot(path=f"docs/test-reports/stage22-{width}.png", animations="disabled")
+    page.evaluate('''() => {
+        const grid = document.querySelector('#results')
+        new MutationObserver(() => {
+          if (grid.hasAttribute('aria-busy'))
+            window.skeleton = getComputedStyle(grid, '::before').backgroundImage
+        }).observe(grid,{attributes:true})
+    }''')
     page.click('#more')
     expect(page.locator('#results article')).to_have_count(26)
+    assert 'gradient' in page.evaluate('window.skeleton')
     boxes = page.locator('[data-compare]')
     for i in range(4):
         boxes.nth(i).check()
