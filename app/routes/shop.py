@@ -145,7 +145,7 @@ def products():
     specs = {p.id: item_info(p) for p in rows}
     matches, counts = filter_cards(rows, specs, filters, bounds)
     home = landing(matches) if not request.args else None
-    cards = [] if error else rank(matches, request.args.get('sort'))
+    cards = [] if error else rank(matches, request.args.get('sort', 'special') if request.args else None)
     shown = min(len(cards), 24 * max(1, request.args.get('page', 1, type=int)))
     products = cards if home else cards[:shown]
     schema = {'@context': 'https://schema.org', '@type': 'ItemList', 'numberOfItems': len(cards),

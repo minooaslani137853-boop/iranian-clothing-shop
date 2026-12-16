@@ -465,8 +465,28 @@ def listing(cid):
         for i in range(1, 4):
             if bool(data[f'question{i}']) != bool(data[f'answer{i}']):
                 abort(400)
-        category.listing = data
-        db.session.commit()
+        from uuid import uuid4
+        from PIL import Image
+        from app.services.editorial import directory, save_image
+
+        with ExitStack() as rollback:
+            for i in range(1, 4):
+                upload = request.files.get(f'photo{i}')
+                if not upload:
+                    continue
+                if upload.stream.seek(0, 2) > 8 * 1024 * 1024:
+                    abort(400, description='هر عکس باید حداکثر ۸ مگابایت باشد.')
+                upload.stream.seek(0)
+                slot = f'listing-{cid}-{uuid4().hex}'
+                try:
+                    save_image(slot, upload.stream)
+                except (OSError, ValueError, Image.DecompressionBombError):
+                    abort(400, description='تصویر معتبر تا ۲۰ مگاپیکسل انتخاب کنید.')
+                rollback.callback((directory() / f'{slot}.webp').unlink, missing_ok=True)
+                data[f'image{i}'] = url_for('shop.media_file', slot=slot)
+            category.listing = data
+            db.session.commit()
+            rollback.pop_all()
         flash('محتوای دسته ذخیره شد.')
         return redirect(url_for('admin.categories'))
     return render_template('admin/listing.html', category=category, fields=fields)

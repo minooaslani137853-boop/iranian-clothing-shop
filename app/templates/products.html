@@ -32,7 +32,7 @@
 {% for value,n in counts[key].items() %}<option value="{{ value }}" {{ 'selected' if filters[key]==value }}>{{ value }} ({{ persian(n) }})</option>{% endfor %}
 {% if filters[key] and filters[key] not in counts[key] %}<option selected value="{{ filters[key] }}">{{ filters[key] }} (۰)</option>{% endif %}
 </select></label>
-{% if key=='color' %}<div class="dots">{% for color,n in counts.color.items() %}
+{% if key=='color' %}<div class="filter-colors">{% for color,n in counts.color.items() %}
 <input type="button" data-dot="{{ color }}" title="{{ color }} ({{ persian(n) }})" aria-label="{{ color }}" aria-pressed="{{ 'true' if filters.color==color else 'false' }}" value="">
 {% endfor %}</div>{% endif %}
 {% endif %}
@@ -68,7 +68,7 @@
 {% set deferred = loop.index > shown %}
 {% include 'card.html' %}
 {% set pos = loop.index %}
-{% for i in range(1,4) if content.get('banner'~i) and pos==[2,9,17][i-1] %}
+{% for i in range(1,4) if content.get('banner'~i) and pos==([total,[2,9,17][i-1]]|min) %}
 <a class="campaign" href="{{ content.get('link'~i) or clear }}">
 {% if content.get('image'~i) %}<img loading="lazy" src="{{ content['image'~i] }}" alt="">{% endif %}
 <strong>{{ content['banner'~i] }} ←</strong></a>

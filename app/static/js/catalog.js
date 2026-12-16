@@ -31,6 +31,7 @@ function setupListing() {
     find('#comparison').showModal()
   }
   function decorate() {
+    if (mobile.matches) document.querySelectorAll('.relations').forEach(group => {group.open = false})
     document.querySelectorAll('[data-dot]').forEach(dot => {
       dot.style.backgroundColor = '#' + (palette[dot.dataset.dot] || 'aaaaaa')
     })
