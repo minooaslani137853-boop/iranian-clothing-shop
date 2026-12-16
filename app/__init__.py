@@ -100,6 +100,8 @@ def create_app(config=None):
                 connection.execute(text("ALTER TABLE product ADD COLUMN discount_percent INTEGER NOT NULL DEFAULT 0"))
             if 'specifications' not in columns:
                 connection.execute(text("ALTER TABLE product ADD COLUMN specifications JSON NOT NULL DEFAULT '{}'"))
+            if "listing" not in {c["name"] for c in inspect(connection).get_columns("category")}:
+                connection.execute(text("ALTER TABLE category ADD COLUMN listing JSON NOT NULL DEFAULT '{}'"))
             if 'size_chart' not in {c['name'] for c in inspect(connection).get_columns('category')}:
                 connection.execute(text("ALTER TABLE category ADD COLUMN size_chart JSON NOT NULL DEFAULT '{}'"))
             if 'photo_order' not in columns:

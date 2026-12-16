@@ -1,1 +1,90 @@
-{% extends 'base.html' %}{% block content %}{% if home %}{% include 'home.html' %}{% else %}<h1>{{ filters.category or "انتخاب‌های شما" }}</h1>{% endif %}<div id="catalog" class="page-heading"><div><p class="eyebrow">کاتالوگ پوشه</p><h2>محصولات</h2></div><span class="muted">{{ products|length }} انتخاب برای شما</span></div><form method="get" class="filters"><div class="field search-field"><label for="q">جستجوی محصول</label><input id="q" name="q" placeholder="نام یا توضیح لباس…" value="{{ filters.q }}"></div><details class="drawer" open><summary>فیلتر و مرتب‌سازی</summary><div>{% for key,label in [('category','دسته'),('gender','مناسب برای'),('size','سایز'),('color','رنگ')] %}<div class="field"><label for="{{ key }}">{{ label }}</label><select id="{{ key }}" name="{{ key }}"><option value="">همه</option>{% for value in options[key] %}<option value="{{ value }}" {% if filters[key] == value %}selected{% endif %}>{{ value }}</option>{% endfor %}</select></div>{% endfor %}{% for key,label in [('min_price','حداقل قیمت (تومان)'),('max_price','حداکثر قیمت (تومان)')] %}<div class="field"><label for="{{ key }}">{{ label }}</label><input id="{{ key }}" name="{{ key }}" inputmode="numeric" value="{{ filters[key] }}"></div>{% endfor %}<label>ترتیب<select name="sort">{% for k,v in [("","پیش‌فرض"),("low","ارزان‌ترین"),("high","گران‌ترین")] %}<option value="{{ k }}" {% if request.args.sort == k %}selected{% endif %}>{{ v }}</option>{% endfor %}</select></label>{% if request.args.available %}<input type="hidden" name="available" value="1"><input type="hidden" name="exact" value="1">{% endif %}{% if request.args.saved %}<input type="hidden" name="saved" value="1">{% endif %}</div></details><div class="actions filter-actions"><button>جستجو و فیلتر</button><a href="{{ url_for('shop.products') }}">پاک کردن فیلترها</a></div></form><div id="results" aria-live="polite">{% if error %}<p role="alert">{{ error }}</p>{% elif not products %}<div class="empty-state"><span aria-hidden="true">◌</span><h3>محصولی یافت نشد</h3><p>عبارت جستجو یا فیلترها را تغییر دهید.</p></div>{% endif %}<section class="grid product-grid" aria-label="نتایج محصولات">{% for product in products %}{% include 'card.html' %}{% endfor %}</section></div>{% endblock %}
+{% extends 'base.html' %}
+{% block content %}
+{% if home %}{% include 'home.html' %}{% endif %}
+{% set name = filters.category or 'انتخاب‌های شما' %}
+{% set clear = url_for('shop.products',category=filters.category or none,sort=request.args.sort or 'special',_anchor='catalog') %}
+<div id="catalog">
+<script type="application/ld+json">{{ schema|tojson }}</script>
+<p class="eyebrow">کاتالوگ پوشه</p>
+<nav aria-label="مسیر صفحه"><a href="/products">خانه</a> / <a href="/products?sort=special#catalog">محصولات</a>
+{% if parent %} / <a href="{{ url_for('shop.products',category=parent.name,_anchor='catalog') }}">{{ parent.name }}</a>{% endif %}
+{% if filters.category %} / {{ name }}{% endif %}</nav>
+<div class="page-heading">
+{% if home %}<h2>محصولات</h2>{% else %}<h1>{{ name }}</h1>{% endif %}
+<span class="muted">{{ persian(total) }} محصول</span>
+<label>مرتب‌سازی<select name="sort" form="refine">
+{% for key,label in [('special','پیشنهاد ویژه'),('low','ارزان به گران'),('high','گران به ارزان'),('new','جدیدترین'),('best','پرفروش‌ترین')] %}
+<option value="{{ key }}" {{ 'selected' if request.args.sort==key }}>{{ label }}</option>
+{% endfor %}</select></label>
+</div>
+<div class="listing">
+<aside>
+<form method="get" class="filters" id="refine">
+{% for key in ['category','saved','exact'] if request.args.get(key) %}<input type="hidden" name="{{ key }}" value="{{ request.args[key] }}">{% endfor %}
+<label for="q">جستجوی محصول</label><input id="q" name="q" placeholder="نام یا توضیح لباس…" value="{{ filters.q }}">
+<details class="drawer" open><summary>فیلترها</summary>
+<div>
+{% for key,label in facets.items() %}
+{% if key in ['available','sale'] %}
+<label><input type="checkbox" name="{{ key }}" value="1" {{ 'checked' if filters[key]=='1' }}> {{ label }} ({{ persian(counts[key].get('1',0)) }})</label>
+{% elif counts[key] or key in ['size','color'] or filters[key] %}
+<label>{{ label }}<select id="{{ key }}" name="{{ key }}"><option value="">همه</option>
+{% for value,n in counts[key].items() %}<option value="{{ value }}" {{ 'selected' if filters[key]==value }}>{{ value }} ({{ persian(n) }})</option>{% endfor %}
+{% if filters[key] and filters[key] not in counts[key] %}<option selected value="{{ filters[key] }}">{{ filters[key] }} (۰)</option>{% endif %}
+</select></label>
+{% if key=='color' %}<div class="filter-colors">{% for color,n in counts.color.items() %}
+<input type="button" data-dot="{{ color }}" title="{{ color }} ({{ persian(n) }})" aria-label="{{ color }}" aria-pressed="{{ 'true' if filters.color==color else 'false' }}" value="">
+{% endfor %}</div>{% endif %}
+{% endif %}
+{% endfor %}
+<div class="range" dir="ltr">
+{% for key,label in [('min_price','حداقل قیمت'),('max_price','حداکثر قیمت')] %}
+<input type="range" min="0" max="{{ ceiling }}" data-bound="{{ key }}" aria-label="{{ label }}" value="{{ filters[key] or (0 if loop.first else ceiling) }}">
+{% endfor %}</div>
+{% for key,label in [('min_price','حداقل قیمت'),('max_price','حداکثر قیمت')] %}
+<label>{{ label }} (تومان)<input id="{{ key }}" name="{{ key }}" inputmode="numeric" value="{{ filters[key] }}"></label>
+{% endfor %}
+<input type="button" id="done" value="مشاهده نتایج">
+</div></details>
+<button>جستجو و فیلتر</button>
+<a data-clear href="{{ clear }}">پاک کردن همه فیلترها</a>
+</form>
+{% for heading,names in [('زیردسته‌ها',children),('دسته‌های مرتبط',related)] if names %}
+<details class="relations" open><summary>{{ heading }}</summary>
+{% for n in names %}<a href="{{ url_for('shop.products',category=n,_anchor='catalog') }}">{{ n }}</a> {% endfor %}
+</details>{% endfor %}
+</aside>
+<div id="results" aria-live="polite">
+<div class="chips">
+{% for key,value in filters.items() if value and key!='category' %}
+<button data-remove="{{ key }}">{{ facets.get(key,{'q':'جستجو','saved':'علاقه‌مندی','min_price':'از','max_price':'تا'}.get(key)) }} {{ persian(value) if key not in ['available','sale','saved'] }} ×</button>
+{% endfor %}
+</div>
+{% if error %}<p role="alert">{{ error }}</p>{% elif not products %}
+<div class="empty-state"><span aria-hidden="true">◌</span><h3>محصولی یافت نشد</h3><p>عبارت جستجو یا فیلترها را تغییر دهید.</p><a data-clear href="{{ clear }}">پاک کردن همه فیلترها</a></div>
+{% endif %}
+<section class="grid product-grid" aria-label="نتایج محصولات">
+{% for product in products %}
+{% set deferred = loop.index > shown %}
+{% include 'card.html' %}
+{% set pos = loop.index %}
+{% for i in range(1,4) if content.get('banner'~i) and pos==([total,[2,9,17][i-1]]|min) %}
+<a class="campaign" href="{{ content.get('link'~i) or clear }}">
+{% if content.get('image'~i) %}<img loading="lazy" src="{{ content['image'~i] }}" alt="">{% endif %}
+<strong>{{ content['banner'~i] }} ←</strong></a>
+{% endfor %}
+{% endfor %}
+</section>
+{% if total %}<div class="progress"><p>{{ persian(shown) }} از {{ persian(total) }} محصول</p>
+{% if shown < total %}<button id="more" data-page="{{ shown//24+1 }}">نمایش محصولات بیشتر</button>{% endif %}</div>{% endif %}
+</div></div>
+<section class="advice"><h2>راهنمای خرید {{ filters.category }}</h2>
+<p>{{ content.get('guide') or 'برای انتخاب ' ~ name ~ '، اندازه‌های لباس دلخواهتان را با جدول سایز محصول بسنجید. برای ست روزمره، یک رنگ از لباس را در کیف یا کفش تکرار کنید.' }}</p>
+<h3>سؤال‌های متداول</h3>
+{% for q,a in [('چطور سایز مناسب را پیدا کنم؟','در صفحه محصول جدول سایز را با اندازه‌های خود مقایسه کنید.'),('کدام رنگ‌ها موجودند؟','رنگ دلخواه را انتخاب کنید و سایزهای موجود را ببینید.'),('قیمت نهایی کدام است؟','قیمت کنار مبلغ خط‌خورده، قیمت پس از تخفیف است.')] %}
+<details name="faq"><summary>{{ content.get('question'~loop.index) or q }}</summary><p>{{ content.get('answer'~loop.index) or a }}</p></details>
+{% endfor %}</section>
+</div>
+<div id="compare-bar" hidden><button disabled>مقایسه</button><button>پاک کردن</button></div>
+<dialog id="comparison"><form method="dialog"><button>بستن</button></form><table></table></dialog>
+{% endblock %}

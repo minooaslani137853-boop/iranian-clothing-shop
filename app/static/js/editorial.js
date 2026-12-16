@@ -88,7 +88,10 @@ function wireCards(root) {
       if (img.getAttribute('src') !== img.dataset.fallback) img.src = img.dataset.fallback
     }
     if (img.complete && !img.naturalWidth && img.currentSrc) img.onerror()
-    if (img.dataset.next) img.onmouseenter = () => img.src = img.dataset.next
+    // A stationary cursor over a newly loaded grid should leave the cover visible.
+    if (img.dataset.next) img.onmousemove = () => {
+      if (img.getAttribute("src") !== img.dataset.next) img.src = img.dataset.next
+    }
     img.onmouseleave = reset
     card.querySelectorAll('[data-tone]').forEach(link => {
       const color = palette[link.dataset.tone]
@@ -190,6 +193,7 @@ async function changeCard(card, swatch) {
     wireCards(doc)
     const focused = card.contains(document.activeElement)
     card.replaceWith(replacement)
+    document.dispatchEvent(new Event('cardchange'))
     if (focused) replacement.querySelector('[aria-current]')?.focus({preventScroll:true})
   } catch {
     if (!controller.signal.aborted) location.assign(swatch.href)

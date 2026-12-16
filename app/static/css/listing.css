@@ -1,0 +1,61 @@
+#catalog{margin-block:2rem;scroll-margin-top:6rem}
+#catalog .page-heading,.chips,.filter-colors,.tags,#compare-bar{display:flex;flex-wrap:wrap;align-items:center;gap:.65rem}
+#catalog .page-heading label{margin-inline-start:auto}
+.listing{display:grid;grid-template-columns:minmax(220px,18vw) minmax(0,1fr);gap:2rem}
+.listing .grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+#catalog .drawer>div{display:grid;grid-template-columns:minmax(0,1fr);gap:.9rem}
+#catalog :is(select,input:not([type=checkbox],[type=button])){width:100%;min-width:0}
+#catalog input[type=checkbox]{width:1rem;min-height:0;height:1rem;accent-color:var(--ink)}
+#catalog [hidden],#compare-bar[hidden],#done{display:none}
+#refine{padding:1rem}
+#refine button,#refine a{display:block;width:100%;text-align:center;margin-top:.8rem}
+#refine a,.compare,.tags{font-size:.85rem}
+.compare,summary,.filter-colors input{cursor:pointer}
+.tags small,.chips button,.relations a{background:var(--sand);color:var(--ink);padding:.25rem .55rem}
+.chips:not(:empty){margin-bottom:1rem}
+.relations a{display:inline-block;margin:.3rem 0;font-size:.85rem}
+.relations,.advice details{border-top:1px solid var(--line);padding-block:1rem}
+#catalog .filter-colors input{border:1px solid var(--line);border-radius:50%;width:24px;height:24px;min-height:0;padding:0}
+.filter-colors [aria-pressed=true]{outline:2px solid var(--ink);outline-offset:2px}
+.range{display:grid;align-items:center;background:linear-gradient(var(--line),var(--line)) center/100% 3px no-repeat}
+#catalog .range input{grid-area:1/1;appearance:none;background:none;border:none;padding:0;pointer-events:none;margin:0}
+.range input::-webkit-slider-thumb{appearance:none;background:var(--ink);border-radius:50%;pointer-events:auto;width:17px;height:17px;cursor:grab}
+.range input::-moz-range-thumb{background:var(--ink);pointer-events:auto;cursor:grab}
+.progress{text-align:center;margin:2rem}
+.campaign{background:var(--sand);display:grid;align-content:center;gap:1rem;text-align:center;padding:1rem}
+.campaign img{width:100%;aspect-ratio:1;object-fit:cover}
+.advice{max-width:850px;margin:4rem auto;line-height:2}
+.advice p{white-space:pre-line}
+#compare-bar{position:fixed;bottom:1rem;left:50%;transform:translateX(-50%);background:var(--paper);box-shadow:0 5px 25px #0002;padding:.5rem;z-index:12;width:max-content}
+#comparison{max-width:94vw;background:var(--paper);color:var(--ink);border:1px solid var(--line);overflow:auto}
+#comparison td{min-width:9rem}
+#comparison::backdrop{background:#0007}
+#results[aria-busy] .product-grid{visibility:hidden}
+#results[aria-busy]{position:relative;min-height:340px}
+#results[aria-busy]:before{content:'';position:absolute;inset:0;background:repeating-linear-gradient(90deg,var(--sand) 0 31%,transparent 31% 33.33%);animation:pulse22 .8s infinite alternate}
+@keyframes pulse22{to{opacity:.45}}
+@media(max-width:1050px){.listing .grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:760px){
+.listing{display:block}
+.listing aside{margin-bottom:1rem}
+#catalog .drawer[open]{position:relative;max-height:65dvh;overflow:auto;background:var(--paper);border-block:1px solid var(--line);padding:.75rem;animation:enter22 .2s}
+.drawer[open] summary:after{content:" ×";float:left}
+#done{display:block;position:sticky;bottom:0;background:var(--ink);color:var(--paper)}
+#catalog .page-heading label{width:100%}
+#catalog .relations{padding-block:.4rem}
+#catalog .product-info{overflow-wrap:anywhere}
+}
+@keyframes enter22{from{transform:translateY(-12px);opacity:0}}
+@media(max-width:760px){
+ #catalog{margin-top:1rem}
+ #catalog .eyebrow{margin:0}
+ #catalog .page-heading{flex-direction:row;margin:.5rem 0 1rem}
+ #catalog .page-heading label{display:flex;align-items:center;gap:1rem;white-space:nowrap}
+ #refine{padding:.7rem;margin-bottom:.75rem;display:grid;grid-template-columns:1fr 1fr;gap:.5rem;align-items:center}
+ #refine label[for=q]{position:absolute;clip-path:inset(50%)}
+ #refine #q,#refine .drawer[open]{grid-column:1/-1}
+ #refine .drawer,#refine button,#refine a{margin:0}
+ #refine button{font-size:.85rem;padding:.65rem .2rem}
+ #refine a{grid-column:1/-1}
+ #refine .drawer:not([open]) summary{text-align:center;border:1px solid var(--line);padding:.6rem}
+}
