@@ -8,24 +8,11 @@
 <button id="hamburger" aria-controls="menu" aria-expanded="false" aria-label="منو">☰</button>
 <a class="brand" href="/products">پوشه<small>فروشگاه لباس ایرانی</small></a>
 <nav id="menu">
-{% for root, groups in department_menu %}
-<details name="shop-menu"><summary>{{ root.name }} ﹀</summary><div class="mega collections-menu">
-{% for title,items in groups %}
-<div><strong>{{ title }}</strong>
-{% for cat in items %}
-<a href="{{ url_for('shop.products',category=cat.name,department=root.name) }}">{% include 'category_icon.html' %}{{ cat.name }}</a>
-{% endfor %}
-{% if loop.last %}<a href="{{ url_for('shop.products',category=root.name) }}">همهٔ پوشاک {{ root.name }} ←</a><a href="/products#catalog">همه محصولات ←</a>{% endif %}
-</div>
-{% endfor %}
-<a class="menu-art" href="{{ url_for('shop.products',category=root.name) }}">{% if media.get('menu-'~loop.index) %}<img src="{{ media['menu-'~loop.index] }}" alt="{{ root.name }}">{% else %}{{ root.name }}<small>همهٔ مدل‌ها ←</small>{% endif %}</a>
-</div></details>
-{% endfor %}
 
 {% for label,columns in [
 ('زنانه',[('بالاپوش','تاپ تیشرت شومیز بلوز هودی پیراهن'),('روپوش','مانتو پالتو کت ژاکت کاپشن بارانی'),('پایین‌پوش','شلوار دامن شلوارک'),('تکمیل ست','کیف کلاه')]),
 ('مردانه',[('بالاپوش','تیشرت پیراهن هودی پلیور'),('روپوش','کت ژاکت کاپشن پالتو'),('پایین‌پوش','شلوار شلوارک'),('تکمیل ست','کمربند کلاه')]),
-('اکسسوری',[('پوشیدنی','کلاه جوراب کمربند'),('همراه','اکسسوری کیف کفش بوت')])] if not installed_departments or label=='اکسسوری' %}
+('اکسسوری',[('پوشیدنی','کلاه جوراب کمربند'),('همراه','اکسسوری کیف کفش بوت')])] %}
 <details name="shop-menu"><summary>{{ label }} ﹀</summary><div class="mega collections-menu">
 {% for title,names in columns %}<div><strong>{{ title }}</strong>
 {% for name in names.split() %}<a href="{{ url_for('shop.products',category=name) }}">{{ name }}</a>{% endfor %}

@@ -273,13 +273,3 @@ a.size-chip:hover,a.size-chip:focus-visible{border-color:var(--ink)}
   background:var(--paper);color:var(--ink);font-weight:700;font-size:.82rem;cursor:pointer
 }
 .studio .photo-tile .remove-photo:is(:hover,:focus-visible){color:var(--accent);border-color:currentColor}
-.category-mark{vertical-align:middle;margin-inline-end:.4rem}
-.extra-categories{margin-block:1rem}
-.extra-categories summary{cursor:pointer;font-weight:bold}
-.extra-categories .spec-checks{padding-block:.75rem}
-@media(max-width:1150px){
-  #menu.open:has(.category-mark){position:absolute;width:min(390px,100%);padding:1rem}
-  #menu .collections-menu:has(.category-mark){grid-template-columns:repeat(2,minmax(0,1fr));gap:.75rem;padding:.75rem 0}
-  #menu .collections-menu:has(.category-mark) a:not(.menu-art){display:flex;align-items:center;min-height:40px}
-  #menu .category-mark{flex:none}
-}

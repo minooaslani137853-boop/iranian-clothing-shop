@@ -5,20 +5,18 @@ const sizeField = studio.elements.size
 const choices = [...categoryField.querySelectorAll('[data-sizes]')]
 const custom = document.getElementById('custom-wrap')
 const normalizeName = text => text.replace(/ي/g,'ی').replace(/ك/g,'ک').replace(/[\s‌-]/g,'')
-function setSizes(fill, changed = false) {
+function setSizes(fill) {
   custom.hidden = categoryField.value !== '__custom__'
   custom.querySelector('input').required = !custom.hidden
   const match = choices.find(o => o.value === categoryField.value)
   const sizes = match ? match.dataset.sizes.split(',').map(s => s.trim()) : []
   if (categoryField.value === 'اکسسوری') sizes.unshift(rows.dataset.free)
-  if (sizes.length && (fill || (changed && match.dataset.configured && !sizes.includes(sizeField.value)))) {
-    sizeField.value = sizes[0]
-  }
+  if (fill && sizes.length) sizeField.value = sizes[0]
 }
 let automatic = !categoryField.value
 categoryField.addEventListener('input', () => {
   automatic = !categoryField.value
-  setSizes(!sizeField.value || sizeField.value === rows.dataset.free, true)
+  setSizes(!sizeField.value || sizeField.value === rows.dataset.free)
 })
 studio.elements.namedItem('name').addEventListener('input', event => {
   const name = normalizeName(event.target.value)
@@ -239,8 +237,7 @@ function standardSizes(row) {
   const free = rows.dataset.free
   const name = custom.hidden ? option.value : studio.elements.custom_category.value
   let defaults = rows.dataset.standard.split(',')
-  if (option.dataset.configured) defaults = option.dataset.sizes.split(',')
-  else if (/کفش|کتانی|شلوار|بوت|صندل/.test(name)) defaults = Array.from({length:11}, (_,i) => String(36+i))
+  if (/کفش|کتانی|شلوار|بوت|صندل/.test(name)) defaults = Array.from({length:11}, (_,i) => String(36+i))
   else if (name.includes('اکسسوری') || option.dataset.sizes === free) defaults = [free]
   const existing = new Set()
   const color = part(row,'color').value.trim()

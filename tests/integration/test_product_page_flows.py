@@ -28,7 +28,7 @@ def test_upgrade_20_preserves_legacy_data(tmp_path):
             db.session.remove()
             p = Product.query.one()
             assert (p.size, p.stock, p.final_price, p.photo_order) == ('M', 5, 700000, ['local'])
-            assert Category.query.filter_by(name='کت').one().size_chart == {}
+            assert Category.query.one().size_chart == {}
             html = app.test_client().get('/products/1').get_data(as_text=True)
             assert 'OLD-7' in html and 'پشم' in html
 

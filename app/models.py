@@ -15,23 +15,7 @@ def random_key():
     return token_urlsafe(32)
 
 
-product_category = db.Table(
-    'product_category',
-    db.Column('product_id', db.ForeignKey('product.id', ondelete='CASCADE'), primary_key=True),
-    db.Column('category_id', db.ForeignKey('category.id', ondelete='RESTRICT'), primary_key=True),
-    db.Index('by_extra_category', 'category_id'),
-)
-
-category_department = db.Table(
-    'category_department',
-    db.Column('category_id', db.ForeignKey('category.id', ondelete='CASCADE'), primary_key=True),
-    db.Column('department_id', db.ForeignKey('category.id', ondelete='RESTRICT'), primary_key=True),
-    db.CheckConstraint('category_id != department_id', name='different_department'),
-)
-
-
 class Product(db.Model):
-    extra_categories = db.relationship('Category', secondary=product_category)
     __tablename__ = 'product'
     id = db.Column(db.Integer, primary_key=True)
     name = db.Column(db.Text, nullable=False)
@@ -176,17 +160,6 @@ class Subscriber(db.Model):
 
 
 class Category(db.Model):
-    catalog_key = db.Column(db.Text)
-    departments = db.relationship(
-        'Category', secondary=category_department,
-        primaryjoin=lambda: Category.id == category_department.c.category_id,
-        secondaryjoin=lambda: Category.id == category_department.c.department_id,
-        lazy='selectin', join_depth=1, order_by='Category.position')
-
-    @property
-    def parent_ids(self):
-        return {d.id for d in self.departments} | ({self.parent_id} if self.parent_id else set())
-
     listing = db.Column(db.JSON, nullable=False, default=dict, server_default="{}")
     size_chart = db.Column(db.JSON, nullable=False, default=dict, server_default='{}')
     id = db.Column(db.Integer, primary_key=True)

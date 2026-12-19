@@ -84,26 +84,15 @@ value="{{ value(field) if primary else row.get(field,'') }}"></label>
 </select></label>
 <label>دسته‌بندی
 <select id="category" name="category"><option value="">انتخاب دسته</option>
-{% for name,sizes in choices.items() if name %}<option value="{{ name }}" data-sizes="{{ sizes }}" {% if name in configured %}data-configured="1"{% endif %} {% if name == value('category') %}selected{% endif %}>{{ name }}{{ ' (غیرفعال)' if name in inactive }}</option>{% endfor %}
+{% for name,sizes in choices.items() if name %}<option value="{{ name }}" data-sizes="{{ sizes }}" {% if name == value('category') %}selected{% endif %}>{{ name }}{{ ' (غیرفعال)' if name in inactive }}</option>{% endfor %}
 <option value="__custom__" {% if value('category') == '__custom__' %}selected{% endif %}>＋ دسته جدید</option></select></label>
 </div>
-{% if available_categories %}
-<details class="extra-categories">
-<summary>دسته‌های بیشتر</summary>
-<p>دستهٔ اصلی را بالا انتخاب کنید. این محصول با همان موجودی در دسته‌های انتخابی هم نمایش داده می‌شود.</p>
-<input type="hidden" name="edit_categories" value="1">
-<div class="spec-checks">
-{% for c in available_categories %}
-<label class="checkbox"><input type="checkbox" name="extra_category" value="{{ c.id }}" {{ 'checked' if c.id|string in selected_ids }}> {{ c.name }}{{ ' (غیرفعال)' if c.name in inactive }}</label>
-{% endfor %}
-</div></details>
-{% endif %}
 <output class="muted" id="suggestion"></output>
 <label id="custom-wrap" hidden>نام دسته جدید<input name="custom_category" maxlength="100" value="{{ request.form.get('custom_category','') }}"></label>
 <label>درصد تخفیف<input id="discount_percent" name="discount_percent" type="number" min="0" max="100" required value="{{ value('discount_percent') or '0' }}"></label>
 <details class="model-fields"><summary>جزئیات محصول و سایز مدل</summary>
 {% include 'admin/spec_fields.html' %}
-{% if siblings %}<label class="checkbox"><input type="checkbox" name="sync_model" value="1">اعمال دسته‌های بیشتر، مشخصات و درصد تخفیف روی همهٔ رنگ‌ها و سایزهای همین مدل</label>{% endif %}
+{% if siblings %}<label class="checkbox"><input type="checkbox" name="sync_model" value="1">اعمال مشخصات و درصد تخفیف روی همهٔ رنگ‌ها و سایزهای همین مدل</label>{% endif %}
 <a href="/admin/categories">مدیریت جدول سایز هر دسته ←</a>
 </details>
 <label>توضیحات<textarea name="description" rows="3" maxlength="5000">{{ value('description') }}</textarea></label>

@@ -54,7 +54,6 @@ def migrate_sizes():
                 row = Product(name=product.name, category=product.category, gender=product.gender,
                               description=product.description, price_toman=product.price_toman,
                               discount_percent=product.discount_percent, specifications=product.specifications,
-                              extra_categories=list(product.extra_categories),
                               color=product.color, size=size, stock=0, is_active=product.is_active)
                 db.session.add(row)
                 existing[key, size] = row
