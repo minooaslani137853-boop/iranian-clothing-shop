@@ -145,3 +145,24 @@ body:has(.product-detail) #widget summary{background:var(--ink);color:var(--pape
 .option-row{border-top:1px solid var(--line);padding-block:.7rem}
 .option-row label{flex:1;min-width:12rem}
 @media(max-width:760px){.studio-fields.spec-picker{grid-template-columns:1fr}}
+
+.looks,.style-select{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem;margin-block:1.5rem}
+.look,.style-privacy{padding:1rem;border:1px solid var(--line);margin-block:1rem}
+.look h3{margin:0}
+.look-items{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.6rem;font-size:.85rem}
+.look-items img{display:block;width:100%;aspect-ratio:4/5;object-fit:contain;background:var(--sand);margin-bottom:.5rem}
+.look .actions,.style-privacy .actions,.stylist .actions{margin-top:1rem;flex-wrap:wrap}
+.style-match{display:flex;align-items:center;gap:1rem;margin:.75rem 0}
+.style-match img{width:64px;height:76px;object-fit:contain;background:var(--paper)}
+.stylist :is(input,select,fieldset,label),.stylist{min-width:0;max-width:100%}
+.stylist :is(input,select){width:100%}
+.stylist #answers{overflow-wrap:anywhere}
+.stylist #answers>article{margin-top:1rem}
+@media(max-width:850px){
+ .looks,.style-select{grid-template-columns:minmax(0,1fr)}
+ .look-items{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .stylist .look{padding:.5rem}
+ .stylist fieldset label{width:100%}
+}
+body>.style-privacy{max-width:70rem;margin:1.5rem auto}
+.look input[type=submit]{width:auto;max-width:100%;cursor:pointer;padding:.7rem 1rem;background:var(--ink);color:var(--paper)}

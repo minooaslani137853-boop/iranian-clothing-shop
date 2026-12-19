@@ -41,6 +41,12 @@
 <section class="voices"><h2>از زبان مشتریان</h2>
 {% for review,p in home.voices %}<blockquote>{{ review.body }}<br><a href="/products/{{ p.id }}">{{ p.name }} · {{ review.stars }} از ۵</a></blockquote>
 {% else %}<p>اولین تجربهٔ خریدت را در صفحهٔ محصول بنویس تا به انتخاب دیگران کمک کنی.</p>{% endfor %}</section>
+<section class="home-stylist">
+<h2><a href="/style">دستیار استایل پوشه ←</a></h2>
+<p class="muted">{{ demo_label }}</p>
+{% include 'consent.html' %}
+{% include 'looks.html' %}
+</section>
 <section class="questions"><h2>سؤالات متداول</h2>
 <details><summary>بدون حساب هم می‌توانم خرید کنم؟</summary>بله، برای پیگیری سفارش مهمان با همین مرورگر به سفارش‌ها سر بزن.</details>
 <details><summary>چطور سایزم را پیدا کنم؟</summary>از دستیار استایل کمک بگیر و سایز پیشنهادی را با مشخصات محصول مقایسه کن.</details>

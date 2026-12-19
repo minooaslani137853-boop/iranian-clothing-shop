@@ -159,7 +159,9 @@ def products():
               'itemListElement': [{'@type': 'ListItem', 'position': i, 'name': p.name,
                                    'url': url_for('shop.product_detail', product_id=p.id, _external=True)}
                                   for i, p in enumerate(products, 1)]}
-    return render_template('products.html', groups=groups, products=products, categories=categories,
+    from app.services.outfits import outfits
+    looks = outfits(rows) if home else []
+    return render_template('products.html', groups=groups, looks=looks, products=products, categories=categories,
                            icons=ICONS, options=options, promo=public_offer(), home=home, recent={p.id for p in rows[-4:]},
                            filters=filters, error=error, facets=FACETS, counts=counts, ceiling=ceiling,
                            specs=specs, children=children, related=related, parent=parent, content=content,
@@ -200,12 +202,13 @@ def product_detail(product_id):
     for item in catalog:
         groups.setdefault(item.model_key, []).append(item)
     similar, outfit, collections = related(product, catalog)
+    from app.services.outfits import outfits
     reviews = Review.query.filter(Review.product_id.in_([p.id for p in variants])).order_by(Review.id.desc()).all()
     rating = sum(r.stars for r in reviews) / len(reviews) if reviews else None
     options = product_options(variants, product)
     category = Category.query.filter_by(name=product.category).first()
     return render_template(
-        'product.html', similar=similar, outfit=outfit, collections=collections,
+        'product.html', similar=similar, outfit=outfit, looks=outfits(catalog, product), collections=collections,
         groups=groups, info=info, selected=selected, remaining=remaining,
         available=any(p.stock for p in same_color), fields=ITEM_FIELDS, recent=set(),
         gallery=gallery, product=product, variants=variants, reviews=reviews, rating=rating,
