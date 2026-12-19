@@ -1,0 +1,59 @@
+import pytest
+from playwright.sync_api import expect
+
+from app.extensions import db
+from app.models import Category, Product, StyleHistory, CartItem
+
+pytestmark = pytest.mark.system
+
+
+@pytest.mark.parametrize('width',[390,1440])
+def test_local_stylist(live_shop,chromium_page,width):
+    app,url = live_shop
+    with app.app_context():
+        db.session.add(Category(name='مانتو',size_chart={'M':['۱۶۵–۱۷۵']}))
+        for category,color in [('شلوار','سرمه‌ای'),('شلوار','نارنجی'),('کیف','سفید'),('کلاه','کرم')]:
+            db.session.add(Product(name=f'{category} {color}',category=category,
+                                   price_toman=140000,stock=4,color=color,size='M'))
+        db.session.commit()
+    page = chromium_page
+    page.set_viewport_size(dict(width=width,height=920))
+    page.set_default_timeout(10000)
+    errors, external = [], []
+    page.on('pageerror',lambda e: errors.append(str(e)))
+    page.on('request',lambda r: external.append(r.url) if r.url.startswith('http') and not r.url.startswith(url) else None)
+    page.goto(url+'/products')
+    expect(page.locator('.home-stylist .look')).to_have_count(4)
+    page.click('.style-privacy [value=accept]')
+    page.wait_for_url('**/style')
+    page.goto(url+'/products/1')
+    expect(page.locator('.look').first).to_contain_text('با توجه به علاقه')
+    page.goto(url+'/style')
+    expect(page.locator('.stylist')).to_contain_text('حالت نمایشی — پیشنهادها')
+    page.select_option('select[name=focus]','1')
+    page.fill('[name=height]','170')
+    page.fill('[name=weight]','65')
+    page.click('#style-form button')
+    expect(page.locator('#answers')).to_contain_text('سایز تقریبی M')
+    expect(page.locator('#answers')).to_contain_text('جدول')
+    page.locator('.prompts button').filter(has_text='ست رنگ').click()
+    expect(page.locator('#answers')).to_contain_text('مکمل')
+    expect(page.locator('#answers')).to_contain_text('همرنگ')
+    assert page.locator('#answers img').last.evaluate('async i=>{await i.decode();return i.naturalWidth}')>0
+    page.get_by_role('button',name='پیگیری سفارش',exact=True).click()
+    expect(page.locator('#answers a[href="/orders"]')).to_be_visible()
+    page.locator('.prompts button').first.click()
+    expect(page.locator('#answers .look')).to_have_count(2)
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+    page.locator('#answers .look').first.screenshot(path=f'docs/test-reports/stage24-{width}.png')
+    page.locator('#answers .look input[type=submit]').first.click()
+    page.wait_for_url('**/cart')
+    with app.app_context():
+        assert CartItem.query.count()==4
+        assert StyleHistory.query.one().events[0]==['view',1]
+    page.goto(url+'/info/privacy')
+    page.click('.style-privacy [value=clear]')
+    expect(page.locator('.style-privacy [value=accept]')).to_be_visible()
+    with app.app_context():
+        assert StyleHistory.query.count()==0 and CartItem.query.count()==4
+    assert not errors and not external

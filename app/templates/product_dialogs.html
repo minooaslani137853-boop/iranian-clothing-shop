@@ -24,7 +24,10 @@
     <input type="hidden" name="question" value="انتخاب سایز لباس {{ product.category }}">
     <label>قد (سانتی‌متر)<input type="number" name="height" min="130" max="220" required></label>
     <label>وزن (کیلوگرم)<input type="number" name="weight" min="35" max="200" required></label>
+    <input type="hidden" name="focus" value="{{ product.id }}">
+    <label>فیت دلخواه<select name="fit"><option value="0">معمولی</option><option value="-1">جذب</option><option value="1">آزاد</option></select></label>
     <input type="submit" value="پیشنهاد سایز">
+    <small>{{ demo_label }}</small>
     <output aria-live="polite"></output>
   </form>
   <a href="/style">گفت‌وگو با دستیار استایل ←</a>

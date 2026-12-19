@@ -148,7 +148,9 @@
 {% for title,items in [('محصولات مشابه',similar), ('با این ست کن',outfit)] %}
 <section class="recommendations">
   <h2>{{ title }}</h2>
-  {% if items %}<div class="grid">{% for product in items %}{% include 'card.html' %}{% endfor %}</div>
+  {% if loop.last %}<p class="muted">{{ demo_label }}</p>{% endif %}
+  {% if loop.last and looks %}{% include 'looks.html' %}
+  {% elif items %}<div class="grid">{% for product in items %}{% include 'card.html' %}{% endfor %}</div>
   {% elif loop.first %}<p>فعلاً مدل مشابه دیگری در این دسته موجود نیست.</p>
   {% else %}<a href="/style">از دستیار پوشه برای ست کردن این مدل کمک بگیرید ←</a>{% endif %}
 </section>

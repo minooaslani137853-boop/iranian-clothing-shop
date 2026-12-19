@@ -1,6 +1,7 @@
 """Session-owned carts and atomic mock checkout."""
 from app.services.catalog import visible, hidden
 from app.services.offer import public_offer
+from app.services.interests import record
 import re
 import secrets
 
@@ -88,6 +89,7 @@ def add_item():
         item.quantity = count
     else:
         db.session.add(CartItem(cart=cart, product=product, quantity=count))
+    record('cart', product.id, commit=False)
     db.session.commit()
     session.pop('checkout', None)
     return redirect(url_for('orders.cart_page'))
@@ -176,6 +178,8 @@ def checkout():
             item.product.stock -= item.quantity
             db.session.delete(item)
         db.session.add(purchase)
+        if purchase.status == 'mock_paid':
+            record('purchase', *(item.product.id for item in purchase.items), commit=False)
         db.session.commit()
         session.pop('discount', None)
         if isinstance(receipt, PendingPayment):
@@ -236,9 +240,45 @@ def bank_return():
         receipt = gateway.verify(amount, authority)
     except PaymentError:
         return error('تأیید بانکی انجام نشد. با پشتیبانی تماس بگیرید.', 502)
-    db.session.execute(db.update(CustomerOrder).where(
+    changed = db.session.execute(db.update(CustomerOrder).where(
         CustomerOrder.id == oid, CustomerOrder.status == 'pending',
         CustomerOrder.payment_reference == authority,
         CustomerOrder.total_toman == amount).values(status='paid', payment_reference=receipt.reference))
+    if changed.rowcount and db.session.scalar(owned_orders().where(CustomerOrder.id == oid)):
+        record('purchase', *(item.product_id for item in purchase.items), commit=False)
     db.session.commit()
     return redirect(url_for('orders.history'))
+
+
+@orders.post('/cart/outfit')
+def add_outfit():
+    """Validate all variants against one locked stock snapshot before any changes."""
+    try:
+        ids = [int(value) for value in request.form.getlist('item')]
+    except ValueError:
+        abort(400)
+    if not (2 <= len(ids) <= 4 and len(set(ids)) == len(ids) and all(0 < i <= MAX_INTEGER for i in ids)):
+        abort(400)
+    cart_id = get_cart().id
+    db.session.rollback()
+    db.session.execute(text('BEGIN IMMEDIATE'))
+    cart = db.session.get(Cart, cart_id)
+    products = Product.query.filter(Product.id.in_(ids), Product.is_active,
+                                    Product.category.not_in(hidden())).all()
+    existing = {item.product_id: item for item in cart.items}
+    if len(products) != len(ids) or any(
+        p.stock < 1 or (p.id in existing and
+                        (existing[p.id].needs_size or existing[p.id].quantity >= p.stock))
+        for p in products
+    ):
+        db.session.rollback()
+        return error('موجودی ست تغییر کرده است. هیچ کالایی اضافه نشد.', 409)
+    for p in products:
+        if p.id in existing:
+            existing[p.id].quantity += 1
+        else:
+            db.session.add(CartItem(cart=cart, product=p, quantity=1))
+    record('cart', *ids, commit=False)
+    db.session.commit()
+    session.pop('checkout', None)
+    return redirect(url_for('orders.cart_page'))

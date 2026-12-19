@@ -36,10 +36,11 @@ def estimate(height, weight, fit):
 
 
 def suggestions(question, size, products, provider):
-    color = next((c for c in COLORS if c in question), 'آبی')
-    pair = COLORS[color]
+    color = next((c for c in COLORS if c in question), None)
+    pair = COLORS.get(color)
     looks = [v for k, v in LOOKS.items() if k in question]
-    tips = [f'برای ست رنگ، {color} را با {pair} امتحان کنید.']
+    tips = [f'برای ست رنگ، {color} را با {pair} امتحان کنید.' if color else
+            'برای شروع یک رنگ را در دو بخش ست تکرار کن.']
     if size:
         tips.append(f'سایز تقریبی {size} است. اندازه‌های مدل را هم بررسی کنید.')
     for look in looks:
@@ -79,3 +80,11 @@ def suggestions(question, size, products, provider):
     if not ranked:
         tips.append('محصول موجود با این مشخصات پیدا نشد.')
     return mode, ' '.join(tips), ranked[:3]
+
+
+def provider_for(config) -> AIProvider | None:
+    """Only explicit configuration may enable external selection."""
+    if config.get('AI_PROVIDER'):
+        return config['AI_PROVIDER']
+    key = (config.get('AI_API_KEY') or '').strip()
+    return OpenAIProvider(key, config['AI_MODEL']) if key else None

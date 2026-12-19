@@ -1,46 +1,157 @@
 import re
-from app.services.sizes import DIGITS
+from random import choice
 from flask import Blueprint, abort, current_app, jsonify, render_template, request, url_for
-from app.services.catalog import FREE, hidden
-from app.models import Product
+
 from app.routes.shop import normalize
-from app.services.style import COLORS, LOOKS, OpenAIProvider, estimate, suggestions
+from app.services.catalog import FREE
 from app.services.limits import limit
+from app.services.outfits import (COMPLEMENT, NEUTRAL, compose, harmony, inventory,
+                                   ranking, size_advice)
+from app.services.sizes import DIGITS
+from app.services.style import COLORS, LOOKS, estimate, provider_for, suggestions
 
 stylist = Blueprint('stylist', __name__)
+DEMO = 'حالت نمایشی — پیشنهادها بر اساس قانون‌های فروشگاه و رفتار شما ساخته می‌شوند'
+
+
+@stylist.app_context_processor
+def disclosure():
+    return dict(demo_label=DEMO)
+
+
+def intent(q):
+    for name, words in [('order', ('سفارش','پیگیری','رهگیری','ارسال کجاست')),
+                        ('size', ('سایز','اندازه','قد و وزن')),
+                        ('price', ('قیمت','چند تومان','گران','ارزان','بودجه','تخفیف')),
+                        ('color', ('رنگ','مکمل','همرنگ','خنثی'))]:
+        if any(word in q for word in words):
+            return name
+    return 'look'
+
+
+def reply(mode, answer, chosen=(), looks=(), tracking=False, base=''):
+    from app.routes.shop import storefront
+    picture = storefront()['picture']
+    items = [dict(name=f'{p.name} · {p.color} {p.size}', url=url_for('shop.product_detail', product_id=p.id),
+                  photo=picture(p) or url_for('shop.outline', category=p.category),
+                  price=p.final_price, match=harmony(base,p.color)) for p in chosen]
+    return jsonify(mode=mode, answer=answer, items=items, tracking=tracking,
+                   looks=render_template('looks.html', looks=looks) if looks else '')
 
 
 @stylist.route('/style', methods=['GET', 'POST'])
 def style():
-    config = current_app.config
-    provider = config.get('AI_PROVIDER')
-    if not provider and config.get('AI_API_KEY'):
-        provider = OpenAIProvider(config['AI_API_KEY'], config['AI_MODEL'])
+    if request.method == 'POST':
+        limit('style', 10)
+    provider = provider_for(current_app.config)
+    catalog = inventory()
+    ranked, scores, sales = ranking(catalog)
+    colors = sorted(set(COMPLEMENT) | NEUTRAL | {p.color for p in ranked if p.color})
     if request.method == 'GET':
-        return render_template('style.html', enabled=bool(provider))
-    limit('style', 10)
+        return render_template('style.html', enabled=bool(provider), catalog=ranked,
+                               colors=colors, looks=compose(ranked,scores,sales))
     q = normalize(request.form.get('question', ''))
-    if not 2 <= len(q) <= 400:
+    color = request.form.get('tone','')
+    pid = request.form.get('focus','')
+    anchor = next((p for p in catalog if str(p.id)==pid), None)
+    if (pid and not anchor) or (color and color not in colors):
         abort(400)
     h, w = request.form.get('height'), request.form.get('weight')
-    fit = request.form.get('fit', type=int, default=0)
-    size = None
+    fit = request.form.get('fit','0')
+    if not q and (color or anchor or h or w):
+        q = 'سایز' if h or w else 'ست رنگ'
+    if not 2 <= len(q) <= 400:
+        abort(400)
     if h or w:
-        if not (h and w and h.isdecimal() and w.isdecimal() and max(len(h), len(w)) <= 3
-                and 130 <= int(h) <= 220 and 35 <= int(w) <= 200 and fit in (-1, 0, 1)):
+        if not (h and w and h.isdecimal() and w.isdecimal() and max(len(h),len(w)) <= 3
+                and 130 <= int(h) <= 220 and 35 <= int(w) <= 200 and fit in ('-1','0','1')):
             abort(400)
-        size = estimate(int(h), int(w), fit)
-    products = Product.query.filter(Product.is_active, Product.stock > 0, Product.category.not_in(hidden())).all()
-    topics = ['کلاه', 'کمربند', 'جوراب', 'شال', 'روسری', 'کیف', 'اکسسوری', 'دستبند', 'لباس', 'سایز', 'استایل', 'رنگ', 'پوش', 'شلوار', 'مانتو', 'پیراهن', 'ست ', *COLORS, *LOOKS]
-    if not any(k in q for k in topics) and not any(p.name in q for p in products):
-        return jsonify(mode='راهنما', answer='فقط درباره پوشاک، سایز و محصولات فروشگاه بپرسید.', items=[])
+        h, w, fit = int(h), int(w), int(fit)
+    mode = 'قانون‌محور'
+    topic = intent(q)
+    if topic == 'order':
+        return reply(mode, choice([
+            'برای دیدن وضعیت و کد پیگیری، سفارش‌های همین حساب یا مرورگر را باز کن.',
+            'وضعیت ارسال در بخش سفارش‌هاست. با همان حساب یا مرورگر خرید وارد شو.'
+        ]) + ' اطلاعات بانکی را اینجا ننویس.', tracking=True)
+    words = ['کلاه','کمربند','جوراب','شال','روسری','کیف','اکسسوری','دستبند','لباس',
+             'استایل','بپوش','پوشاک','شلوار','مانتو','پیراهن','هودی','کتانی','تیشرت',
+             *colors, *COLORS, *LOOKS]
+    mentioned = [p for p in ranked if normalize(p.name) in q or (p.category and normalize(p.category) in q)]
+    if (topic == 'look' and not mentioned and not any(k in q for k in words)
+            and not re.search(r'\bست\b', q)):
+        return reply(mode, choice([
+            'من در انتخاب لباس‌های پوشه کمکت می‌کنم. دوست داری یک ست ببینی یا سایز مناسب را پیدا کنیم؟',
+            'در این مورد اطلاعاتی ندارم. دربارهٔ لباس، رنگ یا پیگیری سفارش از من بپرس.'
+        ]))
     requested = re.search(r'\b(x{0,4}[sl]|m)\b|(?:سایز|اندازه)\s*(\d{1,3})\b', q.translate(DIGITS))
+    if topic == 'price':
+        pool = [anchor] if anchor and anchor.stock else mentioned or ranked
+        if 'تخفیف' in q:
+            pool = [p for p in pool if p.discount_percent]
+        pool = sorted(pool, key=lambda p:p.final_price, reverse='گران' in q)
+        if not pool:
+            return reply(mode, 'در این انتخاب کالای موجودی پیدا نکردم.')
+        first = pool[0]
+        prefix = 'قیمت پس از تخفیف' if first.discount_percent else 'قیمت فعلی'
+        return reply(mode, f'{prefix} {first.name} {first.final_price:,} تومان است.', pool[:3])
+    if topic == 'size' and h and (anchor or mentioned or ranked):
+        answer, match = size_advice(anchor or (mentioned or ranked)[0], ranked,h,w,fit)
+        return reply(mode,answer,[match] if match else [])
+    if topic == 'size' and not requested and not provider:
+        return reply(mode, 'برای پیشنهاد دقیق‌تر، محصول، قد، وزن و فیت دلخواهت را در فرم انتخاب کن.')
+    base = color or next((c for c in colors if c in q), '') or (anchor.color if anchor else '')
+    if topic == 'color' or color:
+        if not base:
+            return reply(mode, 'یک رنگ یا محصول انتخاب کن تا رنگ‌های هماهنگ را نشانت بدهم.')
+        matches = [p for p in ranked if harmony(base,p.color) and
+                   (not anchor or p.model_key != anchor.model_key)]
+        kinds = [key for key in ('مکمل','خنثی','همرنگ') if key in q]
+        if kinds:
+            matches = [p for p in matches if harmony(base,p.color) in kinds]
+        by_kind = {}
+        for p in matches:
+            by_kind.setdefault(harmony(base,p.color),p)
+        picks = list(by_kind.values()) or matches[:3]
+        answer = (f'برای {base} این ترکیب‌ها را امتحان کن. کنار هر کالا دلیل هماهنگی را نوشته‌ام.'
+                  if picks else f'برای {base} رنگ هماهنگ موجود پیدا نکردم.')
+        return reply(mode,answer,picks,base=base)
+    size = estimate(h,w,fit) if h else None
+    pool = ranked
     if requested:
         size = (requested[1] or requested[2]).upper()
-        products = [p for p in products if p.size.upper() == size]
+        pool = [p for p in pool if p.size.upper()==size]
     elif size:
-        products = [p for p in products if p.size.upper() in (size, FREE) or p.category in ("کمربند", "کیف", "شال و روسری", "اکسسوری")]
-    mode, answer, chosen = suggestions(q, size, products, provider)
-    return jsonify(mode=mode, answer=answer, items=[
-        dict(name=f'{p.name} · {p.color} {p.size}', url=url_for('shop.product_detail', product_id=p.id))
-        for p in chosen])
+        pool = [p for p in pool if p.size.upper() in (size, FREE) or p.category in ('کمربند','کیف','شال و روسری','اکسسوری')]
+    mode, answer, chosen = suggestions(q,size,pool,provider)
+    if topic == 'look' and not requested:
+        lead = anchor or next((p for p in chosen if p in mentioned), None)
+        looks = compose(ranked,scores,sales,lead)
+        if looks:
+            answer = ('از این ترکیب‌ها شروع کن. ' if not scores else 'این ست‌ها را با توجه به انتخاب‌هایت چیدم. ') + answer
+        return reply(mode,answer,chosen,looks)
+    return reply(mode,answer,chosen)
+
+
+@stylist.post('/style/privacy')
+def privacy():
+    from flask import redirect, flash
+    from app.services.interests import enable, forget, prune_guests
+    action = request.form.get('action')
+    if action == 'accept':
+        prune_guests()
+        enable()
+        flash('پیشنهادهای شخصی فعال شدند.')
+    elif action in ('decline', 'clear'):
+        forget()
+        flash('ثبت رفتار خاموش است و تاریخچهٔ پیشنهادها پاک شد.')
+    else:
+        abort(400)
+    return redirect(url_for('shop.info', page='privacy') if request.form.get('privacy')
+                    else url_for('stylist.style'))
+
+
+@stylist.app_template_global()
+def style_consent():
+    from app.services.interests import history
+    return history() is not None

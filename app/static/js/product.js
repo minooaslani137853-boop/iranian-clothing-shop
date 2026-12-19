@@ -133,7 +133,14 @@ document.addEventListener('submit', async event => {
   try {
     const response = await fetch('/style', {method:'POST',body:new FormData(advisor)})
     if (!response.ok) throw Error()
-    result.textContent = (await response.json()).answer
+    const data = await response.json()
+    result.textContent = data.answer
+    if (data.items.length) {
+      const link = document.createElement('a')
+      link.href = data.items[0].url
+      link.textContent = ' ← ' + data.items[0].name
+      result.append(link)
+    }
   } catch {
     result.textContent = 'اندازه‌ها را بررسی کنید و کمی بعد دوباره تلاش کنید.'
   }

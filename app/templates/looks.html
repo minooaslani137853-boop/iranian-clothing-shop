@@ -1,0 +1,24 @@
+{% if looks %}
+<div class="looks">
+{% for look in looks %}
+<article class="look">
+<h3>ست {{ persian(loop.index) }}</h3>
+<p>{{ look.reason }}</p>
+<div class="look-items">
+{% for p in look.pieces %}
+<a href="{{ url_for('shop.product_detail', product_id=p.id, size=p.size) }}">
+<img loading="lazy" src="{{ picture(p) or url_for('shop.outline',category=p.category) }}" alt="{{ p.name }}">
+<span>{{ p.name }} · {{ p.color }} <bdi>{{ p.size or 'تک‌سایز' }}</bdi></span>
+</a>
+{% endfor %}
+</div>
+<form method="post" action="/cart/outfit" class="actions">
+<input type="hidden" name="csrf_token" value="{{ session.csrf_token }}">
+{% for p in look.pieces %}<input type="hidden" name="item" value="{{ p.id }}">{% endfor %}
+<strong>{{ persian('{:,}'.format(look.total)) }} تومان</strong>
+<input type="submit" value="افزودن همه به سبد">
+</form>
+</article>
+{% endfor %}
+</div>
+{% endif %}

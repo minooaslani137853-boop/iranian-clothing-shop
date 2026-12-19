@@ -1,2 +1,2 @@
 {% extends "base.html" %}
-{% block content %}<article class="panel"><h1>{{ title }}</h1><p>{{ body }}</p><a href="/">بازگشت به فروشگاه</a></article>{% endblock %}
+{% block content %}<article class="panel"><h1>{{ title }}</h1><p>{{ body }}</p><a href="/">بازگشت به فروشگاه</a></article>{% if page=='privacy' %}{% include 'consent.html' %}{% endif %}{% endblock %}
