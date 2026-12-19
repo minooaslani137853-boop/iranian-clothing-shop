@@ -17,14 +17,7 @@
 <details {% if not c %}open{% endif %}><summary>{{ 'ویرایش' if c else 'افزودن دسته یا زیردسته' }}</summary>
 <label>نام دسته<input name="name" required maxlength="100" value="{{ c.name if c else '' }}"></label>
 <label>دسته مادر<select name="parent"><option value="">مستقل</option>
-{% for parent in rows if not parent.parent_ids and parent!=c and parent.catalog_key not in roots %}<option value="{{ parent.id }}" {% if c and c.parent_id==parent.id %}selected{% endif %}>{{ parent.name }}</option>{% endfor %}</select></label>
-{% if not c or c.catalog_key not in roots %}
-<fieldset><legend>نمایش در گروه‌ها</legend>
-<input type="hidden" name="edit_departments" value="1">
-{% for d in rows if d.catalog_key in roots %}
-<label><input type="checkbox" name="department" value="{{ d.id }}" {{ 'checked' if c and d in c.departments }}>{{ d.name }}</label>
-{% endfor %}
-</fieldset>{% endif %}
+{% for parent in rows if not parent.parent_id and parent!=c %}<option value="{{ parent.id }}" {% if c and c.parent_id==parent.id %}selected{% endif %}>{{ parent.name }}</option>{% endfor %}</select></label>
 <label>رنگ<input type="color" name="color" value="{{ c.color if c else '#984238' }}"></label>
 <label>سایزهای پیشنهادی، به ترتیب اولویت<input name="sizes" required maxlength="100" value="{{ c.sizes if c else default_sizes }}"></label>
 <fieldset><legend>انتخاب آیکون</legend>

@@ -88,7 +88,6 @@
           {% if product.description %}<li>{{ product.description }}</li>{% endif %}
           {% for feature in info.get('features','').splitlines() if feature.strip() %}<li>{{ feature }}</li>{% endfor %}
           {% if product.category %}<li>دسته‌بندی · {{ product.category }}</li>{% endif %}
-          {% for cat in extras %}<li><a href="{{ url_for('shop.products',category=cat.name) }}">{% include 'category_icon.html' %}{{ cat.name }}</a></li>{% endfor %}
           {% if product.color %}<li>رنگ · {{ product.color }}</li>{% endif %}
           {% for key in ['season','fit','material','collar','sleeve','labels'] if info.get(key) %}
           <li>{{ fields[key] }} · {{ info[key] }}</li>

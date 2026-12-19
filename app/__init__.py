@@ -43,7 +43,7 @@ def create_app(config=None):
     @app.cli.command('init-db')
     def init_db():
         """Create missing tables without deleting existing data."""
-        click.get_current_context().invoke(upgrade_db)
+        db.create_all()
         click.echo('Database initialized.')
 
     from app.routes.shop import shop
@@ -100,8 +100,6 @@ def create_app(config=None):
                 connection.execute(text("ALTER TABLE product ADD COLUMN discount_percent INTEGER NOT NULL DEFAULT 0"))
             if 'specifications' not in columns:
                 connection.execute(text("ALTER TABLE product ADD COLUMN specifications JSON NOT NULL DEFAULT '{}'"))
-            if "catalog_key" not in {c['name'] for c in inspect(connection).get_columns('category')}:
-                connection.execute(text("ALTER TABLE category ADD COLUMN catalog_key TEXT"))
             if "listing" not in {c["name"] for c in inspect(connection).get_columns("category")}:
                 connection.execute(text("ALTER TABLE category ADD COLUMN listing JSON NOT NULL DEFAULT '{}'"))
             if 'size_chart' not in {c['name'] for c in inspect(connection).get_columns('category')}:
@@ -137,8 +135,6 @@ def create_app(config=None):
         # Copy file-backed details before a legacy multi-size row is split.
         migrate_options()
         migrated = migrate_sizes()
-        from app.services.departments import install_categories
-        install_categories()
         db.session.commit()
         click.echo(f'Split {migrated} product rows.')
         click.echo('Database upgraded.')

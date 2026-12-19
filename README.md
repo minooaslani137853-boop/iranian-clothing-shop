@@ -11,15 +11,6 @@
 | 22 | فهرست و مقایسهٔ محصولات | [207](docs/test-reports/stage22.xml) | [PR #25](https://github.com/minooaslani137853-boop/iranian-clothing-shop/pull/25) |
 | 23 | گزینه‌های مشخصات و مراقبت | [232](docs/test-reports/stage23.xml) | [PR #26](https://github.com/minooaslani137853-boop/iranian-clothing-shop/pull/26) |
 | 24 | دستیار نمایشی و ست‌های پیشنهادی | [257](docs/test-reports/stage24.xml) | [PR #28](https://github.com/minooaslani137853-boop/iranian-clothing-shop/pull/28) |
-| 25 | دسته‌بندی و سایزهای پیش‌فرض | [270](docs/test-reports/stage25.xml) | [PR #29](https://github.com/minooaslani137853-boop/iranian-clothing-shop/pull/29) |
-
-## مرحلهٔ ۲۵ — دسته‌بندی پوشه
-
-۲۰ دسته با آیکون، رنگ و سایز پیش‌فرض به منو اضافه شدند. تاپ، بلوز، دامن، مانتو و شال و روسری فقط در زنانه و ۱۵ دستهٔ دیگر در هر دو گروه هستند. در مدیریت محصول، دسته‌های بیشتر را کنار دستهٔ اصلی انتخاب کنید. قیمت و موجودی برای همهٔ مسیرها مشترک می‌ماند.
-
-برای فروشگاه موجود، در محیط پروژه دستور <code>flask --app app upgrade-db</code> را اجرا کنید. دسته‌های قبلی و دستهٔ اصلی هر محصول حفظ می‌شوند.
-
-[گزارش ارتقا و تست‌ها](docs/test-reports/stage25.md)
 
 ## مرحلهٔ ۲۴ — دستیار نمایشی پوشه
 

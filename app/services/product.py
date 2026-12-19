@@ -18,12 +18,12 @@ def size_range(category):
     return CLOTHING
 
 
-def product_options(variants, product, defaults=None):
+def product_options(variants, product):
     actual = size_options(variants, product.color)
     # A legacy item without a size remains purchasable as a single size.
     if list(actual) == ['']:
         return actual
-    return dict.fromkeys(defaults or size_range(product.category)) | actual
+    return dict.fromkeys(size_range(product.category)) | actual
 
 
 def read_chart(form):
