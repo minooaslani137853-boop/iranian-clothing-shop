@@ -5,18 +5,20 @@ const sizeField = studio.elements.size
 const choices = [...categoryField.querySelectorAll('[data-sizes]')]
 const custom = document.getElementById('custom-wrap')
 const normalizeName = text => text.replace(/ي/g,'ی').replace(/ك/g,'ک').replace(/[\s‌-]/g,'')
-function setSizes(fill) {
+function setSizes(fill, changed = false) {
   custom.hidden = categoryField.value !== '__custom__'
   custom.querySelector('input').required = !custom.hidden
   const match = choices.find(o => o.value === categoryField.value)
   const sizes = match ? match.dataset.sizes.split(',').map(s => s.trim()) : []
   if (categoryField.value === 'اکسسوری') sizes.unshift(rows.dataset.free)
-  if (fill && sizes.length) sizeField.value = sizes[0]
+  if (sizes.length && (fill || (changed && match.dataset.configured && !sizes.includes(sizeField.value)))) {
+    sizeField.value = sizes[0]
+  }
 }
 let automatic = !categoryField.value
 categoryField.addEventListener('input', () => {
   automatic = !categoryField.value
-  setSizes(!sizeField.value || sizeField.value === rows.dataset.free)
+  setSizes(!sizeField.value || sizeField.value === rows.dataset.free, true)
 })
 studio.elements.namedItem('name').addEventListener('input', event => {
   const name = normalizeName(event.target.value)

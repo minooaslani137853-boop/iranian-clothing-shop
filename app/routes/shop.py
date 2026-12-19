@@ -2,7 +2,7 @@
 from app.services.catalog import ordered, hidden, visible, ICONS
 from app.services.departments import ROOTS, menu, expanded_names, belongs
 from app.services.product import MEASUREMENTS, chart_rows, item_info, product_options, related
-from app.services.sizes import persian, size_options
+from app.services.sizes import persian, size_options, split_sizes
 from app.services.offer import public_offer
 from app.services.editorial import details, ITEM_FIELDS, color_posts, color_target
 import hmac
@@ -219,13 +219,15 @@ def product_detail(product_id):
     from app.services.outfits import outfits
     reviews = Review.query.filter(Review.product_id.in_([p.id for p in variants])).order_by(Review.id.desc()).all()
     rating = sum(r.stars for r in reviews) / len(reviews) if reviews else None
-    options = product_options(variants, product)
     category = Category.query.filter_by(name=product.category).first()
+    defaults = split_sizes(category.sizes) if category and category.catalog_key else None
+    options = product_options(variants, product, defaults)
+    extras = [c for c in product.extra_categories if c.name not in hidden()]
     return render_template(
         'product.html', similar=similar, outfit=outfit, looks=outfits(catalog, product), collections=collections,
         groups=groups, info=info, selected=selected, remaining=remaining,
         available=any(p.stock for p in same_color), fields=ITEM_FIELDS, recent=set(),
-        gallery=gallery, product=product, variants=variants, reviews=reviews, rating=rating,
+        gallery=gallery, product=product, variants=variants, reviews=reviews, rating=rating, extras=extras,
         choices=options, chart=chart_rows(category, options), measurements=MEASUREMENTS,
         has_chart=bool(category and category.size_chart), model_id=min(p.id for p in variants),
         multi=len({p.size for p in variants}) > 1)

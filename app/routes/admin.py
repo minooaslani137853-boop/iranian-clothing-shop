@@ -228,7 +228,8 @@ def edit_product_form(product):
     if request.method == 'POST' and 'edit_categories' in request.form:
         selected_ids = request.form.getlist('extra_category')
     for name, _, sizes, *_ in FAMILIES:
-        choices.setdefault(name, sizes)
+        if name != 'تیشرت' or 'تی‌شرت' not in choices:
+            choices.setdefault(name, sizes)
     choices.setdefault('کفش', ','.join(size_range('کفش')))
     siblings = []
     if product:
@@ -361,6 +362,8 @@ def categories():
             db.session.add(row)
         elif row.name != name:
             Product.query.filter_by(category=row.name).update({Product.category: name})
+        if form.getlist('department') and any(c.parent_id == row.id for c in rows if c.parent_id):
+            abort(400)
         if row.catalog_key in ROOTS and (parent or form.getlist('department')):
             abort(400)
         if 'edit_departments' in form:
