@@ -273,3 +273,7 @@ a.size-chip:hover,a.size-chip:focus-visible{border-color:var(--ink)}
   background:var(--paper);color:var(--ink);font-weight:700;font-size:.82rem;cursor:pointer
 }
 .studio .photo-tile .remove-photo:is(:hover,:focus-visible){color:var(--accent);border-color:currentColor}
+.category-mark{vertical-align:middle;margin-inline-end:.4rem}
+.extra-categories{margin-block:1rem}
+.extra-categories summary{cursor:pointer;font-weight:bold}
+.extra-categories .spec-checks{padding-block:.75rem}

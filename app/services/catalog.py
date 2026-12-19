@@ -41,8 +41,8 @@ def ordered():
     return Category.query.order_by(Category.position, Category.id).all()
 
 
-def hidden():
-    rows = ordered()
+def hidden(rows=None):
+    rows = ordered() if rows is None else rows
     disabled = {c.id for c in rows if not c.active}
     return {c.name for c in rows if c.id in disabled or
             (c.parent_ids and c.parent_ids <= disabled)}

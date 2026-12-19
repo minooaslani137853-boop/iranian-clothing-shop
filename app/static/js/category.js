@@ -237,7 +237,8 @@ function standardSizes(row) {
   const free = rows.dataset.free
   const name = custom.hidden ? option.value : studio.elements.custom_category.value
   let defaults = rows.dataset.standard.split(',')
-  if (/کفش|کتانی|شلوار|بوت|صندل/.test(name)) defaults = Array.from({length:11}, (_,i) => String(36+i))
+  if (option.dataset.configured) defaults = option.dataset.sizes.split(',')
+  else if (/کفش|کتانی|شلوار|بوت|صندل/.test(name)) defaults = Array.from({length:11}, (_,i) => String(36+i))
   else if (name.includes('اکسسوری') || option.dataset.sizes === free) defaults = [free]
   const existing = new Set()
   const color = part(row,'color').value.trim()

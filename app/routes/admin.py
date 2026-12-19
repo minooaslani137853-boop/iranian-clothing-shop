@@ -8,7 +8,8 @@ from sqlalchemy.exc import IntegrityError
 
 from app.extensions import db
 from app.services.editorial import append_gallery, current_photo_keys, gallery_files, set_photo_order
-from app.models import CustomerOrder, Product
+from app.models import Category, CustomerOrder, Product
+from app.services.departments import ROOTS, expanded_names
 from app.services.product import MEASUREMENTS, chart_rows, item_info, read_chart, size_range
 from app.services.editorial import ITEM_FIELDS
 from app.services.catalog import FREE
@@ -48,10 +49,19 @@ GENDERS = ('زنانه', 'مردانه', 'یونیسکس')
 @admin.get('/products')
 def products():
     query = db.select(Product).order_by(Product.id.desc())
-    for key in ('gender', 'category'):
-        if request.args.get(key):
-            query = query.where(getattr(Product, key) == request.args[key])
-    names = db.session.scalars(db.select(Product.category).distinct().order_by(Product.category)).all()
+    if request.args.get('gender'):
+        query = query.where(Product.gender == request.args['gender'])
+    categories = {c.name: c for c in Category.query.order_by(Category.position, Category.id)}
+    name = request.args.get('category')
+    if name:
+        allowed = [name]
+        if name in categories:
+            allowed += [c.name for c in categories.values() if categories[name].id in c.parent_ids]
+        names = expanded_names(categories, allowed)
+        query = query.where(db.or_(Product.category.in_(names),
+                                   Product.extra_categories.any(Category.name.in_(names))))
+    names = sorted(set(categories) | set(db.session.scalars(db.select(Product.category).distinct())))
+    query = query.options(db.selectinload(Product.extra_categories))
     return render_template('admin/products.html', products=db.session.scalars(query).all(),
                            genders=GENDERS, names=names)
 
@@ -118,6 +128,14 @@ def variant_rows():
 
 def save_variants(product, values, rows):
     from app.services.catalog import register_existing
+    links = list(product.extra_categories)
+    if 'edit_categories' in request.form or 'extra_category' in request.form:
+        ids = request.form.getlist('extra_category')
+        valid = {str(c.id): c for c in Category.query.all() if c.catalog_key not in ROOTS}
+        if any(i not in valid for i in ids):
+            raise ValueError('دستهٔ انتخابی معتبر نیست.')
+        links = [valid[i] for i in dict.fromkeys(ids)]
+    links = [c for c in links if c.name != values['category']]
     entries = []
     seen = set()
 
@@ -154,6 +172,7 @@ def save_variants(product, values, rows):
                                            category=product.category).filter(Product.id != product.id)
         for sibling in siblings:
             if request.form.get('sync_model') == '1':
+                sibling.extra_categories = [c for c in links if c.name != sibling.category]
                 sibling.discount_percent = values['discount_percent']
                 sibling.specifications = item_info(sibling) | specifications()
             name = f'inventory_{sibling.id}'
@@ -167,6 +186,7 @@ def save_variants(product, values, rows):
     for item, fields, _ in entries:
         for key, value in fields.items():
             setattr(item, key, value)
+        item.extra_categories = links
         db.session.add(item)
     register_existing()
     with ExitStack() as batch:
@@ -202,7 +222,11 @@ def edit_product_form(product):
         else:
             flash('محصول با موفقیت ذخیره شد.', 'success')
             return redirect(url_for('admin.products'))
-    choices = {c.name: c.sizes for c in ordered()}
+    available = [c for c in ordered() if c.catalog_key not in ROOTS]
+    choices = {c.name: c.sizes for c in available}
+    selected_ids = ([str(c.id) for c in product.extra_categories] if product else [])
+    if request.method == 'POST' and 'edit_categories' in request.form:
+        selected_ids = request.form.getlist('extra_category')
     for name, _, sizes, *_ in FAMILIES:
         choices.setdefault(name, sizes)
     choices.setdefault('کفش', ','.join(size_range('کفش')))
@@ -218,7 +242,8 @@ def edit_product_form(product):
     if product and product.size:
         options.append(product.size)
     return render_template('admin/product_form.html', options=list(dict.fromkeys(options)),
-                           fields=ITEM_FIELDS, specs=item_info(product),
+                           fields=ITEM_FIELDS, specs=item_info(product), available_categories=available,
+                           selected_ids=selected_ids, configured=set(c.name for c in available if c.catalog_key),
                            extra_sizes=extra_sizes, standard=STANDARD, free=FREE, choices=choices, inactive=hidden(), rows=rows,
                            genders=GENDERS, siblings=siblings, product=product, error=error), 400 if error else 200
 
@@ -288,20 +313,23 @@ def category_chart(cid):
 @admin.route('/categories', methods=['GET', 'POST'])
 def categories():
     import re
-    from app.models import Category
     from app.services.catalog import ordered, ICONS, WEAR
     rows = ordered()
     by_id = {row.id: row for row in rows}
     if request.method == 'GET':
-        counts = dict(db.session.query(Product.category, db.func.count(Product.id)).group_by(Product.category).all())
-        return render_template('admin/categories.html', rows=rows, counts=counts, icons=ICONS, default_sizes=WEAR)
+        from collections import Counter
+        counts = Counter()
+        for item in Product.query.options(db.selectinload(Product.extra_categories)):
+            counts.update({item.category, *(c.name for c in item.extra_categories)})
+        return render_template('admin/categories.html', rows=rows, counts=counts, icons=ICONS, default_sizes=WEAR, roots=ROOTS)
     form = request.form
     action = form.get('action')
     row = by_id.get(form.get('id', type=int))
     if not row and action != 'create':
         abort(404)
     if action == 'delete':
-        if Product.query.filter_by(category=row.name).first() or any(c.parent_id == row.id for c in rows):
+        if (Product.query.filter(db.or_(Product.category == row.name, Product.extra_categories.any(Category.id == row.id))).first()
+                or any(row.id in c.parent_ids for c in rows)):
             flash('ابتدا محصولات و زیردسته‌ها را جابه‌جا کنید.', 'error')
             return redirect(url_for('admin.categories'))
         db.session.delete(row)
@@ -325,14 +353,22 @@ def categories():
         parent = by_id.get(form.get('parent', type=int))
         if (not 1 <= len(name) <= 100 or icon not in ICONS or not re.fullmatch('#[a-fA-F0-9]{6}', color)
                 or not 1 <= len(sizes) <= 100 or not all(s.strip() for s in sizes.split(','))
-                or (form.get('parent') and (not parent or parent.parent_id or parent == row
-                    or (row and any(c.parent_id == row.id for c in rows))))):
+                or (form.get('parent') and (not parent or parent.parent_ids or parent == row
+                    or (row and any(row.id in c.parent_ids for c in rows))))):
             abort(400)
         if action == 'create':
             row = Category(position=max((c.position for c in rows), default=-1)+1)
             db.session.add(row)
         elif row.name != name:
             Product.query.filter_by(category=row.name).update({Product.category: name})
+        if row.catalog_key in ROOTS and (parent or form.getlist('department')):
+            abort(400)
+        if 'edit_departments' in form:
+            roots = {str(c.id):c for c in rows if c.catalog_key in ROOTS}
+            selected = form.getlist('department')
+            if any(key not in roots for key in selected):
+                abort(400)
+            row.departments = [roots[key] for key in dict.fromkeys(selected)]
         row.name, row.icon, row.color, row.sizes = name, icon, color, sizes
         row.parent_id = parent.id if parent else None
     else:
