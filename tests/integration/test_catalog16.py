@@ -111,6 +111,10 @@ def test_mobile_seed_catalog(live_shop, chromium_page):
     assert page.locator('.product-card').count() >= 240
     assert page.locator('.deal strong').inner_text().count(':') == 2
     assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
-    page.locator('nav.departments a').filter(has_text='جوراب').click()
+    assert page.locator('nav.departments a').count() == 4
+    assert page.locator('nav.departments .chip').count() == 0
+    page.click('#hamburger')
+    page.locator('#menu summary').filter(has_text='اکسسوری').click()
+    page.locator('#menu a').filter(has_text='جوراب').click()
     assert page.locator('.product-card').count() == 20
     assert page.locator('.product-visual img').first.evaluate('async img => { await img.decode(); return img.naturalWidth }') > 150

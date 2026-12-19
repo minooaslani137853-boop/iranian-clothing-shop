@@ -16,10 +16,10 @@
 {% endfor %}</div>
 <div class="category-band"><h2 id="categories">دسته‌بندی کالاها</h2>
 <nav class="departments">
-{% for name in options.category %}
+{% for name in options.category[:4] %}
 {% set src = media.get(category_slot(name)) %}
-<a href="{{ url_for('shop.products',category=name,_anchor='catalog') }}" class="{{ 'tile' if loop.index<=4 else 'chip' }}">
-{% if src %}<img src="{{ src }}" alt="">{% elif loop.index<=4 %}<svg class="outline" viewBox="0 0 24 24"><path d="{{ icons.get(name,icons['عمومی']) }}"/></svg>{% endif %}
+<a href="{{ url_for('shop.products',category=name,_anchor='catalog') }}" class="tile">
+{% if src %}<img src="{{ src }}" alt="">{% else %}<svg class="outline" viewBox="0 0 24 24"><path d="{{ icons.get(name,icons['عمومی']) }}"/></svg>{% endif %}
 <span>{{ name }}　←</span></a>
 {% endfor %}
 </nav></div>
