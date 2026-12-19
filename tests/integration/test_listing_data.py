@@ -40,7 +40,7 @@ def test_upgrade_listing_twice(app):
         assert row.size_chart == {'S':['40']}
         row.listing = dict(guide='کت زمستانی')
         db.session.commit()
-    assert Category.query.one().listing['guide'] == 'کت زمستانی'
+    assert Category.query.filter_by(name='کت').one().listing['guide'] == 'کت زمستانی'
 
 
 def test_best_uses_confirmed_sales(app):

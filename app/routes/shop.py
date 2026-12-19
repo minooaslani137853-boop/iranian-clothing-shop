@@ -1,7 +1,8 @@
 """Persian storefront and session authentication."""
 from app.services.catalog import ordered, hidden, visible, ICONS
+from app.services.departments import ROOTS, menu, expanded_names, belongs
 from app.services.product import MEASUREMENTS, chart_rows, item_info, product_options, related
-from app.services.sizes import persian, size_options
+from app.services.sizes import persian, size_options, split_sizes
 from app.services.offer import public_offer
 from app.services.editorial import details, ITEM_FIELDS, color_posts, color_target
 import hmac
@@ -110,7 +111,13 @@ def products():
     enabled = db.and_(Product.is_active.is_(True), Product.category.not_in(disabled))
     categories = {c.name: c for c in ordered() if c.name not in disabled}
     current = categories.get(filters['category'])
-    parent = next((c for c in categories.values() if current and c.id == current.parent_id), None)
+    parents = [c for c in categories.values() if current and c.id in current.parent_ids]
+    department = categories.get(request.args.get('department'))
+    if current and current.catalog_key in ROOTS:
+        department = current
+    elif department not in parents or department.catalog_key not in ROOTS:
+        department = None
+    parent = department if department in parents else (parents[0] if len(parents)==1 else None)
     if current and request.method == 'GET':
         record('category', current.name)
     content = current.listing if current else {}
@@ -129,19 +136,26 @@ def products():
     if bounds.get('min_price', 0) > bounds.get('max_price', 9223372036854775807):
         error = 'حداقل قیمت نباید بیشتر از حداکثر باشد.'
     groups = {}
-    rows = list(db.session.scalars(db.select(Product).where(enabled).order_by(Product.id)))
+    query = db.select(Product).where(enabled).order_by(Product.id).options(db.selectinload(Product.extra_categories))
+    rows = list(db.session.scalars(query))
     for row in rows:
         groups.setdefault(row.model_key, []).append(row)
     names = {p.category for p in rows if p.category}
-    parents = {categories[n].parent_id for n in names if n in categories}
-    options = dict(category=[n for n,c in categories.items() if n in names or c.id in parents] + sorted(names - categories.keys()))
-    children = [c.name for c in categories.values() if current and c.parent_id == current.id]
+    names.update(c.name for p in rows for c in p.extra_categories if c.name in categories)
+    used_parents = {pid for n in names if n in categories for pid in categories[n].parent_ids}
+    options = dict(category=[n for n,c in categories.items() if c.catalog_key or n in names or c.id in used_parents]
+                   + sorted(names - categories.keys()))
+    children = [c.name for c in categories.values() if current and current.id in c.parent_ids]
+    parent_ids = {parent.id} if parent else {c.id for c in parents}
     related = [c.name for c in categories.values() if c != current and
-               c.parent_id == (current.parent_id if current else None)]
+               (c.parent_ids & parent_ids if parent_ids else not c.parent_ids)]
     related.extend(sorted(names - categories.keys() - {filters['category']}))
     if filters['category']:
-        allowed = [filters['category']] + ([] if request.args.get('exact') else children)
-        rows = [p for p in rows if p.category in allowed]
+        selected_names = [filters['category']] + ([] if request.args.get('exact') else children)
+        allowed = expanded_names(categories, selected_names) - disabled
+        rows = [p for p in rows if belongs(p, allowed)]
+        if department:
+            rows = [p for p in rows if p.gender in ('', 'یونیسکس', department.catalog_key)]
     ceiling = max([1, *bounds.values(), *(p.final_price for p in rows)])
     if filters['q']:
         term = normalize(filters['q'])
@@ -164,7 +178,7 @@ def products():
     return render_template('products.html', groups=groups, looks=looks, products=products, categories=categories,
                            icons=ICONS, options=options, promo=public_offer(), home=home, recent={p.id for p in rows[-4:]},
                            filters=filters, error=error, facets=FACETS, counts=counts, ceiling=ceiling,
-                           specs=specs, children=children, related=related, parent=parent, content=content,
+                           specs=specs, children=children, related=related, parent=parent, department=department, content=content,
                            title=content.get('title') or filters['category'], body=content.get('description'),
                            total=len(cards), shown=shown, schema=schema), 400 if error else 200
 
@@ -205,13 +219,15 @@ def product_detail(product_id):
     from app.services.outfits import outfits
     reviews = Review.query.filter(Review.product_id.in_([p.id for p in variants])).order_by(Review.id.desc()).all()
     rating = sum(r.stars for r in reviews) / len(reviews) if reviews else None
-    options = product_options(variants, product)
     category = Category.query.filter_by(name=product.category).first()
+    defaults = split_sizes(category.sizes) if category and category.catalog_key else None
+    options = product_options(variants, product, defaults)
+    extras = [c for c in product.extra_categories if c.name not in hidden()]
     return render_template(
         'product.html', similar=similar, outfit=outfit, looks=outfits(catalog, product), collections=collections,
         groups=groups, info=info, selected=selected, remaining=remaining,
         available=any(p.stock for p in same_color), fields=ITEM_FIELDS, recent=set(),
-        gallery=gallery, product=product, variants=variants, reviews=reviews, rating=rating,
+        gallery=gallery, product=product, variants=variants, reviews=reviews, rating=rating, extras=extras,
         choices=options, chart=chart_rows(category, options), measurements=MEASUREMENTS,
         has_chart=bool(category and category.size_chart), model_id=min(p.id for p in variants),
         multi=len({p.size for p in variants}) > 1)
@@ -351,7 +367,16 @@ def storefront():
 
     store = details()
     has_branches = any(value for key, value in store.items() if key.startswith("branch-"))
-    return dict(size_options=size_options, persian=persian, ordered_images=ordered_images, upload_slots=upload_slots, product_gallery=product_gallery, color_photo=color_photo, color_target=color_target, store=store, has_branches=has_branches, alternate=alternate, media=media, category_slot=category_slot, picture=picture,
+    # Error templates must also render while a legacy store awaits upgrade-db.
+    from sqlalchemy import inspect
+    schema = inspect(db.session.connection())
+    ready = schema.has_table('category') and any(
+        c['name'] == 'catalog_key' for c in schema.get_columns('category'))
+    all_categories = ordered() if ready else []
+    inactive = hidden(all_categories)
+    return dict(department_menu=menu([c for c in all_categories if c.name not in inactive]),
+                installed_departments=any(c.catalog_key in ROOTS for c in all_categories),
+                category_icons=ICONS, size_options=size_options, persian=persian, ordered_images=ordered_images, upload_slots=upload_slots, product_gallery=product_gallery, color_photo=color_photo, color_target=color_target, store=store, has_branches=has_branches, alternate=alternate, media=media, category_slot=category_slot, picture=picture,
                 bag_count=sum(i.quantity for i in cart.items) if cart else 0,
                 bag_total=total(cart) if cart else 0)
 

@@ -19,8 +19,8 @@
 {% for name in options.category %}
 {% set src = media.get(category_slot(name)) %}
 <a href="{{ url_for('shop.products',category=name,_anchor='catalog') }}" class="{{ 'tile' if loop.index<=4 else 'chip' }}">
-{% if src %}<img src="{{ src }}" alt="">{% elif loop.index<=4 %}<svg class="outline" viewBox="0 0 24 24"><path d="{{ icons.get(name,icons['عمومی']) }}"/></svg>{% endif %}
-<span>{{ name }}　←</span></a>
+{% if src %}<img src="{{ src }}" alt="">{% elif loop.index<=4 %}<svg class="outline" viewBox="0 0 24 24"><path d="{{ icons.get(categories[name].icon if categories.get(name) else name,icons['عمومی']) }}"/></svg>{% endif %}
+<span>{% if categories.get(name) and categories[name].catalog_key and loop.index>4 %}{% with cat=categories[name] %}{% include 'category_icon.html' %}{% endwith %}{% endif %}{{ name }}　←</span></a>
 {% endfor %}
 </nav></div>
 {% for heading,items in [('محصولات جدید',home.latest),('پرفروش‌ها',home.best)] %}

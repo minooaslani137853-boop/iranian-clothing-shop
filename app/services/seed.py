@@ -36,11 +36,14 @@ def seed():
             rows.append(row)
             db.session.add(row)
         row.family = i
-        row.sizes = sizes
+        if not row.catalog_key:
+            row.sizes = sizes
     db.session.flush()
     existing = {key for key, in db.session.query(SeedEntry.key)}
     added = 0
     for c in rows:
+        if c.catalog_key and c.family is None:
+            continue  # No sample inventory for department roots or new empty categories.
         i = c.family
         if i is None:
             i = next((k for k, f in enumerate(FAMILIES) if f[0] in c.name or f[0] == c.icon), 8)

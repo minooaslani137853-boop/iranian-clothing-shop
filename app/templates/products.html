@@ -2,7 +2,7 @@
 {% block content %}
 {% if home %}{% include 'home.html' %}{% endif %}
 {% set name = filters.category or 'انتخاب‌های شما' %}
-{% set clear = url_for('shop.products',category=filters.category or none,sort=request.args.sort or 'special',_anchor='catalog') %}
+{% set clear = url_for('shop.products',category=filters.category or none,department=request.args.department or none,sort=request.args.sort or 'special',_anchor='catalog') %}
 <div id="catalog">
 <script type="application/ld+json">{{ schema|tojson }}</script>
 <p class="eyebrow">کاتالوگ پوشه</p>
@@ -20,7 +20,7 @@
 <div class="listing">
 <aside>
 <form method="get" class="filters" id="refine">
-{% for key in ['category','saved','exact'] if request.args.get(key) %}<input type="hidden" name="{{ key }}" value="{{ request.args[key] }}">{% endfor %}
+{% for key in ['category','department','saved','exact'] if request.args.get(key) %}<input type="hidden" name="{{ key }}" value="{{ request.args[key] }}">{% endfor %}
 <label for="q">جستجوی محصول</label><input id="q" name="q" placeholder="نام یا توضیح لباس…" value="{{ filters.q }}">
 <details class="drawer" open><summary>فیلترها</summary>
 <div>
@@ -51,7 +51,7 @@
 </form>
 {% for heading,names in [('زیردسته‌ها',children),('دسته‌های مرتبط',related)] if names %}
 <details class="relations" open><summary>{{ heading }}</summary>
-{% for n in names %}<a href="{{ url_for('shop.products',category=n,_anchor='catalog') }}">{{ n }}</a> {% endfor %}
+{% for n in names %}<a href="{{ url_for('shop.products',category=n,department=(department.name if department and categories.get(n) and department.id in categories[n].parent_ids else none),_anchor='catalog') }}">{% if categories.get(n) %}{% with cat=categories[n] %}{% include 'category_icon.html' %}{% endwith %}{% endif %}{{ n }}</a> {% endfor %}
 </details>{% endfor %}
 </aside>
 <div id="results" aria-live="polite">
