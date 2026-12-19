@@ -14,6 +14,7 @@ from sqlalchemy.exc import IntegrityError
 from werkzeug.security import check_password_hash, generate_password_hash
 
 from app.extensions import db
+from app.services.interests import record, leave_guest
 from app.models import Product, User, Review, Category
 
 shop = Blueprint('shop', __name__)
@@ -64,6 +65,7 @@ def register():
                 error = 'این ایمیل قبلاً ثبت شده است.'
             else:
                 cart_id = session.get('cart_id')
+                leave_guest()
                 session.clear()
                 if cart_id:
                     session['cart_id'] = cart_id
@@ -82,6 +84,7 @@ def login():
         valid = check_password_hash(user.password_hash if user else DUMMY_HASH, password) if len(password) <= 128 else False
         if user and valid:
             cart_id = session.get('cart_id')
+            leave_guest()
             session.clear()
             if cart_id:
                 session['cart_id'] = cart_id
@@ -93,6 +96,7 @@ def login():
 
 @shop.post('/logout')
 def logout():
+    leave_guest()
     session.clear()
     return redirect(url_for('shop.products'))
 
@@ -107,6 +111,8 @@ def products():
     categories = {c.name: c for c in ordered() if c.name not in disabled}
     current = categories.get(filters['category'])
     parent = next((c for c in categories.values() if current and c.id == current.parent_id), None)
+    if current and request.method == 'GET':
+        record('category', current.name)
     content = current.listing if current else {}
     error = None
     bounds = {}
@@ -173,6 +179,8 @@ def product_detail(product_id):
         return render_template('card.html', product=product, specs={product.id: item_info(product)}, recent=set(recent),
                                shelf=request.args.get('shelf') == '1', promo=public_offer(),
                                groups={product.model_key: variants})
+    if request.method == 'GET':
+        record('view', product.id)
     from app.models import CartItem
     same_color = sorted((p for p in variants if p.color == product.color), key=lambda p: p.id)
     # Catalog links ask for a choice. A direct link to a specific secondary SKU
@@ -220,6 +228,7 @@ def bad_request(_error):
 def save(pid):
     Product.query.filter(Product.id == pid, Product.is_active, Product.category.not_in(hidden())).first_or_404()
     saved = session.get('saved', [])
+    record('unfavorite' if pid in saved else 'favorite', pid)
     session['saved'] = [i for i in saved if i != pid] if pid in saved else (saved + [pid])[-100:]
     return redirect(url_for('shop.product_detail', product_id=pid))
 
@@ -252,7 +261,7 @@ def info(page):
     }
     if page not in pages:
         abort(404)
-    return render_template('info.html', title=pages[page][0], body=pages[page][1])
+    return render_template('info.html', title=pages[page][0], body=pages[page][1], page=page)
 
 
 @shop.post('/newsletter')

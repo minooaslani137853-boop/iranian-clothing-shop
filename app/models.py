@@ -185,3 +185,10 @@ class SpecificationList(db.Model):
     blend = db.Column(db.Text, nullable=False, default='')
     revision = db.Column(db.Integer, nullable=False, default=1)
     __mapper_args__ = {'version_id_col': revision}
+
+
+class StyleHistory(db.Model):
+    """Existence of this record represents explicit consent."""
+    owner = db.Column(db.Text, primary_key=True)
+    events = db.Column(db.JSON, nullable=False, default=list)
+    updated = db.Column(db.Text, nullable=False, default=utc_now, onupdate=utc_now)

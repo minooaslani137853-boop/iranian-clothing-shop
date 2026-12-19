@@ -44,3 +44,27 @@ def style():
     return jsonify(mode=mode, answer=answer, items=[
         dict(name=f'{p.name} · {p.color} {p.size}', url=url_for('shop.product_detail', product_id=p.id))
         for p in chosen])
+
+
+@stylist.post('/style/privacy')
+def privacy():
+    from flask import redirect, flash
+    from app.services.interests import enable, forget, prune_guests
+    action = request.form.get('action')
+    if action == 'accept':
+        prune_guests()
+        enable()
+        flash('پیشنهادهای شخصی فعال شدند.')
+    elif action in ('decline', 'clear'):
+        forget()
+        flash('ثبت رفتار خاموش است و تاریخچهٔ پیشنهادها پاک شد.')
+    else:
+        abort(400)
+    return redirect(url_for('shop.info', page='privacy') if request.form.get('privacy')
+                    else url_for('stylist.style'))
+
+
+@stylist.app_template_global()
+def style_consent():
+    from app.services.interests import history
+    return history() is not None
