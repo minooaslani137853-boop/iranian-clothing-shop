@@ -52,6 +52,8 @@ def test_shared_category_purchase(live_shop,chromium_page,width):
             page.click('#hamburger')
         menu=page.locator('#menu details').nth(i)
         menu.locator('summary').click()
+        if width==390:
+            assert page.locator('#menu').bounding_box()['width'] >= width * .85
         expect(menu.locator('svg.category-mark')).to_have_count(20 if not i else 15)
         assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
         if not i:
