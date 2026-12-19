@@ -20,6 +20,20 @@ FAMILIES = [
     ('پالتو', 'پالتو زمستانی', WEAR, 2150, 'آستر نرم و پارچهٔ گرم برای پوشیدن روی بافت در روزهای سرد.', 'M8 3h8l5 4v10h-4v4H7v-4H3V7zM8 3l6 9v9m2-18-4 6'),
 ]
 ICONS = {name: path for name, *_, path in FAMILIES}
+ICONS.update({
+    'زنانه': 'M9 3h6l2 5-2 4 5 9H4l5-9-2-4zM9 12h6',
+    'مردانه': 'M8 3h8l5 4-3 5-2-1v10H8V11l-2 1-3-5zM8 3l4 5 4-5M12 8v13',
+    'تاپ': 'M7 3h3q2 6 4 0h3v6l2 2-1 10H6L5 11l2-2z',
+    'تی‌شرت': ICONS['تیشرت'],
+    'بلوز': 'M8 4h8l5 4v10h-4V9l1 12H6L7 9v9H3V8zM8 4q4 6 8 0',
+    'هودی و سوییشرت': 'M8 7Q8 1 12 2q4-1 4 5l5 3v9h-4v3H7v-3H3v-9zM8 7l4 3 4-3M8 19l2-4h4l2 4z',
+    'ژاکت و کت': 'M9 3h6l6 4v13h-4V9v12H7V9v11H3V7zM9 3l3 9 3-9M12 12v9',
+    'شلوار جین': 'M6 3h12l2 18h-6l-2-10-2 10H4zM6 6h12M6 10q4 0 4-4M18 10q-4 0-4-4M12 6v4',
+    'دامن': 'M8 4h8l5 16H3zM7 8h10M11 8 9 20M13 8l2 12',
+    'لباس ورزشی': 'M9 3h6l6 4-2 5-3-1v10H8V11l-3 1-2-5zM9 3l3 4 3-4M9 17l6-6M9 20l6-6',
+    'لباس راحتی': 'M8 4h8l5 4-2 4-2-1v9H7v-9l-2 1-2-4zM9 4l3 5 3-5M12 9v11M14 12h2v3h-2z',
+    'کفش': 'M3 8h4l3 3 4-4 3 5 5 3v4H2zM2 16h20M12 10l2 2M15 9l2 2',
+})
 ICONS['عمومی'] = 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z'
 
 
@@ -30,7 +44,8 @@ def ordered():
 def hidden():
     rows = ordered()
     disabled = {c.id for c in rows if not c.active}
-    return {c.name for c in rows if c.id in disabled or c.parent_id in disabled}
+    return {c.name for c in rows if c.id in disabled or
+            (c.parent_ids and c.parent_ids <= disabled)}
 
 
 def visible(product):
