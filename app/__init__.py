@@ -43,12 +43,7 @@ def create_app(config=None):
     @app.cli.command('init-db')
     def init_db():
         """Create missing tables without deleting existing data."""
-        db.create_all()
-        from app.services.departments import install_categories
-        from app.services.catalog import register_existing
-        register_existing()
-        install_categories()
-        db.session.commit()
+        click.get_current_context().invoke(upgrade_db)
         click.echo('Database initialized.')
 
     from app.routes.shop import shop

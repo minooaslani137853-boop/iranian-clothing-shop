@@ -367,7 +367,12 @@ def storefront():
 
     store = details()
     has_branches = any(value for key, value in store.items() if key.startswith("branch-"))
-    all_categories = ordered()
+    # Error templates must also render while a legacy store awaits upgrade-db.
+    from sqlalchemy import inspect
+    schema = inspect(db.session.connection())
+    ready = schema.has_table('category') and any(
+        c['name'] == 'catalog_key' for c in schema.get_columns('category'))
+    all_categories = ordered() if ready else []
     inactive = hidden(all_categories)
     return dict(department_menu=menu([c for c in all_categories if c.name not in inactive]),
                 installed_departments=any(c.catalog_key in ROOTS for c in all_categories),
