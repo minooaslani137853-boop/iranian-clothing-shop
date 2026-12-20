@@ -1,39 +1,88 @@
 {% extends "base.html" %}
 {% block content %}
-<section class="panel stylist">
-<p class="eyebrow">{{ 'هوش مصنوعی · متن سؤال، سه نوبت اخیر همین صفحه، گزینه‌های کالا و تخمین سایز برای مدل ارسال می‌شوند. اطلاعات شخصی ننویسید.' if enabled else 'حالت قانون‌محور · بدون اتصال به مدل' }}</p>
-<h1>چی بپوشم؟</h1>
-<p>از کمدت شروع کنیم. برای چه موقعیتی لباس می‌خوای و چه رنگی دوست داری؟</p>
-<div class="actions"><button type="button" class="button-quiet" id="track-order">پیگیری سفارش</button>
-<small>گفت‌وگو با تیم پشتیبانی پوشه</small></div>
-<div id="answers" role="log" aria-live="polite"></div>
-<div class="actions prompts">
-{% for text in ['یک ست روزمره پیشنهاد بده','سایزم چیست؟','ست رنگ','ارزان‌ترین قیمت','چه مدلی برای مهمانی مناسبه؟'] %}
-<button type="button" class="button-quiet">{{ text }}</button>
-{% endfor %}
-</div>
-<form class="stack" id="style-form" method="post">
-<input type="hidden" name="csrf_token" value="{{ session.csrf_token }}">
-<div class="style-select">
-<label>محصول مورد نظر<select name="focus"><option value="">انتخاب محصول</option>
-{% for p in catalog %}<option value="{{ p.id }}">{{ p.name }} · {{ p.color }} {{ p.size }}</option>{% endfor %}
-</select></label>
-<label>ست رنگ<select name="tone"><option value="">انتخاب رنگ</option>
-{% for color in colors %}<option>{{ color }}</option>{% endfor %}
-</select></label>
-</div>
-<fieldset class="actions"><legend>تخمین سایز بزرگسال (اختیاری)</legend>
-<label>قد به سانتی‌متر<input name="height" type="number" min="130" max="220"></label>
-<label>وزن به کیلوگرم<input name="weight" type="number" min="35" max="200"></label>
-<label>فرم لباس<select name="fit"><option value="0">معمولی</option><option value="-1">جذب</option><option value="1">آزاد</option></select></label>
-</fieldset>
-<div class="composer"><label>سؤال شما<input name="question" maxlength="400" placeholder="برای مهمانی تابستان با آبی چه بپوشم؟"></label>
-<button>ارسال</button></div></form>
-<button type="button" id="clear-style" class="button-quiet" hidden>گفت‌وگوی تازه</button>
-
-{% if not enabled %}<p class="muted">{{ demo_label }}</p>{% endif %}
+<link rel="stylesheet" href="/static/css/style.css">
+<section class="stylist" dir="rtl">
+  <div class="chat">
+    <div class="chat-head">
+      <b class="avatar" aria-hidden="true">پ</b>
+      <div><h1>دستیار استایل پوشه</h1>
+        <small class="online">آنلاین</small>
+        <small class="mode">{{ 'با هوش مصنوعی' if enabled else 'حالت نمایشی' }}</small>
+      </div>
+      <button id="clear-style" class="button-quiet" aria-label="گفتگوی جدید">＋ <span>گفتگوی جدید</span></button>
+      <button class="mobile button-quiet" id="profile-open" aria-label="سایز و علایق من">☰</button>
+    </div>
+    <div class="thread" tabindex="0" aria-label="گفتگو">
+      <div class="welcome">
+        <strong>سلام، چی بپوشیم؟</strong>
+        <p>برای چه موقعیتی لباس می‌خوای؟ از رنگ دلخواهت بگو یا با دکمهٔ + یک محصول بفرست.</p>
+      </div>
+      <div class="prompts">
+        {% for text in ['ست پیشنهادی برای من','کمک در انتخاب سایز','چه رنگی با این بپوشم؟','لباس مهمانی','هدیه'] %}
+        <button class="button-quiet">{{ text }}</button>
+        {% endfor %}
+      </div>
+      {% if looks %}<details id="inspiration"><summary>ست‌های پیشنهادی پوشه</summary>{% include 'looks.html' %}</details>{% endif %}
+      <div id="answers" role="log" aria-live="polite"></div>
+    </div>
+    <div class="write">
+      <button id="attached" class="button-quiet" hidden></button>
+      <div class="entry">
+        <button id="attach" class="button-quiet" aria-label="پیوست محصول" aria-haspopup="dialog">＋</button>
+        <form id="style-form" method="post">
+          <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}">
+          <input name="question" maxlength="400" aria-label="سؤال شما" placeholder="دربارهٔ استایلت بپرس…" autocomplete="off">
+          <button aria-label="ارسال">↑</button>
+        </form>
+      </div>
+      <button id="track-order">پیگیری سفارش</button>
+      <small>{{ 'اطلاعات شخصی ننویسید.' if enabled else 'پیشنهادهای قانون‌محور' }}</small>
+    </div>
+  </div>
+  <aside id="profile">
+    <button class="mobile button-quiet" aria-label="بستن پنل">×</button>
+    <form id="measure">
+      <h2>سایز من</h2>
+      <small>برای تخمین سایز بزرگسال · اختیاری</small>
+      <div><label>قد (سانتی‌متر)<input type="number" name="height" min="130" max="220" placeholder="۱۷۰"></label>
+      <label>وزن (کیلوگرم)<input type="number" name="weight" min="35" max="200" placeholder="۶۵"></label></div>
+      <label>فیت دلخواه<select name="fit"><option value="0">معمولی</option><option value="-1">جذب</option><option value="1">آزاد</option></select></label>
+      <button>ذخیره در این مرورگر</button>
+      <small role="status"></small>
+    </form>
+    <section>
+      <h2>علایق من</h2>
+      <a href="/products?saved=1">♡　محصولات مورد علاقه</a>
+      <details><summary>حریم خصوصی و مدیریت تاریخچه</summary>
+        <p>{{ 'متن سؤال، سه نوبت اخیر، گزینه‌های کالا و تخمین سایز برای مدل ارسال می‌شوند.' if enabled else demo_label }}</p>
+        <button id="forget-size" class="button-quiet">حذف اندازه‌های ذخیره‌شده</button>
+        {% include 'consent.html' %}
+      </details>
+    </section>
+  </aside>
+  <dialog id="drawer" aria-label="سایز و علایق من"></dialog>
+  <dialog id="picker" aria-label="پیوست محصول">
+    <form method="dialog"><button class="button-quiet" aria-label="بستن">×</button></form>
+    <h2>پیوست محصول</h2>
+    <input type="search" autofocus placeholder="نام محصول، رنگ یا سایز" aria-label="جستجوی محصول">
+    <p role="status"></p>
+    {% for p in catalog %}
+    <button class="choice button-quiet" data-id="{{ p.id }}" data-model="{{ p.model_key }}" data-color="{{ p.color }}">
+      <img loading="lazy" alt="" src="{{ picture(p) or url_for('shop.outline', category=p.category) }}">{{ p.name }} · {{ p.color }} {{ p.size }}
+    </button>
+    {% endfor %}
+  </dialog>
+  <template id="product-template">
+    <div class="suggestion">
+      <img alt=""><strong></strong><div class="colors"></div><small></small><b></b>
+      <form method="post" action="{{ url_for('orders.add_item') }}">
+        <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}">
+        <input type="hidden" name="product_id"><input type="hidden" name="size">
+        <input type="hidden" name="color"><input type="hidden" name="quantity" value="1">
+        <button>افزودن به سبد</button> <a>مشاهده</a>
+      </form>
+    </div>
+  </template>
 </section>
-{% include 'consent.html' %}
-{% if looks %}<h2>ست‌های پیشنهادی پوشه</h2>{% include 'looks.html' %}{% endif %}
 <script defer src="/static/js/style.js"></script>
 {% endblock %}

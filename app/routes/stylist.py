@@ -57,7 +57,7 @@ def intent(q):
 def reply(mode, answer, chosen=(), looks=(), tracking=False, base=''):
     from app.routes.shop import storefront
     picture = storefront()['picture']
-    items = [dict(name=f'{p.name} · {p.color} {p.size}', url=url_for('shop.product_detail', product_id=p.id),
+    items = [dict(id=p.id, color=p.color, size=p.size, name=f'{p.name} · {p.color} {p.size}', url=url_for('shop.product_detail', product_id=p.id),
                   photo=picture(p) or url_for('shop.outline', category=p.category),
                   price=p.final_price, match=harmony(base,p.color)) for p in chosen]
     return jsonify(mode=mode, answer=answer, items=items, tracking=tracking,
@@ -205,3 +205,8 @@ def privacy():
 def style_consent():
     from app.services.interests import history
     return history() is not None
+
+
+@stylist.get('/health/ai')
+def ai_health():
+    return jsonify(status='فعال' if provider_for(current_app.config) else 'غیرفعال')

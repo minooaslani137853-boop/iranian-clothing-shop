@@ -1,0 +1,90 @@
+main:has(.stylist){max-width:1320px;margin:auto;padding:20px 3vw}
+.stylist{display:grid;grid-template-columns:minmax(0,1fr) 285px;gap:22px;font-size:15px}
+.chat,#profile>form,#profile>section,.stylist dialog{background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:22px;box-shadow:0 10px 32px #00000006}
+.chat{display:grid;grid-template-rows:auto minmax(0,1fr) auto;height:max(520px,calc(100dvh - 164px));overflow:hidden;min-width:0}
+.chat>*{min-width:0}
+.chat-head,.entry,#style-form,.prompts,.colors,.choice{display:flex;align-items:center;gap:10px}
+.chat-head{padding:16px 22px;border-bottom:1px solid var(--line)}
+.chat-head h1,.stylist h2{font-size:1.13rem;margin:0;font-weight:850}
+.avatar{display:grid;place-items:center;width:48px;height:48px;border-radius:50%;background:var(--accent);color:white;font-size:26px}
+.online:before{content:'';display:inline-block;width:8px;height:8px;border-radius:100%;background:#20ac73;margin-left:5px}
+.mode{margin-right:8px;background:var(--sand);padding:2px 9px;border-radius:18px}
+.stylist small,#profile details{color:var(--muted);font-size:13px}
+.stylist button,.stylist input,.stylist select,.stylist input[type=submit]{border-radius:12px;font-size:14px}
+.stylist button:disabled{opacity:.55;cursor:wait}
+.stylist button.button-quiet:hover{background:var(--sand);border-color:var(--ink)}
+#clear-style{margin-inline-start:auto}
+.thread{overflow:auto;padding:clamp(14px,3vw,36px);background:linear-gradient(160deg,var(--sand),var(--paper) 65%)}
+.welcome,.stylist #answers>article{background:var(--paper);border:1px solid var(--line);border-radius:20px 5px 20px 20px;padding:16px 20px;width:fit-content;max-width:100%;margin:0 0 16px}
+.welcome strong{font-size:1.22rem}
+.welcome p,.answer p{margin:4px 0}
+.stylist .prompts{flex-wrap:wrap;gap:8px}
+.stylist .prompts button{padding:8px 14px;font-size:13px}
+.stylist .prompts button:hover{border-color:var(--accent)}
+.stylist summary{cursor:pointer;padding:12px 0;font-weight:650}
+#inspiration{margin-top:16px}
+.stylist #answers .my-message{margin:18px auto 10px 0;padding:10px 16px;border-radius:18px 18px 18px 4px;background:var(--ink);color:var(--paper)}
+.stylist #answers>article:has(.products-rail,.looks){width:100%}
+.stylist .looks,.products-rail{display:flex;overflow-x:auto;gap:12px;scroll-snap-type:x proximity;padding:10px 0}
+.stylist .look,.suggestion,#answers article.look{flex:0 0 min(94%,480px);scroll-snap-align:start;border:1px solid var(--line);border-radius:16px;background:var(--paper);padding:14px;margin:0}
+.stylist .look-items{grid-template-columns:repeat(auto-fit,minmax(86px,1fr))}
+.stylist .look-items img,.suggestion img{border-radius:10px}
+.suggestion{flex-basis:min(95%,230px);font-size:14px;display:grid;gap:6px;min-width:0}
+.suggestion img{width:100%;height:150px;object-fit:contain;background:var(--sand)}
+.suggestion button{padding:8px;margin-left:6px}
+.colors span{width:15px;height:15px;border-radius:50%;border:1px solid #8886}
+.colors{flex-wrap:wrap;gap:5px}
+.write{padding:8px 20px;text-align:center}
+.entry{border:1px solid var(--line);padding:7px;border-radius:30px}
+.entry:focus-within{border-color:var(--ink)}
+#style-form,#style-form input{flex:1;min-width:0}
+#style-form input{border:0;padding:4px;background:transparent}
+#attach,#style-form button,.stylist .mobile{border-radius:50%;width:42px;height:42px;padding:0;font-size:22px;flex-shrink:0}
+#track-order{background:none;color:var(--ink);font-size:13px;padding:5px 10px;text-decoration:underline}
+#attached{margin-bottom:6px}
+#profile{overflow:auto;max-height:max(520px,calc(100dvh - 164px))}
+#profile>form,#profile>section{padding:20px;margin-bottom:16px}
+#measure{display:grid;gap:12px}
+#measure div{display:flex;gap:10px}
+#measure label{font-size:13px}
+#measure input,#measure select{margin-top:4px;padding:8px}
+#profile details{margin-top:12px;border-top:1px solid var(--line)}
+#profile section>a{display:block;margin-top:12px;font-size:14px}
+#profile .style-privacy{padding:0;margin:12px 0;border:none}
+.stylist dialog{width:min(440px,94vw);max-height:85dvh;padding:18px}
+.stylist dialog::backdrop{background:#0007}
+#picker form,#profile>.mobile{float:left}
+#picker input{margin:16px 0}
+#picker .choice{width:100%;padding:6px;margin:6px 0}
+.choice img{width:54px;height:60px;object-fit:contain}
+.stylist [hidden],.stylist .mobile,body:has(.stylist) :is(#widget:not([open]),.up){display:none}
+@keyframes arrive{from{opacity:0;transform:translateY(7px)}}
+@keyframes pulse{to{opacity:.45}}
+@media(prefers-reduced-motion:no-preference){
+ .my-message,#answers>article,#drawer[open]{animation:arrive .22s ease-out}
+ .typing{animation:pulse .6s infinite alternate}
+}
+@media(max-width:760px){
+ main:has(.stylist){padding:0;width:100%}
+ .stylist{display:block;font-size:14px}
+ .stylist .mobile{display:block}
+ .chat{height:calc(100dvh - 64px);border:0;border-radius:0}
+ .chat-head{gap:7px;padding:10px}
+ .chat-head h1{font-size:1rem}
+ .avatar{width:39px;height:39px}
+ #clear-style{font-size:20px;padding:4px 9px;border-radius:50%}
+ #clear-style span,body:has(.stylist) .bar{display:none}
+ .write{padding:6px 12px}
+ .stylist .prompts button{padding:7px 10px}
+ .stylist #answers>article,.welcome{padding:12px}
+ #drawer{margin:0 0 0 auto;height:100dvh;max-height:100dvh;border-radius:20px 0 0 20px;padding:10px}
+ #profile{max-height:none}
+}
+.stylist #answers>article:has(.suggestion:only-child):not(:has(.looks)){width:fit-content}
+@media(min-width:1000px){
+ .suggestion:only-child{flex-basis:100%;grid-template-columns:145px 1fr;column-gap:18px}
+ .suggestion:only-child img{grid-row:1/6;height:180px}
+}
+#style-form input:focus{outline:none}
+.entry:focus-within{box-shadow:0 0 0 1px var(--ink)}
+.stylist #answers>article{border-radius:20px 5px 20px 20px}
