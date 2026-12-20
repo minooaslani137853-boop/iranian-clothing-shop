@@ -43,6 +43,8 @@ def test_local_stylist(live_shop,chromium_page,width):
     expect(page.locator('#answers')).to_contain_text('همرنگ')
     assert page.locator('#answers img').last.evaluate('async i=>{await i.decode();return i.naturalWidth}')>0
     page.get_by_role('button',name='پیگیری سفارش',exact=True).click()
+    expect(page.locator("#widget #send")).to_be_visible()
+    page.locator("#widget summary").click()
     expect(page.locator('#answers a[href="/orders"]')).to_be_visible()
     page.locator('.prompts button').first.click()
     expect(page.locator('#answers .look')).to_have_count(2)
@@ -59,3 +61,22 @@ def test_local_stylist(live_shop,chromium_page,width):
     with app.app_context():
         assert StyleHistory.query.count()==0 and CartItem.query.count()==4
     assert not errors and not external
+
+
+def test_free_text_handoff_and_clear(live_shop, chromium_page):
+    app, url = live_shop
+    page = chromium_page
+    page.goto(url + '/style')
+    page.fill('#style-form [name=question]', 'مرسوله من کجاست؟')
+    page.click('#style-form button')
+    expect(page.locator('#widget #send')).to_be_visible()
+    expect(page.locator('#send [name=body]')).to_have_value('')
+    page.locator('#widget summary').click()
+    page.click('#clear-style')
+    expect(page.locator('#answers')).to_be_empty()
+    page.goto(url + '/orders')
+    page.click('main [data-support]')
+    expect(page.locator('#widget #send')).to_be_visible()
+    page.locator('#widget summary').click()
+    page.click('footer [data-support]')
+    expect(page.locator('#widget #send')).to_be_visible()

@@ -25,11 +25,11 @@ def support_topic(text):
     compact = re.sub(r'[\W_]+', '', normalize(text))
     return any(word in compact for word in (
         'سفارش', 'پیگیری', 'رهگیری', 'ردگیری', 'پرداخت', 'بانک', 'کارتبهکارت', 'پستی',
-        'ارسال', 'نرسید', 'بستم', 'بسته', 'تحویل', 'مرجوع', 'بازگشت', 'برگشت',
+        'ارسال', 'نرسید', 'بستم', 'بسته', 'مرسوله', 'کیمیرسه', 'کیبهدستم', 'تاخیر', 'تأخیر', 'تحویل', 'مرجوع', 'بازگشت', 'برگشت',
         'تعویض', 'پسداد', 'پسبدم', 'لغو', 'پشتیبان', 'پول', 'واریز',
-        'فاکتور', 'خریدم', 'رمز', 'حساب', 'ورود', 'شکایت', 'تراکنش', 'آدرس', 'شماره',
+        'فاکتور', 'وضعیتخرید', 'خریدمکجاست', 'رمز', 'حساب', 'ورود', 'شکایت', 'تراکنش', 'آدرس', 'شماره',
         'order', 'refund', 'tracking', 'shipping', 'payment', 'support', 'return', 'delivery'
-    )) or '@' in text or len(re.findall(r'\d', text)) >= 9
+    )) or '@' in text or bool(re.search(r'[a-zA-Z0-9_-]{32,}', text)) or len(re.findall(r'\d', text)) >= 9
 
 
 def conversation():
@@ -46,8 +46,7 @@ def conversation():
 
 
 def intent(q):
-    for name, words in [
-                        ('size', ('سایز','اندازه','قد و وزن')),
+    for name, words in [('size', ('سایز','اندازه','قد و وزن')),
                         ('price', ('قیمت','چند تومان','گران','ارزان','بودجه','تخفیف')),
                         ('color', ('رنگ','مکمل','همرنگ','خنثی'))]:
         if any(word in q for word in words):
@@ -186,8 +185,7 @@ def style():
 
 @stylist.post('/style/privacy')
 def privacy():
-    from flask import re
-import jsondirect, flash
+    from flask import redirect, flash
     from app.services.interests import enable, forget, prune_guests
     action = request.form.get('action')
     if action == 'accept':

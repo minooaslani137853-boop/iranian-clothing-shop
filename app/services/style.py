@@ -29,15 +29,21 @@ class OpenAIProvider:
             'یک سؤال مشخص بپرس. سایز تقریبی است. به راهنمای محلی وفادار بمان. قیمت، لینک، '
             'وعده موجودی، اطلاعات تماس یا درخواست اطلاعات هویتی ننویس. فقط از گزینه‌های داده‌شده '
             'حداکثر چهار شناسه برگردان. خروجی فقط JSON {"answer":"...", "ids":[1,2]}')
-        payload = dict(model=self.model, max_completion_tokens=1200,
-                       response_format={'type': 'json_object'}, messages=[
+        model = self.model
+        payload = dict(model=model, messages=[
             dict(role='system', content=instruction),
             dict(role='user', content=json.dumps(dict(request=question, options=catalog), ensure_ascii=False))])
+        if 'claude' in model.lower():
+            payload['max_tokens'] = 850
+        else:
+            payload.update(max_completion_tokens=1200, response_format={'type': 'json_object'})
         req = Request(self.base + '/chat/completions', json.dumps(payload).encode(),
                       {'Content-Type': 'application/json', 'Authorization': 'Bearer ' + self.key})
         with build_opener(NoRedirect()).open(req, timeout=22) as response:
             content = json.loads(response.read(65536))['choices'][0]['message']['content']
-        return json.loads(content)
+        if not isinstance(content, str):
+            raise ValueError()
+        return json.loads(content.strip().removeprefix('```json').removesuffix('```').strip())
 
 
 def advice(provider, context, pool):

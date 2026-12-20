@@ -107,6 +107,7 @@ document.addEventListener('click', async event => {
     }
   }
   if (el.matches('[data-support]')) {
+    event.preventDefault()
     el.closest('#preview')?.close()
     document.querySelector('#widget').open = true
     document.querySelector('#send [name=body]').focus({preventScroll:true})
