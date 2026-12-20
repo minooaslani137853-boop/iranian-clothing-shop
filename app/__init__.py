@@ -27,7 +27,7 @@ def create_app(config=None):
     from app.security import install
     install(app)
     if app.testing:
-        app.config.update(AI_API_KEY=None, DISCOUNT_CODE=None)
+        app.config.update(ZHARF_API_KEY=None, AI_API_KEY=None, DISCOUNT_CODE=None)
     if not app.config.get('SECRET_KEY'):
         from secrets import token_hex
         app.config['SECRET_KEY'] = token_hex(32)

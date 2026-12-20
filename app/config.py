@@ -6,6 +6,8 @@ load_dotenv()
 
 
 class Config:
+    ZHARF_API_KEY = os.getenv("ZHARF_API_KEY")
+    ZHARF_MODEL = os.getenv("ZHARF_MODEL", "gpt-5-mini")
     AI_API_KEY = os.getenv("AI_API_KEY")
     AI_MODEL = os.getenv("AI_MODEL", "gpt-4o-mini")
     DISCOUNT_CODE = os.getenv("DISCOUNT_CODE")

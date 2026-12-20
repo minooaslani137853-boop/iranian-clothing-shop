@@ -1,4 +1,5 @@
 import re
+import json
 from random import choice
 from flask import Blueprint, abort, current_app, jsonify, render_template, request, url_for
 
@@ -8,7 +9,7 @@ from app.services.limits import limit
 from app.services.outfits import (COMPLEMENT, NEUTRAL, compose, harmony, inventory,
                                    ranking, size_advice)
 from app.services.sizes import DIGITS
-from app.services.style import COLORS, LOOKS, estimate, provider_for, suggestions
+from app.services.style import COLORS, LOOKS, OpenAIProvider, advice, estimate, provider_for, suggestions
 
 stylist = Blueprint('stylist', __name__)
 DEMO = 'حالت نمایشی — پیشنهادها بر اساس قانون‌های فروشگاه و رفتار شما ساخته می‌شوند'
@@ -16,11 +17,36 @@ DEMO = 'حالت نمایشی — پیشنهادها بر اساس قانون‌
 
 @stylist.app_context_processor
 def disclosure():
-    return dict(demo_label=DEMO)
+    return dict(demo_label='گفت‌وگو با هوش مصنوعی در صفحهٔ دستیار فعال است.'
+                if provider_for(current_app.config) else DEMO)
+
+
+def support_topic(text):
+    compact = re.sub(r'[\W_]+', '', normalize(text))
+    return any(word in compact for word in (
+        'سفارش', 'پیگیری', 'رهگیری', 'ردگیری', 'پرداخت', 'بانک', 'کارتبهکارت', 'پستی',
+        'ارسال', 'نرسید', 'بستم', 'بسته', 'تحویل', 'مرجوع', 'بازگشت', 'برگشت',
+        'تعویض', 'پسداد', 'پسبدم', 'لغو', 'پشتیبان', 'پول', 'واریز',
+        'فاکتور', 'خریدم', 'رمز', 'حساب', 'ورود', 'شکایت', 'تراکنش', 'آدرس', 'شماره',
+        'order', 'refund', 'tracking', 'shipping', 'payment', 'support', 'return', 'delivery'
+    )) or '@' in text or len(re.findall(r'\d', text)) >= 9
+
+
+def conversation():
+    raw = request.form.get('history', '[]')
+    if len(raw) > 6000:
+        return []
+    try:
+        turns = json.loads(raw)
+    except (ValueError, RecursionError):
+        return []
+    if not isinstance(turns, list):
+        return []
+    return [t for t in turns[-3:] if isinstance(t, str) and len(t) <= 900 and not support_topic(t)]
 
 
 def intent(q):
-    for name, words in [('order', ('سفارش','پیگیری','رهگیری','ارسال کجاست')),
+    for name, words in [
                         ('size', ('سایز','اندازه','قد و وزن')),
                         ('price', ('قیمت','چند تومان','گران','ارزان','بودجه','تخفیف')),
                         ('color', ('رنگ','مکمل','همرنگ','خنثی'))]:
@@ -51,6 +77,8 @@ def style():
         return render_template('style.html', enabled=bool(provider), catalog=ranked,
                                colors=colors, looks=compose(ranked,scores,sales))
     q = normalize(request.form.get('question', ''))
+    if support_topic(q):
+        return reply('پشتیبانی پوشه', 'پیامت را مستقیم در گفت‌وگو با تیم فروشگاه بنویس. اطلاعات بانکی نفرست.', tracking=True)
     color = request.form.get('tone','')
     pid = request.form.get('focus','')
     anchor = next((p for p in catalog if str(p.id)==pid), None)
@@ -69,22 +97,43 @@ def style():
         h, w, fit = int(h), int(w), int(fit)
     mode = 'قانون‌محور'
     topic = intent(q)
-    if topic == 'order':
-        return reply(mode, choice([
-            'برای دیدن وضعیت و کد پیگیری، سفارش‌های همین حساب یا مرورگر را باز کن.',
-            'وضعیت ارسال در بخش سفارش‌هاست. با همان حساب یا مرورگر خرید وارد شو.'
-        ]) + ' اطلاعات بانکی را اینجا ننویس.', tracking=True)
     words = ['کلاه','کمربند','جوراب','شال','روسری','کیف','اکسسوری','دستبند','لباس',
              'استایل','بپوش','پوشاک','شلوار','مانتو','پیراهن','هودی','کتانی','تیشرت',
              *colors, *COLORS, *LOOKS]
     mentioned = [p for p in ranked if normalize(p.name) in q or (p.category and normalize(p.category) in q)]
-    if (topic == 'look' and not mentioned and not any(k in q for k in words)
+    external = isinstance(provider, OpenAIProvider)
+    if (not external and topic == 'look' and not mentioned and not any(k in q for k in words)
             and not re.search(r'\bست\b', q)):
         return reply(mode, choice([
             'من در انتخاب لباس‌های پوشه کمکت می‌کنم. دوست داری یک ست ببینی یا سایز مناسب را پیدا کنیم؟',
-            'در این مورد اطلاعاتی ندارم. دربارهٔ لباس، رنگ یا پیگیری سفارش از من بپرس.'
+            'در این مورد اطلاعاتی ندارم. دربارهٔ لباس، رنگ یا فرم لباس از من بپرس.'
         ]))
     requested = re.search(r'\b(x{0,4}[sl]|m)\b|(?:سایز|اندازه)\s*(\d{1,3})\b', q.translate(DIGITS))
+    if external and topic != 'price':
+        pool = list(dict.fromkeys(([anchor] if anchor and anchor.stock else []) + mentioned + ranked))
+        guide = ''
+        if topic == 'size' and h and pool:
+            guide, match = size_advice(anchor or pool[0], ranked, h, w, fit)
+            pool = [match] if match else []
+        elif requested:
+            target = (requested[1] or requested[2]).upper()
+            pool = [p for p in pool if p.size.upper() == target]
+        elif color or topic == 'color':
+            tone = color or next((c for c in colors if c in q), '') or (anchor.color if anchor else '')
+            if tone:
+                pool = [p for p in pool if harmony(tone, p.color) and
+                        (not anchor or p.model_key != anchor.model_key)]
+        context = dict(question=q, previous=conversation(), tone=color,
+                       focus=[anchor.name, anchor.color, anchor.size] if anchor else None,
+                       fit={'0':'معمولی', '1':'آزاد', '-1':'جذب'}.get(str(fit)),
+                       approximate_size=estimate(h,w,fit) if h else None, guide=guide)
+        result = advice(provider, context, pool)
+        if result:
+            answer, picks = result
+            return reply('هوش مصنوعی', (guide + ' ' + answer).strip(), pool if guide else picks,
+                         base=color or (anchor.color if anchor else ''))
+        provider = None
+        mode += ' (سرویس در دسترس نیست)'
     if topic == 'price':
         pool = [anchor] if anchor and anchor.stock else mentioned or ranked
         if 'تخفیف' in q:
@@ -123,7 +172,9 @@ def style():
         pool = [p for p in pool if p.size.upper()==size]
     elif size:
         pool = [p for p in pool if p.size.upper() in (size, FREE) or p.category in ('کمربند','کیف','شال و روسری','اکسسوری')]
-    mode, answer, chosen = suggestions(q,size,pool,provider)
+    selected_mode, answer, chosen = suggestions(q,size,pool,provider)
+    if not external:
+        mode = selected_mode
     if topic == 'look' and not requested:
         lead = anchor or next((p for p in chosen if p in mentioned), None)
         looks = compose(ranked,scores,sales,lead)
@@ -135,7 +186,8 @@ def style():
 
 @stylist.post('/style/privacy')
 def privacy():
-    from flask import redirect, flash
+    from flask import re
+import jsondirect, flash
     from app.services.interests import enable, forget, prune_guests
     action = request.form.get('action')
     if action == 'accept':
