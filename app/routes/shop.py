@@ -159,9 +159,7 @@ def products():
               'itemListElement': [{'@type': 'ListItem', 'position': i, 'name': p.name,
                                    'url': url_for('shop.product_detail', product_id=p.id, _external=True)}
                                   for i, p in enumerate(products, 1)]}
-    from app.services.outfits import outfits
-    looks = outfits(rows) if home else []
-    return render_template('products.html', groups=groups, looks=looks, products=products, categories=categories,
+    return render_template('products.html', groups=groups, products=products, categories=categories,
                            icons=ICONS, options=options, promo=public_offer(), home=home, recent={p.id for p in rows[-4:]},
                            filters=filters, error=error, facets=FACETS, counts=counts, ceiling=ceiling,
                            specs=specs, children=children, related=related, parent=parent, content=content,

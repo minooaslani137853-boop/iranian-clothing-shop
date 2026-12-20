@@ -98,6 +98,8 @@ def test_personalized_rank_and_real_sets(app,wardrobe):
     consent(c)
     c.get('/products/1')
     html = c.get('/products').get_data(as_text=True)
+    assert "class=\"look\"" not in html and "افزودن همه به سبد" not in html
+    html = c.get("/style").get_data(as_text=True)
     assert 'حالت نمایشی' in html and 'افزودن همه به سبد' in html
     assert html.split('class="look-items">')[1].split('</a>')[0].find('هودی آسمان')>=0
     response = post(c,'/style',{'question':'یک ست پیشنهاد بده'}).json
