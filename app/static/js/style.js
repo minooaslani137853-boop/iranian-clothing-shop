@@ -1,8 +1,8 @@
+(() => {
 const styleForm = document.querySelector('#style-form')
 const turns = []
 const logStyle = document.querySelector('#answers')
 const clearStyle = document.querySelector('#clear-style')
-const controls = document.querySelectorAll('.prompts button, #style-form button, #clear-style')
 function handoff() {
   const widget = document.querySelector('#widget')
   widget.open = true
@@ -15,71 +15,262 @@ function handoff() {
   }
 }
 document.querySelector('#track-order').onclick = handoff
+const $ = selector => document.querySelector(selector)
+const input = styleForm.elements.question
+const thread = $('.thread')
+const profile = $('#profile')
+const drawer = $('#drawer')
+const measure = $('#measure')
+const picker = $('#picker')
+const search = $('#picker input')
+const choices = [...picker.querySelectorAll('.choice')]
+const attachment = $('#attached')
+const mobile = matchMedia('(max-width: 760px)')
+const delay = ms => new Promise(resolve => setTimeout(resolve, ms))
+const storageKey = 'pooshe.style.size'
+const statusText = $('#measure small[role]')
+let selected
+let busy = false
+
+function positionPanel() {
+  drawer.close()
+  if (mobile.matches) drawer.append(profile)
+  else drawer.before(profile)
+}
+mobile.onchange = positionPanel
+positionPanel()
+function showSize() {
+  if (mobile.matches) drawer.showModal()
+  measure.elements.height.focus()
+}
+$('#profile-open').onclick = showSize
+$('#profile button.mobile').onclick = () => drawer.close()
+try {
+  const saved = JSON.parse(localStorage.getItem(storageKey))
+  if (saved) for (const field of ['height','weight','fit']) measure.elements[field].value = saved[field]
+} catch { statusText.textContent = 'خواندن اندازه‌ها ممکن نبود.' }
+
+function validSize() {
+  const {height, weight} = measure.elements
+  height.required = !!weight.value
+  weight.required = !!height.value
+  if (measure.checkValidity()) return true
+  showSize()
+  measure.reportValidity()
+  return false
+}
+measure.oninput = () => {
+  statusText.textContent = ''
+  measure.elements.height.required = measure.elements.weight.required = false
+}
+measure.onsubmit = event => {
+  event.preventDefault()
+  if (!validSize()) return
+  try {
+    localStorage.setItem(storageKey, JSON.stringify(Object.fromEntries(new FormData(measure))))
+    statusText.textContent = 'ذخیره شد'
+    drawer.close()
+    input.focus()
+  } catch { statusText.textContent = 'ذخیره در مرورگر ممکن نشد.' }
+}
+$('#forget-size').onclick = () => {
+  measure.reset()
+  measure.oninput()
+  try { localStorage.removeItem(storageKey) }
+  catch { statusText.textContent = 'حذف اندازه‌ها ممکن نشد.' }
+}
+function attach(choice) {
+  selected = choice
+  attachment.hidden = !choice
+  attachment.textContent = choice ? choice.textContent.trim() + '　×' : ''
+  picker.close()
+  input.focus()
+}
+attachment.onclick = () => attach(null)
+$('#attach').onclick = () => {
+  search.value = ''
+  search.oninput()
+  picker.showModal()
+}
+search.onkeydown = event => {
+  if (event.key === 'Escape') {
+    event.preventDefault()
+    picker.close()
+  }
+}
+search.oninput = () => {
+  for (const option of choices) option.hidden = !option.textContent.includes(search.value.trim())
+  $('#picker p').textContent = choices.some(c => !c.hidden) ? '' : 'محصولی پیدا نشد.'
+}
+for (const choice of choices) choice.onclick = () => attach(choice)
 clearStyle.onclick = () => {
   turns.length = 0
   logStyle.replaceChildren()
   styleForm.reset()
-  clearStyle.hidden = true
-  styleForm.elements.question.focus()
+  attach(null)
+  thread.scrollTop = 0
 }
-document.querySelectorAll('.prompts button').forEach(button => {
-  button.onclick = () => {
-    styleForm.elements.question.value = button.textContent
+for (const chip of document.querySelectorAll('.prompts button')) {
+  chip.onclick = () => {
+    input.value = chip.textContent === 'هدیه' ? 'برای هدیه چه لباسی پیشنهاد می‌کنی؟' : chip.textContent
+    if (input.value.includes('سایز') && !measure.elements.height.value) return showSize()
     styleForm.requestSubmit()
   }
-})
-styleForm.onsubmit = async event => {
-  event.preventDefault()
-  const question = new FormData(styleForm)
-  if (clearStyle.disabled) return
-  const input = styleForm.elements.question
-  const prompt = input.value.trim() || question.get('tone') || 'انتخاب من'
-  question.set('history', JSON.stringify(turns))
-  controls.forEach(b => b.disabled = true)
-  clearStyle.hidden = false
-  const block = document.createElement('article')
-  const reply = document.createElement('p')
-  const bubble = document.createElement('div')
-  bubble.className = 'my-message'
-  bubble.textContent = prompt
-  logStyle.append(bubble)
-  block.append(reply)
-  document.querySelector('#answers').append(block)
-  reply.textContent = 'در حال نوشتن...'
-  block.scrollIntoView({block:'nearest'})
-  try {
-    const [r] = await Promise.all([
-      fetch('/style', {method:'POST', body:question}),
-      new Promise(resolve => setTimeout(resolve,350))
-    ])
-    if (!r.ok) {
-      reply.textContent = r.status === 429 ? 'یک دقیقه بعد تلاش کنید.' : 'سؤال و هر دو اندازه را بررسی کنید.'
-      return
+}
+
+function node(tag, value) {
+  const element = document.createElement(tag)
+  element.textContent = value
+  return element
+}
+
+// Build a small Markdown subset exclusively from text nodes.
+function formatReply(target, text) {
+  target.replaceChildren()
+  let list
+  for (const line of text.split('\n')) {
+    const clean = line.trim().replace(/^#+\s*/, '')
+    const marker = clean.match(/^(?:[-*•]|[\d۰-۹]+[.)])\s+/)
+    const row = node(marker ? 'li' : 'p', '')
+    if (marker) {
+      const tag = /\d|[۰-۹]/.test(marker[0]) ? 'ol' : 'ul'
+      if (list?.localName !== tag) {
+        list = node(tag, '')
+        target.append(list)
+      }
+      list.append(row)
+    } else {
+      list = null
+      if (!clean) continue
+      target.append(row)
     }
-    const data = await r.json()
-    reply.textContent = data.mode + ' · ' + data.answer
-    if (input.value === question.get('question')) input.value = ''
+    clean.slice(marker?.[0].length || 0).split('**').forEach((part, index) => {
+      row.append(index % 2 ? node('strong', part) : part.replace(/\*$/, ''))
+    })
+  }
+}
+function productCard(item, sized) {
+  const card = $('#product-template').content.firstElementChild.cloneNode(true)
+  card.querySelector('img').src = item.photo
+  card.querySelector('strong').textContent = item.name
+  card.querySelector('b').textContent = item.price.toLocaleString('fa') + ' تومان'
+  card.querySelector('small').textContent = [item.match, sized && item.size && 'سایز پیشنهادی ' + item.size].filter(Boolean).join(' · ')
+  card.querySelector('a').href = item.url
+  const fields = card.querySelector('form').elements
+  fields.product_id.value = item.id
+  fields.size.value = item.size
+  fields.color.value = item.color
+  const model = choices.find(c => c.dataset.id === String(item.id))?.dataset.model
+  const colors = new Set(choices.filter(c => c.dataset.model === model).map(c => c.dataset.color))
+  for (const color of colors) {
+    if (!color) continue
+    const dot = node('span', '')
+    dot.title = color
+    dot.setAttribute('role','img')
+    dot.setAttribute('aria-label',color)
+    if (palette[color]) dot.style.backgroundColor = '#' + palette[color]
+    card.querySelector('.colors').append(dot)
+  }
+  return card
+}
+
+styleForm.onsubmit = event => {
+  event.preventDefault()
+  if (busy || !validSize()) return
+  const data = new FormData(styleForm)
+  data.set('question', input.value.trim())
+  for (const [key,value] of new FormData(measure)) data.set(key,value)
+  if (selected) data.set('focus', selected.dataset.id)
+  data.set('history', JSON.stringify(turns))
+  const prompt = input.value.trim() || (data.get('height') ? 'انتخاب سایز' : 'ست رنگ')
+  if (!input.value.trim() && !selected && !data.get('height')) {
+    input.setCustomValidity('سؤالت را بنویس یا محصولی پیوست کن.')
+    input.reportValidity()
+    input.setCustomValidity('')
+    return
+  }
+  const bubble = node('div', [selected?.textContent.trim(), prompt].filter(Boolean).join(' · '))
+  bubble.className = 'my-message'
+  const block = node('article','')
+  logStyle.append(bubble,block)
+  input.value = ''
+  send(data, prompt, block)
+}
+
+async function send(question, prompt, block) {
+  if (busy) return
+  busy = true
+  const controls = document.querySelectorAll('.prompts button, .write button, #clear-style, .retry, #style-form input')
+  controls.forEach(c => c.disabled = true)
+  const reply = node('div','در حال نوشتن...')
+  reply.className = 'typing'
+  block.replaceChildren(reply)
+  thread.scrollTop = thread.scrollHeight
+  function retry(message) {
+    reply.removeAttribute('aria-busy')
+    reply.textContent = message
+    block.append(retryButton())
+  }
+  function retryButton() {
+    const button = node('button','تلاش دوباره')
+    button.className = 'retry'
+    button.onclick = () => send(question,prompt,block)
+    return button
+  }
+  try {
+    const [response] = await Promise.all([
+      fetch('/style', {method:'POST', body:question, signal:AbortSignal.timeout(45000)}), delay(350)
+    ])
+    if (!response.ok) {
+      if (response.status === 400) {
+        input.value = question.get('question')
+        reply.textContent = 'لطفاً سؤال و اندازه‌ها را بررسی کن.'
+        const edit = node('button','تلاش دوباره')
+        edit.className = 'retry'
+        edit.onclick = () => styleForm.requestSubmit()
+        block.append(edit)
+        return
+      }
+      return retry(response.status === 429 ? 'یک دقیقه بعد تلاش کن.' : 'فعلاً پاسخ نگرفتم.')
+    }
+    const data = await response.json()
+    reply.className = 'answer'
+    if (data.mode.includes('هوش مصنوعی')) block.prepend(node('small',data.mode))
+    const step = matchMedia('(prefers-reduced-motion: reduce)').matches ? Infinity : Math.ceil(data.answer.length / 22) || 1
+    reply.setAttribute('aria-busy','true')
+    for (let i=step; i<data.answer.length; i+=step) {
+      formatReply(reply,data.answer.slice(0,i))
+      await delay(22)
+    }
+    formatReply(reply,data.answer)
+    reply.removeAttribute('aria-busy')
     if (data.tracking) return handoff()
-    turns.push((prompt + ' — ' + data.items.map(i => i.name).join('، ') + ' — ' + data.answer).slice(0, 850))
-    if (turns.length > 3) turns.shift()
-    for (const item of data.items) {
-      const link = document.createElement('a')
-      const img = document.createElement('img')
-      img.src = item.photo
-      img.alt = ''
-      link.className = 'style-match'
-      link.href = item.url
-      link.append(img, [item.match,item.name,item.price.toLocaleString('fa')+' تومان'].filter(Boolean).join(' · '))
-      block.append(link)
+    if (data.items.length) {
+      const rail = node('div','')
+      rail.className = 'products-rail'
+      rail.tabIndex = 0
+      for (const item of data.items) rail.append(productCard(item, question.get('height') && prompt.includes('سایز')))
+      block.append(rail)
     }
     if (data.looks) {
       const doc = new DOMParser().parseFromString(data.looks,'text/html')
       block.append(doc.querySelector('.looks'))
     }
-    block.scrollIntoView({block:'nearest'})
+    if (data.mode.includes('در دسترس نیست')) {
+      const notice = node('small','مدل در دسترس نیست. پیشنهاد فروشگاه را می‌بینی.')
+      block.append(notice, retryButton())
+    } else {
+      turns.push((prompt + ' — ' + data.items.map(i => i.name).join('، ') + ' — ' + data.answer).slice(0,850))
+      if (turns.length > 3) turns.shift()
+    }
+    thread.scrollTop += block.getBoundingClientRect().top - thread.getBoundingClientRect().top - 65
   } catch {
-    reply.textContent = 'اتصال به فروشگاه برقرار نشد.'
+    retry('اتصال به فروشگاه برقرار نشد.')
   } finally {
-    controls.forEach(b => b.disabled = false)
+    reply.className = 'answer'
+    controls.forEach(c => c.disabled = false)
+    busy = false
+    if (document.activeElement === document.body && !mobile.matches) input.focus({preventScroll:true})
   }
 }
+})()
