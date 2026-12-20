@@ -91,3 +91,25 @@ def interests(events, products):
             for attr in attributes(products[value]):
                 scores[attr] += WEIGHTS[kind]
     return scores
+
+
+def personal_shelf(products):
+    if not g.user:
+        return []
+    row = history()
+    if not row or not row.events:
+        return []
+    catalog = {p.id:p for p in products}
+    scores = interests(row.events, catalog)
+    bought = {catalog[i].model_key for kind,i in row.events if kind == 'purchase' and i in catalog}
+
+    def affinity(p):
+        return sum(scores[a] for a in attributes(p) if a[0] != 'price')
+
+    picks = {}
+    for p in sorted(products, key=affinity, reverse=True):
+        if p.stock > 0 and p.model_key not in bought and affinity(p):
+            picks.setdefault(p.model_key, p)
+            if len(picks) == 4:
+                break
+    return list(picks.values())

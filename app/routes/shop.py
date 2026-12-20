@@ -282,6 +282,7 @@ def newsletter():
 
 
 def landing(products):
+    from app.services.interests import personal_shelf
     from app.models import OrderItem, CustomerOrder
     available = {p.id: p for p in products if p.stock}
     sales = (db.session.query(OrderItem.product_id, db.func.sum(OrderItem.quantity))
@@ -291,7 +292,7 @@ def landing(products):
                .filter(Product.id.in_(available.keys())).order_by(Review.id.desc()).limit(3).all())
     latest = color_posts(reversed(available.values()))
     models = list(dict.fromkeys(p.model_key for p in latest))[:4]
-    return dict(best=color_posts(available[i] for i, _ in sales if i in available)[:4],
+    return dict(personal=personal_shelf(products), best=color_posts(available[i] for i, _ in sales if i in available)[:4],
                 latest=[p for p in latest if p.model_key in models], voices=reviews)
 
 

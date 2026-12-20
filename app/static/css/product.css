@@ -166,3 +166,10 @@ body:has(.product-detail) #widget summary{background:var(--ink);color:var(--pape
 }
 body>.style-privacy{max-width:70rem;margin:1.5rem auto}
 .look input[type=submit]{width:auto;max-width:100%;cursor:pointer;padding:.7rem 1rem;background:var(--ink);color:var(--paper)}
+.stylist .my-message{width:fit-content;max-width:85%;margin:1rem 0 0 auto;background:var(--ink);color:var(--paper);padding:.65rem 1rem;border-radius:1rem 1rem 0 1rem}
+.stylist #answers>article{border-radius:1rem 1rem 1rem 0;scroll-margin-block:9rem 2rem}
+.stylist #answers>article>p{white-space:pre-line}
+.stylist .composer{display:flex;align-items:end;gap:.6rem;margin-bottom:1rem}
+.stylist .composer label{flex:1}
+.stylist .prompts button{border-radius:2rem}
+.stylist .style-match{background:var(--paper);padding:.5rem;border:1px solid var(--line)}

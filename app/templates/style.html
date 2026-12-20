@@ -1,16 +1,19 @@
 {% extends "base.html" %}
 {% block content %}
 <section class="panel stylist">
-<p class="eyebrow">{{ 'هوش مصنوعی · متن سؤال و گزینه‌های کالا برای مدل ارسال می‌شود. اطلاعات شخصی ننویسید.' if enabled else 'حالت قانون‌محور · بدون اتصال به مدل' }}</p>
+<p class="eyebrow">{{ 'هوش مصنوعی · متن سؤال، سه نوبت اخیر همین صفحه، گزینه‌های کالا و تخمین سایز برای مدل ارسال می‌شوند. اطلاعات شخصی ننویسید.' if enabled else 'حالت قانون‌محور · بدون اتصال به مدل' }}</p>
 <h1>چی بپوشم؟</h1>
+<p>از کمدت شروع کنیم. برای چه موقعیتی لباس می‌خوای و چه رنگی دوست داری؟</p>
+<div class="actions"><button type="button" class="button-quiet" id="track-order">پیگیری سفارش</button>
+<small>گفت‌وگو با تیم پشتیبانی پوشه</small></div>
+<div id="answers" role="log" aria-live="polite"></div>
 <div class="actions prompts">
-{% for text in ['یک ست روزمره پیشنهاد بده','سایزم چیست؟','ست رنگ','ارزان‌ترین قیمت','پیگیری سفارش'] %}
+{% for text in ['یک ست روزمره پیشنهاد بده','سایزم چیست؟','ست رنگ','ارزان‌ترین قیمت','چه مدلی برای مهمانی مناسبه؟'] %}
 <button type="button" class="button-quiet">{{ text }}</button>
 {% endfor %}
 </div>
 <form class="stack" id="style-form" method="post">
 <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}">
-<label>سؤال شما<input name="question" maxlength="400" placeholder="برای مهمانی تابستان با آبی چه بپوشم؟"></label>
 <div class="style-select">
 <label>محصول مورد نظر<select name="focus"><option value="">انتخاب محصول</option>
 {% for p in catalog %}<option value="{{ p.id }}">{{ p.name }} · {{ p.color }} {{ p.size }}</option>{% endfor %}
@@ -23,8 +26,11 @@
 <label>قد به سانتی‌متر<input name="height" type="number" min="130" max="220"></label>
 <label>وزن به کیلوگرم<input name="weight" type="number" min="35" max="200"></label>
 <label>فرم لباس<select name="fit"><option value="0">معمولی</option><option value="-1">جذب</option><option value="1">آزاد</option></select></label>
-</fieldset><button>پیشنهاد بده</button></form>
-<div id="answers" role="log" aria-live="polite"></div>
+</fieldset>
+<div class="composer"><label>سؤال شما<input name="question" maxlength="400" placeholder="برای مهمانی تابستان با آبی چه بپوشم؟"></label>
+<button>ارسال</button></div></form>
+<button type="button" id="clear-style" class="button-quiet" hidden>گفت‌وگوی تازه</button>
+
 {% if not enabled %}<p class="muted">{{ demo_label }}</p>{% endif %}
 </section>
 {% include 'consent.html' %}

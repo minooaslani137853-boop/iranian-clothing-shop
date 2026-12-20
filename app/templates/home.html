@@ -14,6 +14,12 @@
 {% for icon,label,link in [('truck','ارسال سریع','/orders'),('lock','پرداخت امن' if config.BANK else 'پرداخت آزمایشی','/info/terms'),('return','بازگشت کالا','/info/terms'),('chat','پشتیبانی','/info/contact')] %}
 <a href="{{ link }}"><svg class="ui"><use href="/static/images/ui.svg#{{ icon }}"/></svg><span>{{ label }}<small>{{ ["پیگیری وضعیت سفارش","بررسی مبلغ پیش از تأیید","راهنمای مرجوعی و تعویض","گفت‌وگو با تیم پوشه"][loop.index0] }}</small></span></a>
 {% endfor %}</div>
+{% if home.personal %}
+<section id="for-you"><h2>برای تو</h2>
+<p class="muted">بر اساس بازدیدها و خریدهایت در پوشه · <a href="/info/privacy">مدیریت سابقه</a></p>
+<div class="grid showcase">{% for product in home.personal %}{% with shelf=true %}{% include 'card.html' %}{% endwith %}{% endfor %}</div>
+</section>
+{% endif %}
 <div class="category-band"><h2 id="categories">دسته‌بندی کالاها</h2>
 <nav class="departments">
 {% for name in options.category[:4] %}
