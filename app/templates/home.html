@@ -46,11 +46,4 @@
 <h2>دستیار استایل و سایز</h2><div class="advisor"><p>قد، وزن و فرم دلخواهت را بگو تا سایز تقریبی و ترکیب‌های هماهنگ را پیشنهاد کنیم.</p><a class="button" href="/style">ست من را بساز ←</a></div>
 <p class="muted">{{ demo_label }}</p>
 {% include "consent.html" %}
-<section class="voices"><h2>از زبان مشتریان</h2>
-{% for review,p in home.voices %}<blockquote>{{ review.body }}<br><a href="/products/{{ p.id }}">{{ p.name }} · {{ review.stars }} از ۵</a></blockquote>
-{% else %}<p>اولین تجربهٔ خریدت را در صفحهٔ محصول بنویس تا به انتخاب دیگران کمک کنی.</p>{% endfor %}</section>
-<section class="questions"><h2>سؤالات متداول</h2>
-<details><summary>بدون حساب هم می‌توانم خرید کنم؟</summary>بله، برای پیگیری سفارش مهمان با همین مرورگر به سفارش‌ها سر بزن.</details>
-<details><summary>چطور سایزم را پیدا کنم؟</summary>از دستیار استایل کمک بگیر و سایز پیشنهادی را با مشخصات محصول مقایسه کن.</details>
-<details><summary>اگر سفارش با انتخابم فرق داشت چه کنم؟</summary>کد پیگیری را برای پشتیبانی بفرست و تا دریافت راهنمایی، برچسب کالا را نگه دار.</details></section>
 </div>

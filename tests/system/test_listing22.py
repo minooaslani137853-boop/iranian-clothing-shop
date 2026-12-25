@@ -118,3 +118,17 @@ def test_banner_editor_and_price(live_shop, chromium_page, tmp_path):
     assert 'max_price=349999' in page.url
     page.click('[data-remove=max_price]')
     expect(page.locator('.progress')).to_contain_text('۱ از ۱')
+
+
+@pytest.mark.parametrize('width', [360, 1360])
+def test_storefront_faq(live_shop, chromium_page, width):
+    _, url = live_shop
+    page = chromium_page
+    page.set_viewport_size(dict(width=width, height=800))
+    page.goto(url + '/products')
+    expect(page.locator('main .questions')).to_have_count(0)
+    expect(page.locator('main')).not_to_contain_text('راهنمای خرید')
+    expect(page.locator('#catalog .voices + section > h2')).to_have_text('سؤال‌های متداول')
+    expect(page.locator('main details[name=faq]')).to_have_count(3)
+    page.locator('details[name=faq] summary').first.click()
+    expect(page.locator('details[name=faq] p').first).to_be_visible()
