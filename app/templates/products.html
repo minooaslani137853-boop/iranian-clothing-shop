@@ -78,9 +78,14 @@
 {% if total %}<div class="progress"><p>{{ persian(shown) }} از {{ persian(total) }} محصول</p>
 {% if shown < total %}<button id="more" data-page="{{ shown//24+1 }}">نمایش محصولات بیشتر</button>{% endif %}</div>{% endif %}
 </div></div>
-<section class="advice"><h2>راهنمای خرید {{ filters.category }}</h2>
-<p>{{ content.get('guide') or 'برای انتخاب ' ~ name ~ '، اندازه‌های لباس دلخواهتان را با جدول سایز محصول بسنجید. برای ست روزمره، یک رنگ از لباس را در کیف یا کفش تکرار کنید.' }}</p>
-<h3>سؤال‌های متداول</h3>
+{% if home %}
+<section class="voices advice"><h2>از زبان مشتریان</h2>
+{% for review,p in home.voices %}<blockquote>{{ review.body }}<br><a href="/products/{{ p.id }}">{{ p.name }} · {{ review.stars }} از ۵</a></blockquote>
+{% else %}<p>اولین تجربهٔ خریدت را در صفحهٔ محصول بنویس تا به انتخاب دیگران کمک کنی.</p>{% endfor %}</section>
+{% endif %}
+<section class="advice">
+{% if filters.category and content.get('guide') %}<p>{{ content.get('guide') }}</p>{% endif %}
+<h2>سؤال‌های متداول</h2>
 {% for q,a in [('چطور سایز مناسب را پیدا کنم؟','در صفحه محصول جدول سایز را با اندازه‌های خود مقایسه کنید.'),('کدام رنگ‌ها موجودند؟','رنگ دلخواه را انتخاب کنید و سایزهای موجود را ببینید.'),('قیمت نهایی کدام است؟','قیمت کنار مبلغ خط‌خورده، قیمت پس از تخفیف است.')] %}
 <details name="faq"><summary>{{ content.get('question'~loop.index) or q }}</summary><p>{{ content.get('answer'~loop.index) or a }}</p></details>
 {% endfor %}</section>
