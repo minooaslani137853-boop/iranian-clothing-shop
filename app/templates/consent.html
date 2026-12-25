@@ -1,5 +1,5 @@
 {% set accepted = style_consent() %}
-{% if page=='privacy' or request.endpoint=='stylist.style' or (not accepted and not session.style_declined) %}
+{% if page=='privacy' or request.endpoint=='stylist.style' %}
 <section class="style-privacy panel" aria-label="حریم خصوصی دستیار">
 <strong>پیشنهادهای شخصی پوشه</strong>
 {% if accepted %}<p>ثبت انتخاب‌ها برای پیشنهاد محصول و ست فعال است.</p>
