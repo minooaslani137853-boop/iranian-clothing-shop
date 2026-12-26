@@ -67,6 +67,6 @@ def test_ai_choice(chromium_page, live_shop):
     page.fill('[name=question]', 'لباس تابستان')
     page.click('#style-form button')
     expect(page.locator('#answers')).to_contain_text('هوش مصنوعی')
-    page.click('#answers a')
+    page.click('#answers .suggestion a')
     expect(page.locator('h1')).to_have_text('مانتو ایرانی')
     provider.choose.assert_called_once()
