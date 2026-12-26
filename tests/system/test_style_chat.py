@@ -241,3 +241,53 @@ def test_variant_photos_and_work_context(live_shop, chromium_page, tmp_path):
     field.press('Enter')
     expect(page.locator('.answer').last).to_contain_text('فاق')
     expect(page.locator('.refinement')).to_have_count(0)
+
+
+@pytest.mark.parametrize('width', [390, 1440])
+def test_garment_followup(live_shop, chromium_page, width, tmp_path):
+    from app.models import Product
+    from app.extensions import db
+    app, url = live_shop
+    app.config['MEDIA_ROOT'] = tmp_path
+    with app.app_context():
+        for name, category, gender, size, color in [
+                ('شلوار راسته', 'شلوار', 'زنانه', '36', 'مشکی'),
+                ('شلوار جین', 'شلوار', 'مردانه', '۳۶', 'آبی'),
+                ('تاپ', 'تاپ', 'زنانه', 'L', 'صورتی')]:
+            db.session.add(Product(name=name, category=category, color=color, size=size, gender=gender,
+                                   price_toman=450000, stock=2))
+        db.session.commit()
+    copyfile('app/static/images/catalog/8-1.webp', tmp_path / 'product-4.webp')
+    page = chromium_page
+    page.set_default_timeout(6000)
+    page.set_viewport_size(dict(width=width, height=800))
+    page.goto(url + '/style')
+    field = page.locator('#style-form [name=question]')
+    prompt = 'من سایز کمرم 36هست چه شلواری بخرم'
+    field.fill(prompt)
+    field.press('Enter')
+    choices = page.locator('.style-choices')
+    expect(choices.locator('button')).to_have_text(['زنانه', 'مردانه', 'فرقی نداره'])
+    expect(page.locator('.refinement')).to_have_count(0)
+    expect(choices).to_be_in_viewport()
+    page.evaluate('document.fonts.ready')
+    page.wait_for_timeout(300)
+    page.screenshot(path=f'docs/test-reports/garment-choice-{width}.png')
+    if width == 390:
+        choices.get_by_text('زنانه').click()
+    else:
+        field.fill('ددخترونه میخوام')
+        field.press('Enter')
+    expect(page.locator('#answers .suggestion strong')).to_have_text('شلوار راسته · مشکی 36')
+    expect(page.locator('.style-choices')).to_have_count(0)
+    expect(page.locator('.refinement')).to_have_count(0)
+    expect(page.locator('#answers .my-message')).to_have_count(2)
+    field.fill('مردانه')
+    field.press('Enter')
+    expect(page.locator('#answers .suggestion strong').last).to_contain_text('شلوار جین')
+    page.click('#clear-style')
+    field.fill(prompt)
+    field.press('Enter')
+    expect(choices).to_be_visible()
+    choices.get_by_text('فرقی نداره').click()
+    expect(page.locator('#answers .suggestion')).to_have_count(2)
