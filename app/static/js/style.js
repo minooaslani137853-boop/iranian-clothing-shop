@@ -234,7 +234,8 @@ function refine(block) {
   form.onsubmit = e => {
     e.preventDefault()
     if (busy) return
-    input.value = 'برای ' + options.querySelector('[aria-pressed=true]').textContent + ' پیشنهاد بده'
+    const occasion = options.querySelector('[aria-pressed=true]').textContent
+    input.value = ('برای ' + occasion + ' پیشنهاد بده، ' + block.previousElementSibling.textContent).slice(0,400)
     styleForm.requestSubmit()
   }
   const feedback = $('#feedback').content.firstElementChild.cloneNode(true)
@@ -352,5 +353,17 @@ async function send(question, prompt, block) {
     busy = false
     if (document.activeElement === document.body && !mobile.matches) input.focus({preventScroll:true})
   }
+}
+// Consume once. Questions must not appear in URLs or server access logs.
+if (location.hash === '#ask') {
+  history.replaceState(null,'',location.pathname)
+  try {
+    const pending = JSON.parse(sessionStorage.getItem('poshe.pending'))
+    sessionStorage.removeItem('poshe.pending')
+    if (pending && Date.now() - pending.time < 60000) {
+      input.value = pending.question
+      styleForm.requestSubmit()
+    }
+  } catch { input.focus() }
 }
 })()
