@@ -4,6 +4,7 @@
 <article class="look">
 <h3>ست {{ persian(loop.index) }}</h3>
 <p>{{ look.reason }}</p>
+{% if look.personal %}<p class="muted">{{ look.personal }}</p>{% endif %}
 <div class="look-items">
 {% for p in look.pieces %}
 <a href="{{ url_for('shop.product_detail', product_id=p.id, size=p.size) }}">
@@ -12,6 +13,14 @@
 </a>
 {% endfor %}
 </div>
+<details class="look-source">
+<summary>این ست چطور انتخاب شده؟</summary>
+{% if look.source %}
+<p>«{{ look.source.first }}» و «{{ look.source.second }}» در {{ persian('{:,}'.format(look.source.count)) }} ست از {{ persian('{:,}'.format(look.source.total)) }} ستِ <a href="{{ look.source.url }}" target="_blank" rel="noopener noreferrer">مجموعهٔ پژوهشی Polyvore (۲۰۱۷) ↗</a> کنار هم بوده‌اند. این آمار مربوط به دسته‌های لباس است. پوشه رنگ‌ها و مدل‌ها را از موجودی فروشگاه انتخاب می‌کند.</p>
+{% else %}
+<p>برای این ترکیب آمار مستقیمی نداریم. پوشه این تکه‌ها را با توجه به دسته و مشخصات ثبت‌شدهٔ کالاهای موجود کنار هم گذاشته است.</p>
+{% endif %}
+</details>
 <form method="post" action="/cart/outfit" class="actions">
 <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}">
 {% for p in look.pieces %}<input type="hidden" name="item" value="{{ p.id }}">{% endfor %}
