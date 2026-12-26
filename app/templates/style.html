@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% block content %}
-<link rel="stylesheet" href="/static/css/style.css?v=26.1">
+<link rel="stylesheet" href="/static/css/style.css?v=26.2">
 <section class="stylist" dir="rtl">
   {% macro icon(path) -%}
   <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ path }}"/></svg>
@@ -87,7 +87,7 @@
       </div>
     </div>
     <div class="write">
-      <button id="attached" class="button-quiet" hidden></button>
+      <button id="attached" title="حذف پیوست" hidden></button>
       <div class="entry">
         <button id="attach" class="button-quiet" aria-label="پیوست محصول" aria-haspopup="dialog">{{ icon('M3 3h13v5 M3 3v18h18V11 M3 18l6-6 4 4 3-3 5 5 M18 5h5 M20.5 2.5v5 M7 8h1') }}</button>
         <form id="style-form" method="post" action="/style">
@@ -146,8 +146,8 @@
   </template>
   <template id="product-template">
     <div class="suggestion">
-      <img alt=""><strong></strong><div class="colors"></div><small></small><b></b><button type="button" class="refine" aria-label="پیوست به گفتگو" title="پیوست به گفتگو">{{ icon('M3 4h18v14H8l-5 4z M9 11h6 M12 8v6') }}</button>
-      <button class="keep" type="button" aria-label="علاقه‌مندی">{{ icon('M12 21L3 12C-2 5 7 0 12 6C17 0 26 5 21 12Z') }}</button>
+      <img alt=""><strong></strong><div class="colors"></div><small></small><b></b><button type="button" class="refine" aria-label="پیوست به گفتگو" title="پیوست به گفتگو">{{ icon('M5 3h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H8l-5 4V5a2 2 0 0 1 2-2z M8.5 10h7 M12 6.5v7') }}</button>
+      <button class="keep" type="button" aria-label="علاقه‌مندی">{{ icon('M12 21 3.8 13A5.75 5.75 0 0 1 12 4.94 5.75 5.75 0 0 1 20.2 13Z') }}</button>
       <form method="post" action="{{ url_for('orders.add_item') }}">
         <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}">
         <input type="hidden" name="product_id"><input type="hidden" name="size">
