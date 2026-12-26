@@ -1,11 +1,13 @@
 """Local catalogue ranking, outfit composition and approximate adult sizing."""
 from collections import Counter, defaultdict
 from itertools import product
+from heapq import nlargest
 import re
 
 from app.extensions import db
 from app.models import Category, CustomerOrder, OrderItem, Product
 from app.services.catalog import FREE, hidden
+from app.services.coordination import affinity, compatible, extras, garment_type, profile, reasoning
 from app.services.interests import PAID, attributes, history, interests
 from app.services.product import item_info
 from app.services.sizes import DIGITS
@@ -49,65 +51,82 @@ def ranking(catalog):
 
 
 def slot(p):
-    for role, words in [('bottom', ('شلوار','دامن','شلوارک')),
-                        ('bag', ('کیف',)), ('shoe', ('کفش','کتانی','بوت','صندل')),
-                        ('head', ('کلاه','شال','روسری','ست زمستانی')),
-                        ('extra', ('کمربند','اکسسوری','جوراب','دستبند'))]:
-        if any(word in p.category for word in words):
-            return role
-    return 'top'
+    return garment_type(p)[0]
 
 
-def explanation(items, scores, sales):
-    matches = Counter({a:scores[a] for p in items for a in attributes(p) if scores[a]})
+def personalization(items, scores):
+    if not scores:
+        return ''
+    matches = Counter({a:scores[a] for p in items for a in attributes(p) if scores.get(a)})
     if matches:
         phrases = []
         for (key,value), _ in matches.most_common(2):
             phrases.append({'price':'بازهٔ قیمت مشابه', 'category':f'دستهٔ {value}',
                             'color':f'رنگ {value}', 'label':f'برچسب {value}'}[key])
         return 'با توجه به علاقه‌ات به ' + ' و '.join(phrases) + ' در این فروشگاه.'
-    if any(sales.get(p.id) for p in items):
-        return 'از میان کالاهای پرفروش و تازهٔ پوشه انتخاب شده است.'
-    return 'از تازه‌ترین کالاهای موجود پوشه برای شروع انتخاب کردیم.'
+    return ''
 
 
 def compose(ranked, scores, sales, anchor=None):
-    """Prefer a top and bottom, then distinct accessories. Never pad with duplicates."""
+    """Build distinct silhouettes, then select optional pieces against the whole look."""
+    if anchor and (not anchor.stock or not anchor.is_active):
+        return []
     by_role = defaultdict(list)
     seen = set()
+    fixed = profile(anchor) if anchor else None
+    if fixed:
+        by_role[fixed.role].append(fixed)
     for p in ranked:
         if not p.stock or not p.is_active:
             continue
-        key = (p.model_key,p.color)
-        if key not in seen:
-            by_role[slot(p)].append(p)
-            seen.add(key)
-    if not by_role['top'] or not by_role['bottom']:
-        return []
-    fixed = slot(anchor) if anchor and anchor.stock and anchor.is_active else None
-    if fixed:
-        by_role[fixed] = [anchor]
-    roles = ['top','bottom']
-    if fixed and fixed not in roles:
-        roles.append(fixed)
-    roles.extend(r for r in ('bag','head','shoe','extra') if r not in roles and by_role[r])
-    roles = roles[:4]
-    pools = [by_role[r][:5] for r in roles]
-    combos = []
-    for indices in product(*(range(len(pool)) for pool in pools)):
-        items = [pool[i] for pool,i in zip(pools,indices)]
-        if len({p.gender for p in items if p.gender and p.gender != 'یونیسکس'}) > 1:
+        key = (p.model_key, p.color)
+        if key in seen:
             continue
-        base = anchor if fixed else items[0]
-        penalty = sum(not harmony(base.color,p.color) for p in items if p != base)
-        combos.append((sum(indices) + penalty, items))
+        seen.add(key)
+        part = profile(p)
+        if not fixed or part.role != fixed.role:
+            by_role[part.role].append(part)
+
+    required = [fixed] if fixed and fixed.role not in ('top', 'bottom') else []
+    options = [p for role in ('shoe', 'bag', 'head', 'extra') for p in by_role[role]]
+
+    def candidates():
+        for (i, top), (j, bottom) in product(enumerate(by_role['top']), enumerate(by_role['bottom'])):
+            pieces = [top, bottom, *required]
+            if not compatible(pieces):
+                continue
+            # Stock ranking already includes opt-in preferences, sales and recency.
+            # Rank within each role so unrelated accessories cannot distort the base.
+            score = 1 / (1 + i) + 1 / (1 + j)
+            score += affinity(top, bottom)
+            if required:
+                score += (affinity(top, fixed) + affinity(bottom, fixed)) / 2
+            if top.loose and bottom.loose:
+                score -= 3
+            if not top.hue or not bottom.hue:
+                score -= 1
+            # With strongly contrasting colours prefer a quieter alternative first.
+            if {top.hue, bottom.hue} in ({'blue', 'orange'}, {'purple', 'yellow'}):
+                score -= 1
+            if {top.hue, bottom.hue} == {'brown', 'blue'}:
+                score += 1
+            yield score, pieces
+
+    # Bound accessory work even for a large catalogue. Each base is considered once.
+    shortlist = nlargest(24, candidates(), key=lambda entry: entry[0])
     looks, used = [], Counter()
-    while combos and len(looks) < 4:
-        best = min(range(len(combos)),key=lambda i: combos[i][0]+
-                   3*sum(used[p.id] for p in combos[i][1]))
-        _, items = combos.pop(best)
+    while shortlist and len(looks) < 4:
+        def priority(entry):
+            score, pieces = entry
+            return score - sum(used[s.item.id] for s in pieces if s != fixed)
+        best = max(shortlist, key=priority)
+        shortlist.remove(best)
+        selected = extras(best[1], options, used)
+        items = [s.item for s in selected]
         used.update(p.id for p in items)
-        looks.append(dict(pieces=items, reason=explanation(items,scores,sales),
+        reason, source = reasoning(selected)
+        looks.append(dict(pieces=items, reason=reason, source=source,
+                          personal=personalization(items, scores),
                           total=sum(p.final_price for p in items)))
     return looks
 
