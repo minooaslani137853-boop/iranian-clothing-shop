@@ -55,6 +55,8 @@ def test_guest_buy(mobile):
     page.goto(url + '/products/1')
     page.click('main form button')
     page.click('[href="/checkout"]')
+    page.fill('#email', 'buyer@example.org')
+    page.fill('#password', 'checkout-test')
     page.fill('#recipient_name', 'مهمان')
     page.fill('#address', 'نشانی نمونه')
     page.fill('#phone', '09123456789')
