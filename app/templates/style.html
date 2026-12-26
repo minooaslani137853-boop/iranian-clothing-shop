@@ -1,45 +1,73 @@
 {% extends "base.html" %}
 {% block content %}
-<link rel="stylesheet" href="/static/css/style.css">
+<link rel="stylesheet" href="/static/css/style.css?v=26.1">
 <section class="stylist" dir="rtl">
+  {% macro icon(path) -%}
+  <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ path }}"/></svg>
+  {%- endmacro %}
+  <nav class="studio-nav" aria-label="میانبرهای دستیار">
+    <button id="nav-toggle" aria-label="نمایش منو" aria-expanded="false">{{ icon('M3 3h18v18H3z M9 3v18 M13 9l3 3-3 3') }}</button>
+    <button id="clear-style" aria-label="گفتگوی جدید" title="گفتگوی جدید">{{ icon('M13 5H4v15h15v-9 M10 14l1-4 8-8 3 3-8 8z') }}<span>گفتگوی جدید</span></button>
+    <a href="/products" title="فروشگاه" aria-label="فروشگاه">{{ icon('M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z') }}<span>فروشگاه</span></a>
+    <a href="/products?saved=1" title="علاقه‌مندی‌ها" aria-label="علاقه‌مندی‌ها">{{ icon('M12 21L3 12C-2 5 7 0 12 6C17 0 26 5 21 12Z') }}<span>علاقه‌مندی‌ها</span></a>
+    <a href="/cart" title="سبد خرید" aria-label="سبد خرید">{{ icon('M4 7h16l1 14H3z M8 9V6a4 4 0 0 1 8 0v3') }}<span>سبد خرید</span></a>
+    <button id="track-order" aria-label="پیگیری سفارش" title="پیگیری سفارش">{{ icon('M2 5h13v12H7 M3 17H2V5 M15 9h4l3 4v4h-2 M16 17h-1 M7 18a2 2 0 1 1-4 0 2 2 0 1 1 4 0 M20 18a2 2 0 1 1-4 0 2 2 0 1 1 4 0') }}<span>پیگیری سفارش</span></button>
+  </nav>
   <div class="chat">
     <div class="chat-head">
-      <b class="avatar" aria-hidden="true">پ</b>
-      <div><h1>دستیار استایل پوشه</h1>
-        <small class="online">آنلاین</small>
-        <small class="mode">{{ 'با هوش مصنوعی' if enabled else 'حالت نمایشی' }}</small>
-      </div>
-      <button id="clear-style" class="button-quiet" aria-label="گفتگوی جدید">＋ <span>گفتگوی جدید</span></button>
-      <button class="mobile button-quiet" id="profile-open" aria-label="سایز و علایق من">☰</button>
+      <button id="profile-open" aria-label="سایز و علایق من">پروفایل من</button>
+      {% if not g.user %}<a href="/login">ورود</a>{% endif %}
+      <h1><a href="/products" aria-label="دستیار استایل پوشه">پوشه</a></h1>
+      <small class="mode">{{ 'با هوش مصنوعی' if enabled else 'حالت نمایشی' }}</small>
     </div>
     <div class="thread" tabindex="0" aria-label="گفتگو">
-      <div class="welcome">
-        <strong>سلام، چی بپوشیم؟</strong>
-        <p>برای چه موقعیتی لباس می‌خوای؟ از رنگ دلخواهت بگو یا با دکمهٔ + یک محصول بفرست.</p>
-      </div>
+      <div class="intro">
+        <div class="welcome">
+          <small>دستیار استایل پوشه</small>
+          <strong>امروز چی بپوشم؟</strong>
+          <p>از یک لباس شروع کن، یا بگو کجا می‌خوای بری.</p>
+        </div>
       <div class="prompts">
         {% for text in ['ست پیشنهادی برای من','کمک در انتخاب سایز','چه رنگی با این بپوشم؟','لباس مهمانی','هدیه'] %}
         <button class="button-quiet">{{ text }}</button>
         {% endfor %}
       </div>
+      {% set picks = catalog|unique(attribute='name')|list %}
+      {% if picks %}
+      <div class="mosaic">
+        {% for p in picks[:6] %}
+        <button data-pick="{{ p.id }}" aria-label="پیوست {{ p.name }}">
+          <img alt="" src="{{ picture(p) or url_for('shop.outline', category=p.category) }}">
+          <span>{{ p.name }}　＋</span>
+        </button>
+        {% endfor %}
+      </div>
+      <section class="explore">
+        <h2>از کدوم لباس شروع کنیم؟</h2>
+        <p>یه تکه از ستت رو انتخاب کن تا بقیه‌ش رو با هم بچینیم.</p>
+        <button id="browse">انتخاب از فروشگاه</button>
+      </section>
+      {% endif %}
       {% if looks %}<details id="inspiration"><summary>ست‌های پیشنهادی پوشه</summary>{% include 'looks.html' %}</details>{% endif %}
+      </div>
       <div id="answers" role="log" aria-live="polite"></div>
     </div>
     <div class="write">
       <button id="attached" class="button-quiet" hidden></button>
       <div class="entry">
-        <button id="attach" class="button-quiet" aria-label="پیوست محصول" aria-haspopup="dialog">＋</button>
+        <button id="attach" class="button-quiet" aria-label="پیوست محصول" aria-haspopup="dialog">{{ icon('M3 3h13v5 M3 3v18h18V11 M3 18l6-6 4 4 3-3 5 5 M18 5h5 M20.5 2.5v5 M7 8h1') }}</button>
         <form id="style-form" method="post">
           <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}">
-          <input name="question" maxlength="400" aria-label="سؤال شما" placeholder="دربارهٔ استایلت بپرس…" autocomplete="off">
+          <input name="question" maxlength="400" aria-label="سؤال شما" placeholder="لباسی که تو ذهنته رو توصیف کن…" autocomplete="off">
           <button aria-label="ارسال">↑</button>
         </form>
       </div>
-      <button id="track-order">پیگیری سفارش</button>
-      <small>{{ 'اطلاعات شخصی ننویسید.' if enabled else 'پیشنهادهای قانون‌محور' }}</small>
     </div>
   </div>
+  <dialog id="drawer" aria-label="سایز و علایق من">
   <aside id="profile">
+      <small>{{ 'اطلاعات شخصی ننویسید.' if enabled else 'پیشنهادهای قانون‌محور' }}</small>
+
     <button class="mobile button-quiet" aria-label="بستن پنل">×</button>
     <form id="measure">
       <h2>سایز من</h2>
@@ -60,21 +88,29 @@
       </details>
     </section>
   </aside>
-  <dialog id="drawer" aria-label="سایز و علایق من"></dialog>
+  </dialog>
   <dialog id="picker" aria-label="پیوست محصول">
     <form method="dialog"><button class="button-quiet" aria-label="بستن">×</button></form>
     <h2>پیوست محصول</h2>
     <input type="search" autofocus placeholder="نام محصول، رنگ یا سایز" aria-label="جستجوی محصول">
     <p role="status"></p>
     {% for p in catalog %}
-    <button class="choice button-quiet" data-id="{{ p.id }}" data-model="{{ p.model_key }}" data-color="{{ p.color }}">
+    <button class="choice button-quiet" data-id="{{ p.id }}" data-saved="{{ 1 if p.id in session.get('saved', []) else 0 }}" data-model="{{ p.model_key }}" data-color="{{ p.color }}">
       <img loading="lazy" alt="" src="{{ picture(p) or url_for('shop.outline', category=p.category) }}">{{ p.name }} · {{ p.color }} {{ p.size }}
     </button>
     {% endfor %}
   </dialog>
+  <template id="feedback">
+    <div class="feedback">
+      {% for label in ['بیشتر مثل همین پیشنهاد بده','یک پیشنهاد متفاوت بده'] %}
+      <button type="button" title="{{ label }}" aria-label="{{ label }}">{{ icon('M3 9h4v12H3z M7 10l5-8q3 0 2 4l-1 3h7q2 0 1 4l-2 7H7') }}</button>
+      {% endfor %}
+    </div>
+  </template>
   <template id="product-template">
     <div class="suggestion">
-      <img alt=""><strong></strong><div class="colors"></div><small></small><b></b>
+      <img alt=""><strong></strong><div class="colors"></div><small></small><b></b><button type="button" class="refine" aria-label="پیوست به گفتگو" title="پیوست به گفتگو">{{ icon('M3 4h18v14H8l-5 4z M9 11h6 M12 8v6') }}</button>
+      <button class="keep" type="button" aria-label="علاقه‌مندی">{{ icon('M12 21L3 12C-2 5 7 0 12 6C17 0 26 5 21 12Z') }}</button>
       <form method="post" action="{{ url_for('orders.add_item') }}">
         <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}">
         <input type="hidden" name="product_id"><input type="hidden" name="size">
@@ -84,5 +120,5 @@
     </div>
   </template>
 </section>
-<script defer src="/static/js/style.js"></script>
+<script defer src="/static/js/style.js?v=26.1"></script>
 {% endblock %}

@@ -32,15 +32,25 @@ const statusText = $('#measure small[role]')
 let selected
 let busy = false
 
-function positionPanel() {
-  drawer.close()
-  if (mobile.matches) drawer.append(profile)
-  else drawer.before(profile)
+const intro = $('.intro')
+const toggle = $('#nav-toggle')
+$('.studio-nav').append($('#theme'))
+function collapse() { toggle.setAttribute('aria-expanded','false') }
+toggle.onclick = () => toggle.setAttribute('aria-expanded', toggle.getAttribute('aria-expanded') !== 'true')
+document.addEventListener('keydown', e => { if (e.key === 'Escape') collapse() })
+document.addEventListener('click', e => { if (!toggle.contains(e.target)) collapse() })
+function fitScreen() {
+  const view = window.visualViewport
+  $('.stylist').style.height = view.height + 'px'
+  $('.stylist').style.top = view.offsetTop + 'px'
 }
-mobile.onchange = positionPanel
-positionPanel()
+if (window.visualViewport) {
+  visualViewport.addEventListener('resize', fitScreen)
+  visualViewport.addEventListener('scroll', fitScreen)
+  fitScreen()
+}
 function showSize() {
-  if (mobile.matches) drawer.showModal()
+  drawer.showModal()
   measure.elements.height.focus()
 }
 $('#profile-open').onclick = showSize
@@ -104,6 +114,8 @@ search.oninput = () => {
 }
 for (const choice of choices) choice.onclick = () => attach(choice)
 clearStyle.onclick = () => {
+  intro.hidden = false
+  input.placeholder = 'لباسی که تو ذهنته رو توصیف کن…'
   turns.length = 0
   logStyle.replaceChildren()
   styleForm.reset()
@@ -171,7 +183,66 @@ function productCard(item, sized) {
     if (palette[color]) dot.style.backgroundColor = '#' + palette[color]
     card.querySelector('.colors').append(dot)
   }
+  const choice = choices.find(c => c.dataset.id === String(item.id))
+  card.querySelector('img').alt = item.name
+  card.querySelector('.refine').onclick = () => attach(choice)
+  const keep = card.querySelector('.keep')
+  keep.dataset.save = item.id
+  keep.setAttribute('aria-pressed',String(choice?.dataset.saved === '1'))
+  keep.onclick = async () => {
+    const buttons = [...logStyle.querySelectorAll('.keep')].filter(b => b.dataset.save === keep.dataset.save)
+    buttons.forEach(b => b.disabled = true)
+    try {
+      const body = new URLSearchParams({csrf_token:styleForm.elements.csrf_token.value})
+      const response = await fetch('/products/' + item.id + '/save',{method:'POST',body})
+      if (!response.ok || !response.redirected) throw Error()
+      const saved = keep.getAttribute('aria-pressed') !== 'true'
+      if (choice) choice.dataset.saved = saved ? '1' : '0'
+      buttons.forEach(b => b.setAttribute('aria-pressed',String(saved)))
+    } catch {
+      keep.title = 'ذخیره نشد، دوباره تلاش کن'
+      keep.after(node('small',keep.title))
+    } finally { buttons.forEach(b => b.disabled = false) }
+  }
   return card
+}
+
+for (const tile of document.querySelectorAll('[data-pick]')) {
+  tile.onclick = () => attach(choices.find(c => c.dataset.id === tile.dataset.pick))
+}
+if ($('#browse')) $('#browse').onclick = () => $('#attach').click()
+
+function refine(block) {
+  const form = node('form','برای کجا می‌خوای بپوشیش؟')
+  form.className = 'refinement'
+  const options = node('div','')
+  const submit = node('button','ادامه')
+  submit.type = 'submit'
+  submit.disabled = true
+  options.className = 'options'
+  for (const label of ['استفاده روزمره','مهمانی','محل کار','سفر']) {
+    const button = node('button',label)
+    button.type = 'button'
+    button.setAttribute('aria-pressed','false')
+    button.onclick = () => {
+      for (const other of options.children) other.setAttribute('aria-pressed',String(other === button))
+      submit.disabled = false
+    }
+    options.append(button)
+  }
+  form.append(options,submit)
+  form.onsubmit = e => {
+    e.preventDefault()
+    if (busy) return
+    input.value = 'برای ' + options.querySelector('[aria-pressed=true]').textContent + ' پیشنهاد بده'
+    styleForm.requestSubmit()
+  }
+  const feedback = $('#feedback').content.firstElementChild.cloneNode(true)
+  for (const button of feedback.children) button.onclick = () => {
+    input.value = button.title
+    input.focus()
+  }
+  block.append(form,feedback)
 }
 
 styleForm.onsubmit = event => {
@@ -192,6 +263,9 @@ styleForm.onsubmit = event => {
   const bubble = node('div', [selected?.textContent.trim(), prompt].filter(Boolean).join(' · '))
   bubble.className = 'my-message'
   const block = node('article','')
+  logStyle.querySelector('.refinement')?.remove()
+  intro.hidden = true
+  input.placeholder = 'پیشنهادها رو دقیق‌تر کن…'
   logStyle.append(bubble,block)
   input.value = ''
   send(data, prompt, block)
@@ -250,12 +324,18 @@ async function send(question, prompt, block) {
       rail.className = 'products-rail'
       rail.tabIndex = 0
       for (const item of data.items) rail.append(productCard(item, question.get('height') && prompt.includes('سایز')))
-      block.append(rail)
+      const heading = node('div','انتخاب‌های پوشه')
+      heading.className = 'selection-title'
+      const all = node('a','همهٔ محصولات ‹')
+      all.href = '/products'
+      heading.append(all)
+      block.append(heading,rail)
     }
     if (data.looks) {
       const doc = new DOMParser().parseFromString(data.looks,'text/html')
       block.append(doc.querySelector('.looks'))
     }
+    if (!block.nextElementSibling) refine(block)
     if (data.mode.includes('در دسترس نیست')) {
       const notice = node('small','مدل در دسترس نیست. پیشنهاد فروشگاه را می‌بینی.')
       block.append(notice, retryButton())
@@ -263,7 +343,7 @@ async function send(question, prompt, block) {
       turns.push((prompt + ' — ' + data.items.map(i => i.name).join('، ') + ' — ' + data.answer).slice(0,850))
       if (turns.length > 3) turns.shift()
     }
-    thread.scrollTop += block.getBoundingClientRect().top - thread.getBoundingClientRect().top - 65
+    thread.scrollTop += block.previousElementSibling.getBoundingClientRect().top - thread.getBoundingClientRect().top - 112
   } catch {
     retry('اتصال به فروشگاه برقرار نشد.')
   } finally {
