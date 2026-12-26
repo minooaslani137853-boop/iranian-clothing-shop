@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% block content %}
-<link rel="stylesheet" href="/static/css/style.css?v=26">
+<link rel="stylesheet" href="/static/css/style.css?v=26.1">
 <section class="stylist" dir="rtl">
   {% macro icon(path) -%}
   <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ path }}"/></svg>
@@ -95,14 +95,22 @@
     <input type="search" autofocus placeholder="نام محصول، رنگ یا سایز" aria-label="جستجوی محصول">
     <p role="status"></p>
     {% for p in catalog %}
-    <button class="choice button-quiet" data-id="{{ p.id }}" data-model="{{ p.model_key }}" data-color="{{ p.color }}">
+    <button class="choice button-quiet" data-id="{{ p.id }}" data-saved="{{ 1 if p.id in session.get('saved', []) else 0 }}" data-model="{{ p.model_key }}" data-color="{{ p.color }}">
       <img loading="lazy" alt="" src="{{ picture(p) or url_for('shop.outline', category=p.category) }}">{{ p.name }} · {{ p.color }} {{ p.size }}
     </button>
     {% endfor %}
   </dialog>
+  <template id="feedback">
+    <div class="feedback">
+      {% for label in ['بیشتر مثل همین پیشنهاد بده','یک پیشنهاد متفاوت بده'] %}
+      <button type="button" title="{{ label }}" aria-label="{{ label }}">{{ icon('M3 9h4v12H3z M7 10l5-8q3 0 2 4l-1 3h7q2 0 1 4l-2 7H7') }}</button>
+      {% endfor %}
+    </div>
+  </template>
   <template id="product-template">
     <div class="suggestion">
       <img alt=""><strong></strong><div class="colors"></div><small></small><b></b><button type="button" class="refine" aria-label="پیوست به گفتگو" title="پیوست به گفتگو">{{ icon('M3 4h18v14H8l-5 4z M9 11h6 M12 8v6') }}</button>
+      <button class="keep" type="button" aria-label="علاقه‌مندی">{{ icon('M12 21L3 12C-2 5 7 0 12 6C17 0 26 5 21 12Z') }}</button>
       <form method="post" action="{{ url_for('orders.add_item') }}">
         <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}">
         <input type="hidden" name="product_id"><input type="hidden" name="size">
@@ -112,5 +120,5 @@
     </div>
   </template>
 </section>
-<script defer src="/static/js/style.js?v=26"></script>
+<script defer src="/static/js/style.js?v=26.1"></script>
 {% endblock %}

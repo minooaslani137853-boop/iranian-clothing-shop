@@ -186,6 +186,24 @@ function productCard(item, sized) {
   const choice = choices.find(c => c.dataset.id === String(item.id))
   card.querySelector('img').alt = item.name
   card.querySelector('.refine').onclick = () => attach(choice)
+  const keep = card.querySelector('.keep')
+  keep.dataset.save = item.id
+  keep.setAttribute('aria-pressed',String(choice?.dataset.saved === '1'))
+  keep.onclick = async () => {
+    const buttons = [...logStyle.querySelectorAll('.keep')].filter(b => b.dataset.save === keep.dataset.save)
+    buttons.forEach(b => b.disabled = true)
+    try {
+      const body = new URLSearchParams({csrf_token:styleForm.elements.csrf_token.value})
+      const response = await fetch('/products/' + item.id + '/save',{method:'POST',body})
+      if (!response.ok || !response.redirected) throw Error()
+      const saved = keep.getAttribute('aria-pressed') !== 'true'
+      if (choice) choice.dataset.saved = saved ? '1' : '0'
+      buttons.forEach(b => b.setAttribute('aria-pressed',String(saved)))
+    } catch {
+      keep.title = 'ذخیره نشد، دوباره تلاش کن'
+      keep.after(node('small',keep.title))
+    } finally { buttons.forEach(b => b.disabled = false) }
+  }
   return card
 }
 
@@ -219,7 +237,12 @@ function refine(block) {
     input.value = 'برای ' + options.querySelector('[aria-pressed=true]').textContent + ' پیشنهاد بده'
     styleForm.requestSubmit()
   }
-  block.append(form)
+  const feedback = $('#feedback').content.firstElementChild.cloneNode(true)
+  for (const button of feedback.children) button.onclick = () => {
+    input.value = button.title
+    input.focus()
+  }
+  block.append(form,feedback)
 }
 
 styleForm.onsubmit = event => {
@@ -301,7 +324,12 @@ async function send(question, prompt, block) {
       rail.className = 'products-rail'
       rail.tabIndex = 0
       for (const item of data.items) rail.append(productCard(item, question.get('height') && prompt.includes('سایز')))
-      block.append(rail)
+      const heading = node('div','انتخاب‌های پوشه')
+      heading.className = 'selection-title'
+      const all = node('a','همهٔ محصولات ‹')
+      all.href = '/products'
+      heading.append(all)
+      block.append(heading,rail)
     }
     if (data.looks) {
       const doc = new DOMParser().parseFromString(data.looks,'text/html')
@@ -315,7 +343,7 @@ async function send(question, prompt, block) {
       turns.push((prompt + ' — ' + data.items.map(i => i.name).join('، ') + ' — ' + data.answer).slice(0,850))
       if (turns.length > 3) turns.shift()
     }
-    thread.scrollTop += block.getBoundingClientRect().top - thread.getBoundingClientRect().top - 155
+    thread.scrollTop += block.previousElementSibling.getBoundingClientRect().top - thread.getBoundingClientRect().top - 112
   } catch {
     retry('اتصال به فروشگاه برقرار نشد.')
   } finally {

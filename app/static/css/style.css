@@ -8,7 +8,6 @@
 .stylist .look,.suggestion,#answers article.look{flex:0 0 min(94%,480px);scroll-snap-align:start;border:1px solid var(--line);border-radius:16px;background:var(--paper);padding:14px;margin:0}
 .stylist .look-items{grid-template-columns:repeat(auto-fit,minmax(86px,1fr))}
 .colors span{width:15px;height:15px;border-radius:50%;border:1px solid #8886}
-.entry:focus-within{border-color:var(--ink)}
 #style-form,#style-form input{flex:1;min-width:0}
 #style-form input{border:0;padding:4px;background:transparent}
 #attached{margin-bottom:6px}
@@ -81,7 +80,7 @@ main:has(.stylist){margin:0;padding:0;max-width:none;width:100%}
 .typing{color:var(--muted)}
 .write{position:absolute;left:50%;transform:translateX(-50%);bottom:max(24px,env(safe-area-inset-bottom));width:min(580px,93%);text-align:center;z-index:4}
 .entry{background:var(--paper);border:5px solid color-mix(in srgb,var(--ink) 22%,var(--paper));border-radius:60px;padding:9px 13px;box-shadow:0 12px 32px #0002,0 5px 8px #0001}
-.entry:focus-within{border-color:var(--ink)}
+.entry:focus-within{border-color:color-mix(in srgb,var(--ink) 45%,var(--paper))}
 #style-form input{font-size:16px;color:var(--ink);outline:none;box-shadow:none}
 #attach,#style-form button,.stylist .refine{display:grid;place-items:center;flex:none;width:43px;height:43px;font-size:25px;padding:0;border:0}
 #attached{box-shadow:0 4px 20px #0002}
@@ -148,3 +147,12 @@ main:has(.stylist){margin:0;padding:0;max-width:none;width:100%}
  .stylist .suggestion form button{padding:6px 9px;font-size:12px}
  .stylist .mode{top:48px}
 }
+.selection-title,.feedback{display:flex;align-items:center;gap:6px}
+.selection-title{justify-content:space-between;font-size:16px;font-weight:700}
+.selection-title a{font-size:14px;color:var(--muted);font-weight:400}
+.stylist .feedback button,.stylist .keep{display:grid;place-items:center;background:transparent;color:var(--muted);padding:8px}
+.feedback button:last-child svg{transform:rotate(180deg)}
+.stylist .feedback button:hover{background:var(--sand);color:var(--ink)}
+.stylist .keep{background:var(--paper);grid-column:3;grid-row:3/5;align-self:start;width:43px;height:43px}
+.keep[aria-pressed=true] svg{fill:currentColor;color:#db2828}
+.stylist .suggestion form{grid-row:5}
