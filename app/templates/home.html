@@ -47,3 +47,13 @@
 <p class="muted">{{ demo_label }}</p>
 {% include "consent.html" %}
 </div>
+
+<link rel="stylesheet" href="/static/css/style-entry.css">
+<form id="style-entry" action="/style" role="search" aria-label="دستیار استایل پوشه">
+  <a href="/style" aria-label="باز کردن دستیار استایل" title="دستیار استایل">
+    <svg aria-hidden="true" width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M10 3Q10 12 1 13Q10 14 10 23Q11 14 20 13Q11 12 10 3Z M19 1V9 M15 5H23"/></svg>
+  </a>
+  <input aria-label="سؤال از دستیار استایل" placeholder="از دستیار پوشه بپرس چی بپوشی…" maxlength="400" autocomplete="off">
+  <button aria-label="ارسال به دستیار استایل">↑</button>
+</form>
+<script defer src="/static/js/style-entry.js"></script>
