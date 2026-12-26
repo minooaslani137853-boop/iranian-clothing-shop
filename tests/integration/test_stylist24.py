@@ -28,6 +28,30 @@ def consent(c,action='accept'):
     assert post(c,'/style/privacy',dict(action=action)).status_code == 302
 
 
+def first_top(client, path='/style'):
+    html = client.get(path).get_data(as_text=True)
+    assert 'با توجه به علاقه' not in html
+    return html.split('class="look-items">', 1)[1].split('</a>', 1)[0]
+
+
+def test_same_trousers_different_favorites(app, wardrobe):
+    first, second = wardrobe, app.test_client()
+    for number, (client, favorite) in enumerate([(first, 1), (second, 3)]):
+        user = User(email=f'look-{number}@example.org')
+        user.set_password('testing-only')
+        db.session.add(user)
+        db.session.commit()
+        assert post(client, '/login', dict(email=user.email, password='testing-only')).status_code == 302
+        consent(client)
+        post(client, f'/products/{favorite}/save')
+
+    assert 'هودی آسمان' in first_top(first, '/products/5?choose=1')
+    assert 'مدل دوم' in first_top(second, '/products/5?choose=1')
+    consent(first, 'clear')
+    assert 'مدل سوم' in first_top(first, '/products/5?choose=1')
+    assert 'مدل دوم' in first_top(second, '/products/5?choose=1')
+
+
 def test_opt_in_and_erasure(app,wardrobe):
     c = wardrobe
     c.get('/products/1')
@@ -44,9 +68,9 @@ def test_opt_in_and_erasure(app,wardrobe):
     row = StyleHistory.query.one()
     assert row.owner.startswith('guest:')
     assert row.events == [['category','هودی'],['view',1],['favorite',2],['cart',1]]
-    assert 'با توجه به علاقه' in c.get('/style').get_data(as_text=True)
+    assert 'هودی آسمان' in first_top(c)
     other = app.test_client()
-    assert 'با توجه به علاقه' not in other.get('/style').get_data(as_text=True)
+    assert 'مدل سوم' in first_top(other)
     assert c.post('/style/privacy',data={'action':'clear'}).status_code==400
     consent(c,'clear')
     c.get('/products/1')
@@ -84,9 +108,9 @@ def test_account_and_guest_are_separate(app,wardrobe):
     c.get('/products/2')
     assert StyleHistory.query.one().owner == f'user:{user.id}'
     post(c,'/logout')
-    assert 'با توجه به علاقه' not in c.get('/style').get_data(as_text=True)
+    assert 'مدل سوم' in first_top(c)
     post(c,'/login',login)
-    assert 'با توجه به علاقه' in c.get('/style').get_data(as_text=True)
+    assert 'هودی آسمان' in first_top(c)
 
 
 def test_personalized_rank_and_real_sets(app,wardrobe):

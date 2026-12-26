@@ -3,7 +3,6 @@
 {% for look in looks %}
 <article class="look">
 <h3>ست {{ persian(loop.index) }}</h3>
-<p>{{ look.reason }}</p>
 <div class="look-items">
 {% for p in look.pieces %}
 <a href="{{ url_for('shop.product_detail', product_id=p.id, size=p.size) }}">
