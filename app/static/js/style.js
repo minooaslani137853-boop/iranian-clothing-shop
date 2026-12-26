@@ -122,6 +122,7 @@ clearStyle.onclick = () => {
   askedOccasion = false
   logStyle.replaceChildren()
   styleForm.reset()
+  styleForm.elements.selection.value = ""
   attach(null)
   thread.scrollTop = 0
 }
@@ -266,6 +267,7 @@ function offerOccasions(block) {
 styleForm.onsubmit = event => {
   event.preventDefault()
   if (busy || !validSize()) return
+  if (event.submitter?.name === 'choice') input.value = event.submitter.value
   const data = new FormData(styleForm)
   data.set('question', input.value.trim())
   for (const [key,value] of new FormData(measure)) data.set(key,value)
@@ -282,7 +284,7 @@ styleForm.onsubmit = event => {
   const bubble = node('div', [selected?.textContent.trim(), prompt].filter(Boolean).join(' · '))
   bubble.className = 'my-message'
   const block = node('article','')
-  logStyle.querySelector('.refinement')?.remove()
+  logStyle.querySelector('.refinement, .style-choices')?.remove()
   intro.hidden = true
   input.placeholder = 'پیشنهادها رو دقیق‌تر کن…'
   logStyle.append(bubble,block)
@@ -350,7 +352,25 @@ async function send(question, prompt, block) {
       block.append(doc.querySelector('.looks'))
     }
     occasion = data.occasion || occasion
-    if (!block.nextElementSibling) showFeedback(block, data.ask_occasion ?? (data.items.length > 0))
+    styleForm.elements.selection.value = JSON.stringify(data.selection || {})
+    if (data.choices?.length && !block.nextElementSibling) {
+      const options = node('div', '')
+      options.className = 'options style-choices'
+      options.setAttribute('role', 'group')
+      options.setAttribute('aria-label', 'انتخاب مدل')
+      for (const label of data.choices) {
+        const button = node('button', label)
+        button.type = 'submit'
+        button.setAttribute('form', styleForm.id)
+        button.name = 'choice'
+        button.value = label
+        button.className = 'button-quiet'
+        options.append(button)
+      }
+      block.append(options)
+    } else if (!block.nextElementSibling) {
+      showFeedback(block, data.ask_occasion ?? (data.items.length > 0))
+    }
     if (data.mode.includes('در دسترس نیست')) {
       const notice = node('small','مدل در دسترس نیست. پیشنهاد فروشگاه را می‌بینی.')
       block.append(notice, retryButton())
@@ -382,7 +402,7 @@ if (initial) {
     rail.replaceChildren(...JSON.parse(rail.dataset.items).map(item => productCard(item, false)))
     delete rail.dataset.items
   }
-  if (initial.previousElementSibling) showFeedback(initial, false)
+  if (initial.previousElementSibling && !initial.querySelector('.style-choices')) showFeedback(initial, false)
 } else if (location.hash === '#ask') {
   // Consume once. Questions must not appear in URLs or server access logs.
   history.replaceState(null,'',location.pathname)

@@ -73,6 +73,10 @@ def test_account_shelf(app, wardrobe):
 
 
 def test_style_response_format_and_escaping(app, wardrobe, monkeypatch):
+    # The mock returns id 1. It must match the requested garment.
+    item = db.session.get(Product, 1)
+    item.name = item.category = 'مانتو'
+    db.session.commit()
     from app.services.style import OpenAIProvider
     provider = OpenAIProvider('test-only', 'test')
     app.config['AI_PROVIDER'] = provider

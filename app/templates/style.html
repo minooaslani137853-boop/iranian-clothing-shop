@@ -60,6 +60,13 @@
             <p>{% for part in line.lstrip('# ').split('**') %}{% if loop.index is even %}<strong>{{ part }}</strong>{% else %}{{ part }}{% endif %}{% endfor %}</p>
             {% endfor %}
           </div>
+          {% if initial.choices %}
+          <div class="options style-choices" role="group" aria-label="انتخاب مدل">
+            {% for label in initial.choices %}
+            <button type="submit" form="style-form" name="choice" value="{{ label }}" class="button-quiet">{{ label }}</button>
+            {% endfor %}
+          </div>
+          {% endif %}
           {% if initial.tracking %}<a href="/orders">دیدن سفارش‌های من</a>{% endif %}
           {% if initial['items'] %}
           <div class="selection-title">انتخاب‌های پوشه<a href="/products">همهٔ محصولات ‹</a></div>
@@ -84,6 +91,7 @@
       <div class="entry">
         <button id="attach" class="button-quiet" aria-label="پیوست محصول" aria-haspopup="dialog">{{ icon('M3 3h13v5 M3 3v18h18V11 M3 18l6-6 4 4 3-3 5 5 M18 5h5 M20.5 2.5v5 M7 8h1') }}</button>
         <form id="style-form" method="post" action="/style">
+          <input type="hidden" name="selection" value='{% if initial %}{{ initial.selection|tojson }}{% endif %}'>
           {% if initial and initial.occasion %}<input type="hidden" name="occasion" value="{{ initial.occasion }}">{% endif %}
           {% if history %}<input type="hidden" name="history" value="{{ history }}">{% endif %}
           <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}">
@@ -149,5 +157,5 @@
     </div>
   </template>
 </section>
-<script defer src="/static/js/style.js?v=29"></script>
+<script defer src="/static/js/style.js?v=30"></script>
 {% endblock %}
