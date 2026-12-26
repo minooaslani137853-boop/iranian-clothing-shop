@@ -1,6 +1,8 @@
 (() => {
 const styleForm = document.querySelector('#style-form')
 const turns = []
+let occasion = styleForm.elements.occasion?.value || ''
+let askedOccasion = false
 const logStyle = document.querySelector('#answers')
 const clearStyle = document.querySelector('#clear-style')
 function handoff() {
@@ -26,7 +28,6 @@ const search = $('#picker input')
 const choices = [...picker.querySelectorAll('.choice')]
 const attachment = $('#attached')
 const mobile = matchMedia('(max-width: 760px)')
-const delay = ms => new Promise(resolve => setTimeout(resolve, ms))
 const storageKey = 'pooshe.style.size'
 const statusText = $('#measure small[role]')
 let selected
@@ -117,6 +118,8 @@ clearStyle.onclick = () => {
   intro.hidden = false
   input.placeholder = 'لباسی که تو ذهنته رو توصیف کن…'
   turns.length = 0
+  occasion = ''
+  askedOccasion = false
   logStyle.replaceChildren()
   styleForm.reset()
   attach(null)
@@ -163,7 +166,13 @@ function formatReply(target, text) {
 }
 function productCard(item, sized) {
   const card = $('#product-template').content.firstElementChild.cloneNode(true)
-  card.querySelector('img').src = item.photo
+  const image = card.querySelector('img')
+  image.decoding = 'async'
+  image.onerror = () => {
+    image.onerror = null
+    image.src = '/outline.svg'
+  }
+  image.src = item.photo
   card.querySelector('strong').textContent = item.name
   card.querySelector('b').textContent = item.price.toLocaleString('fa') + ' تومان'
   card.querySelector('small').textContent = [item.match, sized && item.size && 'سایز پیشنهادی ' + item.size].filter(Boolean).join(' · ')
@@ -180,7 +189,7 @@ function productCard(item, sized) {
     dot.title = color
     dot.setAttribute('role','img')
     dot.setAttribute('aria-label',color)
-    if (palette[color]) dot.style.backgroundColor = '#' + palette[color]
+    if (typeof palette !== 'undefined' && palette[color]) dot.style.backgroundColor = '#' + palette[color]
     card.querySelector('.colors').append(dot)
   }
   const choice = choices.find(c => c.dataset.id === String(item.id))
@@ -212,7 +221,20 @@ for (const tile of document.querySelectorAll('[data-pick]')) {
 }
 if ($('#browse')) $('#browse').onclick = () => $('#attach').click()
 
-function refine(block) {
+function showFeedback(block, ask) {
+  if (ask && !askedOccasion && !occasion && !turns.length) {
+    askedOccasion = true
+    offerOccasions(block)
+  }
+  const feedback = $('#feedback').content.firstElementChild.cloneNode(true)
+  for (const button of feedback.children) button.onclick = () => {
+    input.value = button.title
+    input.focus()
+  }
+  block.append(feedback)
+}
+
+function offerOccasions(block) {
   const form = node('form','برای کجا می‌خوای بپوشیش؟')
   form.className = 'refinement'
   const options = node('div','')
@@ -235,15 +257,10 @@ function refine(block) {
     e.preventDefault()
     if (busy) return
     const occasion = options.querySelector('[aria-pressed=true]').textContent
-    input.value = ('برای ' + occasion + ' پیشنهاد بده، ' + block.previousElementSibling.textContent).slice(0,400)
+    input.value = occasion
     styleForm.requestSubmit()
   }
-  const feedback = $('#feedback').content.firstElementChild.cloneNode(true)
-  for (const button of feedback.children) button.onclick = () => {
-    input.value = button.title
-    input.focus()
-  }
-  block.append(form,feedback)
+  block.append(form)
 }
 
 styleForm.onsubmit = event => {
@@ -254,6 +271,7 @@ styleForm.onsubmit = event => {
   for (const [key,value] of new FormData(measure)) data.set(key,value)
   if (selected) data.set('focus', selected.dataset.id)
   data.set('history', JSON.stringify(turns))
+  data.set('occasion', occasion)
   const prompt = input.value.trim() || (data.get('height') ? 'انتخاب سایز' : 'ست رنگ')
   if (!input.value.trim() && !selected && !data.get('height')) {
     input.setCustomValidity('سؤالت را بنویس یا محصولی پیوست کن.')
@@ -279,6 +297,7 @@ async function send(question, prompt, block) {
   controls.forEach(c => c.disabled = true)
   const reply = node('div','در حال نوشتن...')
   reply.className = 'typing'
+  reply.setAttribute('aria-busy','true')
   block.replaceChildren(reply)
   thread.scrollTop = thread.scrollHeight
   function retry(message) {
@@ -293,9 +312,9 @@ async function send(question, prompt, block) {
     return button
   }
   try {
-    const [response] = await Promise.all([
-      fetch('/style', {method:'POST', headers:{Accept:'application/json'}, body:question, signal:AbortSignal.timeout(45000)}), delay(350)
-    ])
+    const response = await fetch('/style', {
+      method:'POST', headers:{Accept:'application/json'}, body:question, signal:AbortSignal.timeout(45000)
+    })
     if (!response.ok) {
       if (response.status === 400) {
         input.value = question.get('question')
@@ -311,12 +330,6 @@ async function send(question, prompt, block) {
     const data = await response.json()
     reply.className = 'answer'
     if (data.mode.includes('هوش مصنوعی')) block.prepend(node('small',data.mode))
-    const step = matchMedia('(prefers-reduced-motion: reduce)').matches ? Infinity : Math.ceil(data.answer.length / 22) || 1
-    reply.setAttribute('aria-busy','true')
-    for (let i=step; i<data.answer.length; i+=step) {
-      formatReply(reply,data.answer.slice(0,i))
-      await delay(22)
-    }
     formatReply(reply,data.answer)
     reply.removeAttribute('aria-busy')
     if (data.tracking) return handoff()
@@ -336,7 +349,8 @@ async function send(question, prompt, block) {
       const doc = new DOMParser().parseFromString(data.looks,'text/html')
       block.append(doc.querySelector('.looks'))
     }
-    if (!block.nextElementSibling) refine(block)
+    occasion = data.occasion || occasion
+    if (!block.nextElementSibling) showFeedback(block, data.ask_occasion ?? (data.items.length > 0))
     if (data.mode.includes('در دسترس نیست')) {
       const notice = node('small','مدل در دسترس نیست. پیشنهاد فروشگاه را می‌بینی.')
       block.append(notice, retryButton())
@@ -368,7 +382,7 @@ if (initial) {
     rail.replaceChildren(...JSON.parse(rail.dataset.items).map(item => productCard(item, false)))
     delete rail.dataset.items
   }
-  if (initial.previousElementSibling) refine(initial)
+  if (initial.previousElementSibling) showFeedback(initial, false)
 } else if (location.hash === '#ask') {
   // Consume once. Questions must not appear in URLs or server access logs.
   history.replaceState(null,'',location.pathname)

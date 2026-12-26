@@ -30,9 +30,14 @@ def test_style_chat(live_shop, chromium_page, width, tmp_path):
     page.click('#attach')
     page.click('.choice[data-id="1"]')
     page.fill('[name=question]', 'چه سایزی مناسب منه؟')
-    page.press('[name=question]', 'Enter')
+    # Hold the response to check pending UI even on a fast local server.
+    pending = []
+    page.route('**/style', lambda route: pending.append(route), times=1)
+    with page.expect_request(url + '/style'):
+        page.press('[name=question]', 'Enter')
     expect(page.locator('.typing')).to_be_visible()
     expect(page.locator('[name=question]')).to_be_disabled()
+    pending[0].continue_()
     expect(page.locator('.suggestion')).to_contain_text('سایز پیشنهادی M')
     assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
     page.evaluate('document.fonts.ready')
@@ -113,6 +118,8 @@ def test_floating_composer(live_shop, chromium_page, width, tmp_path):
     page.click('.options button')
     page.click('.refinement button[type=submit]')
     expect(page.locator('.my-message')).to_have_count(2)
+    expect(page.locator('.suggestion')).to_have_count(12)
+    expect(page.locator('.refinement')).to_have_count(0)
 
 
 @pytest.mark.parametrize('width', [390, 1440])
@@ -147,6 +154,7 @@ def test_storefront_entry(live_shop, chromium_page, width):
     page.click('.refinement button[type=submit]')
     expect(page.locator('.suggestion')).to_have_count(2)
     expect(page.locator('.answer').last).to_contain_text('روزمره')
+    expect(page.locator('.refinement')).to_have_count(0)
     page.reload()
     expect(page.locator('#answers')).to_be_empty()
 
@@ -199,3 +207,37 @@ def test_direct_chat_submission(live_shop, chromium_page, width, tmp_path, monke
         expect(page.locator('#answers .suggestion')).to_have_count(2)
         page.click('#clear-style')
         expect(page.locator('#answers')).to_be_empty()
+
+
+def test_variant_photos_and_work_context(live_shop, chromium_page, tmp_path):
+    from app.models import Product
+    from app.extensions import db
+    app, url = live_shop
+    app.config['MEDIA_ROOT'] = tmp_path
+    with app.app_context():
+        for name, category, color, size in [
+            ('مانتو ایرانی', 'مانتو', 'آبی', 'L'), ('شلوار راسته', 'شلوار', 'مشکی', '38'),
+            ('شلوار راسته', 'شلوار', 'مشکی', '36'), ('کیف ساحلی', 'کیف', 'آبی', 'بزرگ')]:
+            db.session.add(Product(name=name, category=category, color=color, size=size, price_toman=450000, stock=2))
+        db.session.commit()
+    for pid, source in [(1, 7), (5, 8)]:
+        copyfile(f'app/static/images/catalog/{source}-1.webp', tmp_path / f'gallery-{pid}-first.webp')
+    page = chromium_page
+    page.goto(url + '/products/4?choose=1')
+    for pid, image_id in [(4, 1), (6, 5)]:
+        image = page.locator(f'.look-items a[href^="/products/{pid}?"] img').first
+        image.scroll_into_view_if_needed()
+        expect(image).to_have_attribute('src', re.compile(f'/media/gallery-{image_id}-first'))
+        assert image.evaluate('async img => {await img.decode();return img.naturalWidth}') > 0
+    page.goto(url + '/style')
+    field = page.locator('#style-form [name=question]')
+    field.fill('برای محل کار چی بپوشم؟')
+    field.press('Enter')
+    expect(page.locator('#answers .suggestion')).to_have_count(2)
+    expect(page.locator('#answers')).not_to_contain_text('کیف ساحلی')
+    expect(page.locator('.refinement')).to_have_count(0)
+    expect(page.locator('#answers img[src^="/media/"]')).to_have_count(2)
+    field.fill('سایز شلوار رو چطور اندازه بگیرم؟')
+    field.press('Enter')
+    expect(page.locator('.answer').last).to_contain_text('فاق')
+    expect(page.locator('.refinement')).to_have_count(0)

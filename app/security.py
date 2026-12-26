@@ -28,7 +28,11 @@ def install(app):
         h['Referrer-Policy'] = 'no-referrer'
         h['X-Frame-Options'] = 'DENY'
         h['Content-Security-Policy'] = "default-src 'self'; img-src 'self' data: blob:; object-src 'none'; frame-ancestors 'none'; base-uri 'none'"
-        if request.endpoint != 'static':
+        if (request.endpoint == 'shop.media_file' and request.args.get('v', '').isdecimal()
+                and response.status_code in (200, 304)):
+            # The URL changes with the WebP's mtime. Never cache account pages or errors.
+            h['Cache-Control'] = 'private, max-age=86400'
+        elif request.endpoint != 'static':
             h['Cache-Control'] = 'no-store'
         if app.config.get('PRODUCTION'):
             h['Strict-Transport-Security'] = 'max-age=31536000'

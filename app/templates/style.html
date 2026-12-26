@@ -84,6 +84,7 @@
       <div class="entry">
         <button id="attach" class="button-quiet" aria-label="پیوست محصول" aria-haspopup="dialog">{{ icon('M3 3h13v5 M3 3v18h18V11 M3 18l6-6 4 4 3-3 5 5 M18 5h5 M20.5 2.5v5 M7 8h1') }}</button>
         <form id="style-form" method="post" action="/style">
+          {% if initial and initial.occasion %}<input type="hidden" name="occasion" value="{{ initial.occasion }}">{% endif %}
           {% if history %}<input type="hidden" name="history" value="{{ history }}">{% endif %}
           <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}">
           <input name="question" maxlength="400" aria-label="سؤال شما" placeholder="لباسی که تو ذهنته رو توصیف کن…" autocomplete="off">
@@ -148,5 +149,5 @@
     </div>
   </template>
 </section>
-<script defer src="/static/js/style.js?v=28"></script>
+<script defer src="/static/js/style.js?v=29"></script>
 {% endblock %}
