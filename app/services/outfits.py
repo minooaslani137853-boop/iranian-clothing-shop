@@ -7,7 +7,7 @@ import re
 from app.extensions import db
 from app.models import Category, CustomerOrder, OrderItem, Product
 from app.services.catalog import FREE, hidden
-from app.services.coordination import affinity, compatible, extras, garment_type, profile, reasoning
+from app.services.coordination import affinity, compatible, extras, garment_type, profile
 from app.services.interests import PAID, attributes, history, interests
 from app.services.product import item_info
 from app.services.sizes import DIGITS
@@ -52,19 +52,6 @@ def ranking(catalog):
 
 def slot(p):
     return garment_type(p)[0]
-
-
-def personalization(items, scores):
-    if not scores:
-        return ''
-    matches = Counter({a:scores[a] for p in items for a in attributes(p) if scores.get(a)})
-    if matches:
-        phrases = []
-        for (key,value), _ in matches.most_common(2):
-            phrases.append({'price':'بازهٔ قیمت مشابه', 'category':f'دستهٔ {value}',
-                            'color':f'رنگ {value}', 'label':f'برچسب {value}'}[key])
-        return 'با توجه به علاقه‌ات به ' + ' و '.join(phrases) + ' در این فروشگاه.'
-    return ''
 
 
 def compose(ranked, scores, sales, anchor=None):
@@ -124,9 +111,7 @@ def compose(ranked, scores, sales, anchor=None):
         selected = extras(best[1], options, used)
         items = [s.item for s in selected]
         used.update(p.id for p in items)
-        looks.append(dict(pieces=items, reason=reasoning(selected),
-                          personal=personalization(items, scores),
-                          total=sum(p.final_price for p in items)))
+        looks.append(dict(pieces=items, total=sum(p.final_price for p in items)))
     return looks
 
 

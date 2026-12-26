@@ -30,10 +30,10 @@ def test_outfit_card_and_cart(live_shop, chromium_page, tmp_path, width):
     page.set_viewport_size(dict(width=width, height=1000))
     page.goto(url + '/products/4?choose=1')
     card = page.locator('.recommendations .look').first
-    expect(card).to_contain_text('شلوار واید سرمه‌ای')
+    expect(card.locator('.look-items a').nth(1)).to_contain_text('شلوار واید · سرمه‌ای')
     expect(card).not_to_contain_text('کلاه')
     expect(card.locator('img')).to_have_count(3)
-    expect(card.locator('details, summary, a[href*="polyvore"]')).to_have_count(0)
+    expect(card.locator('p, details, summary, a[href*="polyvore"]')).to_have_count(0)
     expect(card).not_to_contain_text('این ست چطور انتخاب شده؟')
     expect(card).not_to_contain_text('Polyvore')
     expect(card).not_to_contain_text('۱,۰۴۲')

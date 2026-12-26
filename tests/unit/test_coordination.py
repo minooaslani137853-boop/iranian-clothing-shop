@@ -22,13 +22,13 @@ def test_reference_and_pictured_outfit():
              piece(6, 'شلوار', 'آبی روشن'), piece(7, 'کتانی', 'سفید'),
              piece(8, 'شلوار', 'سرمه‌ای', 'شلوار چهارخانه')]
     looks = compose(stock, {}, {}, tee)
-    assert len(looks) == 2 and looks[0]['reason'] != looks[1]['reason']
+    assert len(looks) == 2
     assert [row['pieces'][1] for row in looks] == [light, navy]
     assert looks[0]['pieces'][2].category == 'کتانی'
     assert sum(bag in row['pieces'] for row in looks) <= 1
     for row in looks:
         assert row['pieces'][0] is tee and all(p.category != 'کلاه' for p in row['pieces'])
-        assert 'source' not in row and 'Polyvore' not in row['reason']
+        assert set(row) == {'pieces', 'total'}
         assert row['total'] == 90000 * len(row['pieces'])
     assert compose(stock, {}, {}, tee) == looks
     assert DATA['total'] == 17316 and occurrences(profile(tee), profile(light)) == 1042
