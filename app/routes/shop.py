@@ -131,10 +131,8 @@ def products():
                 error = 'قیمت باید عدد صحیح نامنفی باشد.'
     if bounds.get('min_price', 0) > bounds.get('max_price', 9223372036854775807):
         error = 'حداقل قیمت نباید بیشتر از حداکثر باشد.'
-    groups = {}
     rows = list(db.session.scalars(db.select(Product).where(enabled).order_by(Product.id)))
-    for row in rows:
-        groups.setdefault(row.model_key, []).append(row)
+    groups = group_variants(rows)
     names = {p.category for p in rows if p.category}
     parents = {categories[n].parent_id for n in names if n in categories}
     options = dict(category=[n for n,c in categories.items() if n in names or c.id in parents] + sorted(names - categories.keys()))
@@ -197,11 +195,9 @@ def product_detail(product_id):
     info = item_info(product)
     if product != same_color[0]:
         info = item_info(same_color[0]) | info
-    gallery = storefront()['product_gallery'](product, variants)
-    groups = {}
+    gallery = image_helpers()['product_gallery'](product, variants)
     catalog = Product.query.filter(Product.is_active, Product.category.not_in(hidden())).order_by(Product.id).all()
-    for item in catalog:
-        groups.setdefault(item.model_key, []).append(item)
+    groups = group_variants(catalog)
     similar, outfit, collections = related(product, catalog)
     from app.services.outfits import outfits
     reviews = Review.query.filter(Review.product_id.in_([p.id for p in variants])).order_by(Review.id.desc()).all()
@@ -306,6 +302,14 @@ def media_file(slot):
     return send_from_directory(directory(), slot + '.webp')
 
 
+def group_variants(catalog):
+    groups = {}
+    for product in catalog:
+        groups.setdefault(product.model_key, []).append(product)
+    request.environ['shop.photo_variants'] = groups
+    return groups
+
+
 def image_helpers():
     from functools import cache
     from app.services.editorial import directory, gallery_entries
@@ -343,7 +347,7 @@ def image_helpers():
         return list(dict.fromkeys(urls))
 
     def picture(p):
-        variants = request.environ.get('shop.style_variants', {}).get(p.model_key, ())
+        variants = request.environ.get('shop.photo_variants', {}).get(p.model_key, ())
         return color_photo(p, variants)
 
     def color_photo(p, variants):

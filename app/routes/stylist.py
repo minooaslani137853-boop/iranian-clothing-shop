@@ -3,12 +3,14 @@ import json
 from random import choice
 from flask import Blueprint, abort, current_app, jsonify, render_template, request, url_for
 
-from app.routes.shop import image_helpers, normalize
+from app.routes.shop import group_variants, image_helpers, normalize
 from app.services.catalog import FREE
 from app.services.limits import limit
 from app.services.outfits import (COMPLEMENT, NEUTRAL, compose, harmony, inventory,
                                    ranking, size_advice)
 from app.services.sizes import DIGITS
+from app.services.style_context import (MORE, OCCASIONS, garment, measure_help, occasion,
+                                        prioritize, workplace)
 from app.services.style import COLORS, LOOKS, OpenAIProvider, advice, estimate, provider_for, suggestions
 
 stylist = Blueprint('stylist', __name__)
@@ -68,15 +70,24 @@ def style():
         limit('style', 10)
     provider = provider_for(current_app.config)
     catalog = inventory()
-    variants = {}
-    for product in catalog:
-        variants.setdefault(product.model_key, []).append(product)
-    request.environ['shop.style_variants'] = variants
+    group_variants(catalog)
     ranked, scores, sales = ranking(catalog)
     colors = sorted(set(COMPLEMENT) | NEUTRAL | {p.color for p in ranked if p.color})
     initial, question, history = None, '', []
     if request.method == 'POST':
-        initial = _answer(provider, catalog, ranked, scores, sales, colors)
+        previous = conversation()
+        questions = [normalize(turn.partition(' — ')[0]) for turn in previous]
+        prompt = normalize(request.form.get('question', ''))
+        remembered = request.form.get('occasion', '')
+        where = occasion(prompt) or (remembered if remembered in OCCASIONS else '')
+        if not where:
+            where = next((occasion(t) for t in reversed(questions) if occasion(t)), '')
+        initial = _answer(provider, catalog, ranked, scores, sales, colors, previous, questions, where)
+        initial['occasion'] = where
+        initial['ask_occasion'] = bool(prompt and initial['items'] and not where and not previous
+                                      and not any(w in prompt for w in ('قیمت', 'رنگ', 'اندازه', 'هدیه', 'چطور', 'چه سایز'))
+                                      and (intent(prompt) == 'look' or 'میخوام' in prompt or 'می‌خوام' in prompt)
+                                      and not any(c in initial['answer'] for c in '؟?'))
         # Native form navigation needs a page. Keep JSON for legacy fetch clients (*/*).
         preferred = request.accept_mimetypes.best_match(['application/json', 'text/html'])
         if request.headers.get('Sec-Fetch-Mode') != 'navigate' and preferred != 'text/html':
@@ -85,7 +96,7 @@ def style():
             return jsonify(initial)
         if not initial['tracking']:
             question = request.form.get('question', '').strip()
-            history = conversation()
+            history = previous.copy()
             if 'در دسترس نیست' not in initial['mode']:
                 names = '، '.join(item['name'] for item in initial['items'])
                 history.append(f"{question} — {names} — {initial['answer']}"[:850])
@@ -94,7 +105,7 @@ def style():
                            initial=initial, question=question, history=json.dumps(history[-3:], ensure_ascii=False) if history else None)
 
 
-def _answer(provider, catalog, ranked, scores, sales, colors):
+def _answer(provider, catalog, ranked, scores, sales, colors, previous, questions, where):
     q = normalize(request.form.get('question', ''))
     if support_topic(q):
         return reply('پشتیبانی پوشه', 'پیامت را مستقیم در گفت‌وگو با تیم فروشگاه بنویس. اطلاعات بانکی نفرست.', tracking=True)
@@ -115,13 +126,45 @@ def _answer(provider, catalog, ranked, scores, sales, colors):
             abort(400)
         h, w, fit = int(h), int(w), int(fit)
     mode = 'قانون‌محور'
+    guidance = measure_help(q, questions, anchor)
+    if guidance:
+        return reply('راهنمای اندازه‌گیری', guidance)
+    # A short refinement inherits the shopper's request, never text written by the model.
+    more = any(term in q for term in MORE)
+    if (q in OCCASIONS or more) and not garment(q):
+        seed = next((t for t in reversed(questions) if t not in OCCASIONS and not any(k in t for k in MORE)), '')
+        if seed and not measure_help(seed, [], None):
+            q = f'{q}، {seed}'
     topic = intent(q)
+    office = where == 'محل کار' and topic != 'price'
+    no_bag = bool(re.search(r'بدون کیف|کیف.{0,10}(?:نمی|نذار|نخواه|نه\b)', q))
+    if office or no_bag or more:
+        last = previous[-1].split(' — ')[1].split('، ') if more and previous and ' — ' in previous[-1] else []
+        # Reject the same colour in another size too when the shopper asks for a change.
+        exclude = {(p.model_key, p.color) for p in ranked if f'{p.name} · {p.color} {p.size}' in last}
+        ranked = [p for p in ranked if (not office or workplace(p))
+                  and (not no_bag or 'کیف' not in p.name + p.category)
+                  and (p.model_key, p.color) not in exclude]
+        if anchor not in ranked:
+            anchor = None
+    if more and not ranked:
+        return reply(mode, 'گزینهٔ متفاوتی با این شرایط ندارم. کدوم رنگ یا مدل دیگه رو دوست داری؟')
+    if office and topic == 'look':
+        wants_bag = 'کیف' in q and not no_bag and not re.search(r'\bست\b|چی بپوش|استایل', q)
+        if wants_bag:
+            ranked = [p for p in ranked if 'کیف' in p.name + p.category]
+            if not ranked:
+                return reply(mode, 'بین کیف‌ها مدل مناسبی برای محل کار پیدا نکردم. برای دفتر، کیف ساده و فرم‌دار با فضای کافی برای وسایلت کاربردی‌تره.')
+        if not ranked:
+            return reply(mode, 'برای محل کار گزینهٔ مناسبی پیدا نکردم. شلوار راسته و یک بالاتنهٔ ساده انتخاب خوبی برای شروعه.')
+        ranked = prioritize(ranked, where, q, image_helpers()['picture'])
+
     words = ['کلاه','کمربند','جوراب','شال','روسری','کیف','اکسسوری','دستبند','لباس',
              'استایل','بپوش','پوشاک','شلوار','مانتو','پیراهن','هودی','کتانی','تیشرت',
              *colors, *COLORS, *LOOKS]
     mentioned = [p for p in ranked if normalize(p.name) in q or (p.category and normalize(p.category) in q)]
     external = isinstance(provider, OpenAIProvider)
-    if (not external and topic == 'look' and not mentioned and not any(k in q for k in words)
+    if (not external and not where and not more and topic == 'look' and not mentioned and not any(k in q for k in words)
             and not re.search(r'\bست\b', q)):
         return reply(mode, choice([
             'من در انتخاب لباس‌های پوشه کمکت می‌کنم. دوست داری یک ست ببینی یا سایز مناسب را پیدا کنیم؟',
@@ -131,7 +174,7 @@ def _answer(provider, catalog, ranked, scores, sales, colors):
     if requested:
         target = (requested[1] or requested[2]).upper()
         # Explicit sizes override estimates and must constrain both response paths.
-        kind = next((k for k in ('شلوارک','شلوار','مانتو','هودی','تیشرت','پیراهن','دامن','پالتو','کفش','بوت') if k in q), '')
+        kind = garment(q)
         baggy = bool(re.search(r'شلوار\s*(?:بگ|بگی)\b', q))
         def matches_product(p):
             label = normalize(p.name + ' ' + p.category)
@@ -142,6 +185,8 @@ def _answer(provider, catalog, ranked, scores, sales, colors):
             return not baggy or re.search(r'(?:^|\s|شلوار)بگ(?:ی)?\b', label)
         candidates = [p for p in ranked if matches_product(p) and p.size.translate(DIGITS).upper().strip() == target]
         if not candidates:
+            if more or office:
+                return reply(mode, f'با این شرایط گزینهٔ دیگه‌ای در سایز {target} پیدا نکردم.')
             label = 'شلوار بگ' if baggy else kind or 'لباس'
             return reply(mode, f'فعلاً {label} سایز {target} موجود نداریم. دوست داری مدل‌های دیگه رو تو همین سایز ببینی؟')
         ranked = candidates
@@ -149,7 +194,8 @@ def _answer(provider, catalog, ranked, scores, sales, colors):
         if anchor not in ranked:
             anchor = None
     if external and topic != 'price':
-        pool = list(dict.fromkeys(([anchor] if anchor and anchor.stock else []) + mentioned + ranked))
+        ordered = ranked if office and topic == 'look' else prioritize(ranked, where, q, image_helpers()['picture'])
+        pool = list(dict.fromkeys(([anchor] if anchor and anchor.stock else []) + ordered))
         guide = ''
         if topic == 'size' and not requested and h and pool:
             guide, match = size_advice(anchor or pool[0], ranked, h, w, fit)
@@ -159,10 +205,11 @@ def _answer(provider, catalog, ranked, scores, sales, colors):
             if tone:
                 pool = [p for p in pool if harmony(tone, p.color) and
                         (not anchor or p.model_key != anchor.model_key)]
-        context = dict(question=q, previous=conversation(), tone=color,
+        context = dict(question=q, previous=previous, tone=color, occasion=where,
+                       explicit_size=target if requested else None,
                        focus=[anchor.name, anchor.color, anchor.size] if anchor else None,
                        fit={'0':'معمولی', '1':'آزاد', '-1':'جذب'}.get(str(fit)),
-                       approximate_size=estimate(h,w,fit) if h else None, guide=guide)
+                       approximate_size=estimate(h,w,fit) if h and not requested else None, guide=guide)
         result = advice(provider, context, pool)
         if result:
             answer, picks = result
@@ -213,6 +260,16 @@ def _answer(provider, catalog, ranked, scores, sales, colors):
             return reply(mode, text, pool[:6])
     elif size:
         pool = [p for p in pool if p.size.upper() in (size, FREE) or p.category in ('کمربند','کیف','شال و روسری','اکسسوری')]
+    if office:
+        from app.services.outfits import slot
+        selections = {}
+        for p in pool:
+            selections.setdefault(slot(p), p)
+        picks = list(selections.values())[:3]
+        if not picks:
+            return reply(mode, 'برای محل کار با این مشخصات گزینه‌ای پیدا نکردم.')
+        names = ' و '.join(p.name for p in picks)
+        return reply(mode, f'برای محل کار {names} رو پیشنهاد می‌کنم. برای ظاهر مرتب‌تر، فقط یک تکهٔ طرح‌دار انتخاب کن و بقیه رو ساده نگه دار.', picks)
     selected_mode, answer, chosen = suggestions(q,size,pool,provider)
     if not external:
         mode = selected_mode
