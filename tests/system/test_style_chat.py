@@ -291,3 +291,60 @@ def test_garment_followup(live_shop, chromium_page, width, tmp_path):
     expect(choices).to_be_visible()
     choices.get_by_text('فرقی نداره').click()
     expect(page.locator('#answers .suggestion')).to_have_count(2)
+
+
+@pytest.mark.parametrize('width', [390, 1440])
+def test_style_product_controls(live_shop, chromium_page, width):
+    from app.extensions import db
+    from app.models import Product
+    app, url = live_shop
+    with app.app_context():
+        hat = Product(name='کلاه', color='آبی', category='کلاه', size='فری‌سایز',
+                      price_toman=450000, stock=2)
+        db.session.add(hat)
+        db.session.commit()
+        hat_id = hat.id
+    page = chromium_page
+    page.set_default_timeout(5000)
+    page.set_viewport_size(dict(width=width, height=880))
+    page.goto(url + '/style')
+    page.locator(f'.mosaic [data-pick="{hat_id}"]').click()
+    label = page.locator('#attached')
+    expect(label).to_contain_text('کلاه')
+    for theme in ('light', 'dark'):
+        if theme == 'dark':
+            page.click('#theme')
+        label.hover()
+        contrast = label.evaluate(r"""el => {
+            const luminance = rgb => {
+                const [r,g,b] = rgb.match(/\d+/g).map(n => n/255)
+                    .map(v => v <= .04045 ? v/12.92 : ((v+.055)/1.055)**2.4)
+                return .2126*r + .7152*g + .0722*b
+            }
+            const style = getComputedStyle(el)
+            const a = luminance(style.color), b = luminance(style.backgroundColor)
+            return (Math.max(a,b)+.05)/(Math.min(a,b)+.05)
+        }""")
+        assert contrast >= 4.5
+        if width == 1440:
+            page.locator('.write').screenshot(path=f'docs/test-reports/attached-{theme}.png')
+    label.click()
+    expect(label).to_be_hidden()
+    page.click('#theme')
+    page.fill('[name=question]', 'قیمت کلاه')
+    page.press('[name=question]', 'Enter')
+    card = page.locator('.suggestion').first
+    expect(card.locator('strong')).to_contain_text('کلاه')
+    for button in (card.locator('.refine'), card.locator('.keep')):
+        button.hover()
+        offset = button.evaluate("""button => {
+            const box = button.getBoundingClientRect()
+            const icon = button.querySelector('svg').getBoundingClientRect()
+            return [box.width - box.height, (box.left+box.right-icon.left-icon.right)/2,
+                    (box.top+box.bottom-icon.top-icon.bottom)/2]
+        }""")
+        assert max(map(abs, offset)) <= 0.5
+    page.evaluate('document.fonts.ready')
+    card.screenshot(path=f'docs/test-reports/assistant-actions-{width}.png')
+    card.locator('.refine').click()
+    expect(label).to_contain_text('کلاه')
