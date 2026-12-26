@@ -63,10 +63,8 @@ def test_account_shelf(app, wardrobe):
     assert checkout(c,prepare(c,db.session.get(Product,3))).status_code==302
     def shelf():
         return c.get('/products').get_data(as_text=True).partition('id="for-you"')[2].partition('</section>')[0]
-    assert not shelf()
-    consent(c)
     assert 'data-product="4"' in shelf() and 'data-product="3"' not in shelf()
-    c.get('/products/1')
+    post(c, '/products/1/save')
     assert 'data-product="1"' in shelf() and 'data-product="9"' not in shelf()
     consent(c,'clear')
     assert not shelf()

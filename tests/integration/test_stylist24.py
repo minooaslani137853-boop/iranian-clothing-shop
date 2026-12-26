@@ -83,14 +83,19 @@ def test_prior_and_new_orders(app,wardrobe):
     c = wardrobe
     p = db.session.get(Product,8)
     assert checkout(c,prepare(c,p)).status_code==302
-    assert not StyleHistory.query.count()
-    consent(c)
-    assert StyleHistory.query.one().events == [['purchase',8]]
+    from app.services.interests import preferences
+    with c:
+        c.get('/style')
+        assert preferences() == [['purchase', 8]]
     assert checkout(c,prepare(c,p)).status_code==302
-    assert StyleHistory.query.one().events[-1] == ['purchase',8]
-    assert StyleHistory.query.one().events.count(['purchase',8]) == 2
+    with c:
+        c.get('/style')
+        assert preferences() == [['purchase', 8], ['purchase', 8]]
     consent(c,'clear')
-    assert CustomerOrder.query.count()==2 and not StyleHistory.query.count()
+    with c:
+        c.get('/style')
+        assert not preferences()
+    assert CustomerOrder.query.count()==2
 
 
 def test_account_and_guest_are_separate(app,wardrobe):
@@ -173,3 +178,30 @@ def test_color_price_and_safe_order_help(wardrobe):
     assert '300,000' in post(c,'/style',dict(question='قیمت هودی')).json['answer']
     assert post(c,'/style',dict(question='پیگیری سفارش')).json['tracking']
     assert not post(c,'/style',dict(question='فاصله ماه تا زمین')).json['items']
+
+
+def test_checkout_hearts_and_paid_items_survive_relogin(app, wardrobe):
+    from app.services.interests import preferences
+    c = wardrobe
+    post(c, '/products/1/save')
+    assert not StyleHistory.query.count()
+    assert checkout(c, prepare(c, db.session.get(Product, 8))).status_code == 302
+    post(c, '/logout')
+    returning = app.test_client()
+    login = dict(email='checkout@example.org', password='checkout-test')
+    assert post(returning, '/login', login).status_code == 302
+    with returning.session_transaction() as state:
+        assert state['saved'] == [1]
+    with returning:
+        assert 'هودی آسمان' in first_top(returning, '/products/5?choose=1')
+        assert preferences() == [['favorite', 1], ['purchase', 8]]
+    assert 'مدل سوم' in first_top(c, '/products/5?choose=1')
+    consent(returning, 'clear')
+    assert checkout(returning, prepare(returning, db.session.get(Product, 8))).status_code == 302
+    with returning:
+        returning.get('/style')
+        assert not preferences()
+    consent(returning, 'accept')
+    with returning:
+        returning.get('/style')
+        assert preferences() == [['favorite', 1], ['purchase', 8], ['purchase', 8]]

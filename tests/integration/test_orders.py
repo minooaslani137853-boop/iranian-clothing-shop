@@ -2,7 +2,8 @@ import pytest
 from sqlalchemy import event
 
 from app.extensions import db
-from app.models import CartItem, CustomerOrder, Product, User
+from app.models import CartItem, CustomerOrder, Product, User, StyleHistory
+from app.services.interests import preferences
 from app.services.payments import PaymentError, PaymentReceipt
 
 pytestmark = pytest.mark.integration
@@ -40,7 +41,7 @@ def prepare(client, product):
 
 
 def checkout(client, key, **overrides):
-    return post(client, '/checkout', {'checkout_key': key, 'recipient_name': 'نام آزمایشی', 'phone': '۰۹۱۲۳۴۵۶۷۸۹', 'address': 'نشانی آزمایشی', **overrides})
+    return post(client, '/checkout', {'checkout_key': key, 'email': 'checkout@example.org', 'password': 'checkout-test', 'recipient_name': 'نام آزمایشی', 'phone': '۰۹۱۲۳۴۵۶۷۸۹', 'address': 'نشانی آزمایشی', **overrides})
 
 
 def test_cart_add_update_delete_total(client, product):
@@ -147,6 +148,7 @@ def test_payment_failure_rolls_back(client, app, product, mode):
     app.extensions['payment_gateway'] = FailureGateway()
     key = prepare(client, product)
     assert checkout(client, key).status_code == 502
+    assert User.query.count() == StyleHistory.query.count() == 0
     assert db.session.query(CustomerOrder).count() == 0
     assert db.session.query(CartItem).one().quantity == 2 and product.stock == 3
 
@@ -252,7 +254,40 @@ def test_zarinpal_pending_verify_and_replay(client, app, product, monkeypatch):
     path = '/payment/return?Authority=' + authority + '&Status=OK'
     assert client.get(path).status_code == 502
     assert CustomerOrder.query.one().status == 'pending'
+    with client:
+        client.get('/style')
+        assert preferences() == []
     assert client.get(path).status_code == 302
     assert CustomerOrder.query.one().status == 'paid'
+    with client:
+        client.get('/style')
+        assert preferences() == [['purchase', product.id]]
     assert client.get(path).status_code == 404
     assert call.call_count == 3
+
+
+def test_checkout_account_required_and_reusable(client, app, product):
+    key = prepare(client, product)
+    assert not User.query.count()
+    for credentials in [dict(email=''), dict(password=''), dict(password='1234'), dict(email='bad')]:
+        assert checkout(client, key, **credentials).status_code == 400
+    assert not User.query.count() and not CustomerOrder.query.count() and product.stock == 3
+    response = checkout(client, key, email=' First@Example.org ')
+    user = User.query.one()
+    assert user.email == 'first@example.org' and user.check_password('checkout-test')
+    assert not user.is_admin and CustomerOrder.query.one().user_id == user.id
+    with client.session_transaction() as state:
+        assert state['user_id'] == user.id and 'checkout-test' not in str(state)
+    other = app.test_client()
+    assert other.get(response.location).status_code == 404
+    assert add(other, product, '1').status_code == 302
+    other.get('/checkout')
+    with other.session_transaction() as state:
+        key = state['checkout']['key']
+    bad = checkout(other, key, email=user.email, password='wrong-secret')
+    assert bad.status_code == 400 and b'wrong-secret' not in bad.data
+    assert other.get(response.location).status_code == 404
+    assert product.stock == 1 and CustomerOrder.query.count() == 1
+    assert checkout(other, key, email=user.email).status_code == 302
+    assert other.get(response.location).status_code == 200
+    assert User.query.count() == 1 and CustomerOrder.query.filter_by(user_id=user.id).count() == 2

@@ -2,7 +2,7 @@ import re
 from dataclasses import asdict
 import json
 from random import choice
-from flask import Blueprint, abort, current_app, jsonify, render_template, request, url_for
+from flask import Blueprint, abort, current_app, g, jsonify, render_template, request, url_for
 
 from app.routes.shop import group_variants, image_helpers, normalize
 from app.services.catalog import FREE
@@ -301,8 +301,6 @@ def _answer(provider, catalog, ranked, scores, sales, colors, previous, question
     if topic == 'look' and not requested:
         lead = anchor or next((p for p in chosen if p in mentioned), None)
         looks = compose(ranked,scores,sales,lead)
-        if looks:
-            answer = ('از این ترکیب‌ها شروع کن. ' if not scores else 'این ست‌ها را با توجه به انتخاب‌هایت چیدم. ') + answer
         return reply(mode,answer,chosen,looks)
     return reply(mode,answer,chosen)
 
@@ -327,8 +325,16 @@ def privacy():
 
 @stylist.app_template_global()
 def style_consent():
-    from app.services.interests import history
-    return history() is not None
+    from app.services.interests import history, profile_for, OFF
+    profile = profile_for(g.user.id) if g.user else None
+    return OFF not in profile.events if profile else history() is not None
+
+
+@stylist.app_template_global()
+def style_disabled():
+    from app.services.interests import profile_for, OFF
+    profile = profile_for(g.user.id) if g.user else None
+    return profile is not None and OFF in profile.events
 
 
 @stylist.get('/health/ai')

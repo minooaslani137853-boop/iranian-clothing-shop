@@ -14,7 +14,7 @@ from sqlalchemy.exc import IntegrityError
 from werkzeug.security import check_password_hash, generate_password_hash
 
 from app.extensions import db
-from app.services.interests import record, leave_guest
+from app.services.interests import record, leave_guest, saved_for, sync_saved
 from app.models import Product, User, Review, Category
 
 shop = Blueprint('shop', __name__)
@@ -92,6 +92,7 @@ def login():
             if cart_id:
                 session['cart_id'] = cart_id
             session['user_id'] = user.id
+            session['saved'] = saved_for(user.id)
             return redirect(url_for('shop.products'))
         error = 'ایمیل یا رمز عبور نادرست است.'
     return render_template('auth.html', registering=False, error=error), 400 if error else 200
@@ -228,8 +229,11 @@ def bad_request(_error):
 def save(pid):
     Product.query.filter(Product.id == pid, Product.is_active, Product.category.not_in(hidden())).first_or_404()
     saved = session.get('saved', [])
-    record('unfavorite' if pid in saved else 'favorite', pid)
+    record('unfavorite' if pid in saved else 'favorite', pid, commit=False)
     session['saved'] = [i for i in saved if i != pid] if pid in saved else (saved + [pid])[-100:]
+    if g.user:
+        sync_saved(g.user.id, session['saved'])
+    db.session.commit()
     return redirect(url_for('shop.product_detail', product_id=pid))
 
 
@@ -257,7 +261,7 @@ def info(page):
         'contact': ('تماس با ما', 'برای پیگیری خرید از پشتیبانی پایین صفحه استفاده کنید. کد پیگیری سفارش را بنویسید و اطلاعات بانکی نفرستید.'),
         'privacy': ('حریم خصوصی', 'ایمیل و رمز هش‌شده برای ورود، نام و تلفن و نشانی برای تحویل، و پیام‌ها برای رسیدگی به درخواست‌ها ذخیره می‌شوند. کوکی نشست، سبد و علاقه‌مندی‌ها را به مرورگر شما پیوند می‌دهد. روی دستگاه مشترک خارج شوید و داده‌های سایت را پاک کنید. نظر محصول عمومی است؛ مشخصات شخصی ننویسید. در صورت فعال بودن سرویس هوشمند، پرسش و مشخصات کالاها برای ارائه‌دهنده ارسال می‌شود. اطلاعات بانکی را فقط در درگاه وارد کنید. برای دسترسی، اصلاح، لغو عضویت خبرنامه یا حذف داده‌ها با پشتیبانی تماس بگیرید. سوابق لازم برای رسیدگی مالی و قانونی ممکن است باقی بمانند.'),
         'terms': ('قوانین خرید', 'قیمت‌ها به تومان است. موجودی هنگام ثبت بررسی می‌شود. برای درخواست تغییر یا لغو، پیش از ارسال با پشتیبانی تماس بگیرید. پیش از پرداخت، رنگ، اندازه، نشانی و مبلغ نهایی را بررسی کنید. زمان و شیوه تحویل را از پشتیبانی بپرسید. پرداخت آزمایشی موجب برداشت وجه یا ارسال واقعی نمی‌شود. برای مغایرت، آسیب یا تردید درباره اصالت، کد سفارش و شرح مشکل را در گفت‌وگو ثبت کنید. تا دریافت راهنمای بازگشت، کالا و برچسب را سالم نگه دارید. مهلت انصراف در موارد مشمول قانون تجارت الکترونیکی حداقل هفت روز کاری از تحویل است. محدودیت‌های بهداشتی و استثناهای قانونی اعمال می‌شوند. هزینه برگشت در انصراف عادی با خریدار است. در مغایرت، فروشگاه هزینه برگشت را می‌پردازد. بازپرداخت پس از بررسی از مسیر پرداخت پیگیری می‌شود.'),
-        'faq': ('سؤالات متداول', 'خرید مهمان ممکن است؟ بله. سفارش را کجا ببینم؟ با همان مرورگر به سفارش‌ها بروید. برای انتخاب سایز، مشخصات هر مدل را بررسی کنید.'),
+        'faq': ('سؤالات متداول', 'برای خرید به حساب نیاز دارم؟ تا زمان پرداخت نیازی به ورود ندارید. موقع پرداخت با ایمیل و رمز، حساب می‌سازید یا وارد حساب قبلی می‌شوید. برای پیگیری، وارد حساب شوید و بخش سفارش‌ها را ببینید. برای انتخاب سایز، مشخصات هر مدل را بررسی کنید.'),
     }
     if page not in pages:
         abort(404)

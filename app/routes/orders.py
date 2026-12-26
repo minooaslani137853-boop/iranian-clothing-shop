@@ -1,7 +1,8 @@
 """Session-owned carts and atomic mock checkout."""
 from app.services.catalog import visible, hidden
 from app.services.offer import public_offer
-from app.services.interests import record
+from app.services.interests import record, saved_for, sync_saved
+from app.services.limits import limit
 import re
 import secrets
 
@@ -10,7 +11,7 @@ from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.extensions import db
-from app.models import Cart, CartItem, CustomerOrder, OrderItem, Product
+from app.models import Cart, CartItem, CustomerOrder, OrderItem, Product, StyleHistory, User
 from app.services.payments import PaymentError, PaymentRequest, PendingPayment, ZarinpalGateway
 
 orders = Blueprint('orders', __name__)
@@ -138,13 +139,38 @@ def checkout():
     pending = session.get('checkout')
     if not pending or request.form.get('checkout_key') != pending['key']:
         return error('برای تأیید مبلغ، صفحه تکمیل خرید را دوباره باز کنید.', 409)
+
+    def invalid_checkout(message):
+        return render_template('checkout.html', cart=cart, total=total(cart),
+                               checkout_key=pending['key'], checkout_error=message), 400
+
     name = request.form.get('recipient_name', '').strip()
     address = request.form.get('address', '').strip()
     phone = request.form.get('phone', '').strip().translate(str.maketrans('۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩', '01234567890123456789'))
     if not 1 <= len(name) <= 100 or not 1 <= len(address) <= 1000 or not re.fullmatch(r'09[0-9]{9}', phone):
-        return error('نام، نشانی و تلفن همراه معتبر وارد کنید.')
+        return invalid_checkout('نام، نشانی و تلفن همراه معتبر وارد کنید.')
     cart_id = cart.id
     user_id = g.user.id if g.user else None
+    email = password_hash = None
+    if not g.user:
+        limit('auth', 12, 300)
+        email = request.form.get('email', '').strip().casefold()
+        password = request.form.get('password', '')
+
+        if len(email) > 254 or not re.fullmatch(r'[^\s@]+@[^\s@]+\.[^\s@]+', email):
+            return invalid_checkout('ایمیل معتبر وارد کن.')
+        if not 8 <= len(password) <= 128:
+            return invalid_checkout('رمز حساب باید بین ۸ تا ۱۲۸ نویسه باشه.')
+        # Hash or check outside the SQLite write lock. Recheck identity under the lock.
+        account = User.query.filter_by(email=email).one_or_none()
+        if account:
+            if not account.check_password(password):
+                return invalid_checkout('ایمیل یا رمز حساب درست نیست. اگر قبلاً ثبت‌نام کردی، رمز همون حساب رو وارد کن.')
+            user_id = account.id
+        else:
+            account = User(email=email)
+            account.set_password(password)
+        password_hash = account.password_hash
     # Discard read transaction and acquire the SQLite write lock before re-reading.
     db.session.rollback()
     try:
@@ -169,6 +195,20 @@ def checkout():
         if amount > MAX_INTEGER:
             db.session.rollback()
             return error('مبلغ سفارش بیش از حد مجاز است.')
+        if not g.user:
+            current = User.query.filter_by(email=email).one_or_none()
+            if user_id is None and current is None:
+                current = User(email=email, password_hash=password_hash)
+                db.session.add(current)
+                db.session.flush()
+                user_id = current.id
+            elif not current or current.id != user_id or current.password_hash != password_hash:
+                db.session.rollback()
+                return error('حساب تغییر کرده است. دوباره وارد شو و پرداخت را ادامه بده.', 409)
+            if session.get('style_guest'):
+                db.session.execute(db.delete(StyleHistory).where(StyleHistory.owner == session['style_guest']))
+        saved = list(dict.fromkeys(saved_for(user_id) + session.get('saved', [])))[-100:]
+        sync_saved(user_id, saved, checkout=True)
         receipt = current_app.extensions['payment_gateway'].pay(PaymentRequest(amount, pending['key']))
         if receipt.amount_toman != amount or not receipt.reference or not receipt.provider:
             raise PaymentError('Receipt mismatch')
@@ -178,9 +218,12 @@ def checkout():
             item.product.stock -= item.quantity
             db.session.delete(item)
         db.session.add(purchase)
-        if purchase.status == 'mock_paid':
+        if g.user and purchase.status == 'mock_paid':
             record('purchase', *(item.product.id for item in purchase.items), commit=False)
         db.session.commit()
+        if not g.user:
+            session.clear()
+            session.update(user_id=user_id, cart_id=cart_id, checkout=pending, saved=saved)
         session.pop('discount', None)
         if isinstance(receipt, PendingPayment):
             return redirect('https://www.zarinpal.com/pg/StartPay/' + receipt.authority)
