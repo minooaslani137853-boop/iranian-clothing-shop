@@ -1,5 +1,6 @@
 (() => {
   const form = document.querySelector('#style-entry')
+  document.body.append(form)
   const field = form.querySelector('input')
   if (innerWidth < 480) field.placeholder = 'از دستیار پوشه بپرس…'
   form.onsubmit = event => {

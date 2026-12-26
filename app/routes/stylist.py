@@ -107,17 +107,34 @@ def style():
             'من در انتخاب لباس‌های پوشه کمکت می‌کنم. دوست داری یک ست ببینی یا سایز مناسب را پیدا کنیم؟',
             'در این مورد اطلاعاتی ندارم. دربارهٔ لباس، رنگ یا فرم لباس از من بپرس.'
         ]))
-    requested = re.search(r'\b(x{0,4}[sl]|m)\b|(?:سایز|اندازه)\s*(\d{1,3})\b', q.translate(DIGITS))
+    requested = re.search(r'\b(x{0,4}[sl]|m)\b|(?:سایز|اندازه)(?:م| من)?\s*(?:هست|است)?\s*(\d{1,3})\b', q.translate(DIGITS))
+    if requested:
+        target = (requested[1] or requested[2]).upper()
+        # Explicit sizes override estimates and must constrain both response paths.
+        kind = next((k for k in ('شلوارک','شلوار','مانتو','هودی','تیشرت','پیراهن','دامن','پالتو','کفش','بوت') if k in q), '')
+        baggy = bool(re.search(r'شلوار\s*(?:بگ|بگی)\b', q))
+        def matches_product(p):
+            label = normalize(p.name + ' ' + p.category)
+            if kind and kind not in label:
+                return False
+            if kind == 'شلوار' and 'شلوارک' in label:
+                return False
+            return not baggy or re.search(r'(?:^|\s|شلوار)بگ(?:ی)?\b', label)
+        candidates = [p for p in ranked if matches_product(p) and p.size.translate(DIGITS).upper().strip() == target]
+        if not candidates:
+            label = 'شلوار بگ' if baggy else kind or 'لباس'
+            return reply(mode, f'فعلاً {label} سایز {target} موجود نداریم. دوست داری مدل‌های دیگه رو تو همین سایز ببینی؟')
+        ranked = candidates
+        mentioned = [p for p in mentioned if p in ranked]
+        if anchor not in ranked:
+            anchor = None
     if external and topic != 'price':
         pool = list(dict.fromkeys(([anchor] if anchor and anchor.stock else []) + mentioned + ranked))
         guide = ''
-        if topic == 'size' and h and pool:
+        if topic == 'size' and not requested and h and pool:
             guide, match = size_advice(anchor or pool[0], ranked, h, w, fit)
             pool = [match] if match else []
-        elif requested:
-            target = (requested[1] or requested[2]).upper()
-            pool = [p for p in pool if p.size.upper() == target]
-        elif color or topic == 'color':
+        elif not requested and (color or topic == 'color'):
             tone = color or next((c for c in colors if c in q), '') or (anchor.color if anchor else '')
             if tone:
                 pool = [p for p in pool if harmony(tone, p.color) and
@@ -143,7 +160,7 @@ def style():
         first = pool[0]
         prefix = 'قیمت پس از تخفیف' if first.discount_percent else 'قیمت فعلی'
         return reply(mode, f'{prefix} {first.name} {first.final_price:,} تومان است.', pool[:3])
-    if topic == 'size' and h and (anchor or mentioned or ranked):
+    if topic == 'size' and not requested and h and (anchor or mentioned or ranked):
         answer, match = size_advice(anchor or (mentioned or ranked)[0], ranked,h,w,fit)
         return reply(mode,answer,[match] if match else [])
     if topic == 'size' and not requested and not provider:
@@ -167,8 +184,13 @@ def style():
     size = estimate(h,w,fit) if h else None
     pool = ranked
     if requested:
-        size = (requested[1] or requested[2]).upper()
-        pool = [p for p in pool if p.size.upper()==size]
+        size = target
+        if not provider and kind:
+            label = 'شلوار بگ' if baggy else kind
+            text = f'این مدل‌های {label} با سایز {target} موجودن.'
+            if baggy and 'روزمره' in q:
+                text += ' برای استفادهٔ روزمره با یه تیشرت ساده و کتونی ستش کن.'
+            return reply(mode, text, pool[:6])
     elif size:
         pool = [p for p in pool if p.size.upper() in (size, FREE) or p.category in ('کمربند','کیف','شال و روسری','اکسسوری')]
     selected_mode, answer, chosen = suggestions(q,size,pool,provider)

@@ -113,3 +113,39 @@ def test_floating_composer(live_shop, chromium_page, width, tmp_path):
     page.click('.options button')
     page.click('.refinement button[type=submit]')
     expect(page.locator('.my-message')).to_have_count(2)
+
+
+@pytest.mark.parametrize('width', [390, 1440])
+def test_storefront_entry(live_shop, chromium_page, width):
+    from app.models import Product
+    from app.extensions import db
+    app, url = live_shop
+    with app.app_context():
+        for name, size in [('شلوار بگ', '۳۶'), ('شلوار بگ', '40'), ('هودی', '36')]:
+            db.session.add(Product(name=name, price_toman=300000, size=size, stock=2))
+        db.session.commit()
+    page = chromium_page
+    page.set_viewport_size(dict(width=width, height=800))
+    page.goto(url + '/products')
+    page.evaluate('document.fonts.ready')
+    form = page.locator('#style-entry')
+    expect(form).to_be_visible()
+    y = form.bounding_box()['y']
+    assert 680 < y < 760
+    for fraction in [.5, 1]:
+        page.evaluate('n=>window.scrollTo(0,document.documentElement.scrollHeight*n)', fraction)
+        page.wait_for_function('window.scrollY > 0')
+        expect(form).to_be_in_viewport()
+        assert abs(form.bounding_box()['y'] - y) < 1
+        if fraction == .5:
+            page.screenshot(path=f'docs/test-reports/entry-{width}.png')
+    form.locator('input').fill('من سایزم 36 هست ی شلوار بگ میخوام')
+    form.locator('input').press('Enter')
+    expect(page.locator('.suggestion strong')).to_have_count(1)
+    expect(page.locator('.suggestion strong')).to_contain_text('شلوار بگ')
+    page.click('.options button')
+    page.click('.refinement button[type=submit]')
+    expect(page.locator('.suggestion')).to_have_count(2)
+    expect(page.locator('.answer').last).to_contain_text('روزمره')
+    page.reload()
+    expect(page.locator('#answers')).to_be_empty()
