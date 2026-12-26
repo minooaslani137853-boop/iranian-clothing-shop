@@ -45,7 +45,8 @@ def test_local_size(mobile):
     page.click('#measure button')
     page.click('#style-form button')
     expect(page.locator('#answers')).to_contain_text('تقریبی M')
-    expect(page.locator('#answers a')).to_have_attribute('href', '/products/1')
+    expect(page.locator('#answers .selection-title a')).to_have_attribute('href', '/products')
+    expect(page.locator('#answers .suggestion a')).to_have_attribute('href', '/products/1')
     assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
 
 

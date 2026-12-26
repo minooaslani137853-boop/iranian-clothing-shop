@@ -70,3 +70,29 @@ def test_account_shelf(app, wardrobe):
     assert 'data-product="1"' in shelf() and 'data-product="9"' not in shelf()
     consent(c,'clear')
     assert not shelf()
+
+
+def test_style_response_format_and_escaping(app, wardrobe, monkeypatch):
+    from app.services.style import OpenAIProvider
+    provider = OpenAIProvider('test-only', 'test')
+    app.config['AI_PROVIDER'] = provider
+    monkeypatch.setattr(provider, 'chat', lambda *_: dict(answer='**مانتو** <b>آبی</b>', ids=[1]))
+    wardrobe.get('/style')
+    with wardrobe.session_transaction() as session:
+        token = session['csrf_token']
+
+    def submit(question, **headers):
+        return wardrobe.post('/style', headers=headers, data=dict(question=question, csrf_token=token))
+
+    for accept in ['*/*', 'application/json', 'application/json,text/html;q=0.1']:
+        response = submit('مانتو', Accept=accept)
+        assert response.is_json and response.json['items'][0]['url'] == '/products/1'
+    for headers in [{'Accept': 'text/html'}, {'Sec-Fetch-Mode': 'navigate', 'Accept': '*/*'}]:
+        response = submit('مانتو <i>خنک</i>', **headers)
+        assert response.mimetype == 'text/html'
+        html = response.get_data(as_text=True)
+        assert '&lt;i&gt;خنک&lt;/i&gt;' in html and '<i>خنک</i>' not in html
+        assert '<strong>مانتو</strong> &lt;b&gt;آبی&lt;/b&gt;' in html
+    support = submit('پیگیری سفارش ۰۹۱۲۳۴۵۶۷۸۹', Accept='text/html').get_data(as_text=True)
+    assert '۰۹۱۲۳۴۵۶۷۸۹' not in support and 'name="history"' not in support
+    assert 'دیدن سفارش‌های من' in support
