@@ -27,6 +27,9 @@ def normalize(value):
 
 @shop.before_app_request
 def prepare_request():
+    # Versioned public assets do not need a visitor session or an account lookup.
+    if request.method in ('GET', 'HEAD') and request.endpoint in ('static', 'shop.media_file', 'shop.outline'):
+        return
     g.user = db.session.get(User, session['user_id']) if session.get('user_id') else None
     if (g.user and g.user.is_admin and request.endpoint in
             {'admin.showcase', 'admin.create_product', 'admin.edit_product'}):
@@ -303,12 +306,12 @@ def media_file(slot):
     return send_from_directory(directory(), slot + '.webp')
 
 
-@shop.app_context_processor
-def storefront():
-    from app.models import Cart
-    from app.routes.orders import total
-    from app.services.editorial import directory, category_slot, gallery_entries
-    cart = db.session.get(Cart, session['cart_id']) if session.get('cart_id') else None
+def image_helpers():
+    from functools import cache
+    from app.services.editorial import directory, gallery_entries
+    # The route and each rendered partial share one media index per HTTP request.
+    if 'shop.images' in request.environ:
+        return request.environ['shop.images']
     media = {}
     for p in directory().glob('*.webp'):
         try:
@@ -321,6 +324,7 @@ def storefront():
         if key.startswith('gallery-'):
             galleries.setdefault(key.split('-')[1], []).append(key)
 
+    @cache
     def ordered_images(p):
         keys = [f'product-{p.id}', f'back-{p.id}', *galleries.get(str(p.id), [])]
         return gallery_entries(p, {key: media[key] for key in keys if key in media})
@@ -339,7 +343,8 @@ def storefront():
         return list(dict.fromkeys(urls))
 
     def picture(p):
-        return next(iter(product_gallery(p)), '')
+        variants = request.environ.get('shop.style_variants', {}).get(p.model_key, ())
+        return color_photo(p, variants)
 
     def color_photo(p, variants):
         return next(iter(product_gallery(p, variants)), '')
@@ -348,11 +353,25 @@ def storefront():
         urls = product_gallery(p, variants)
         return urls[1] if len(urls) > 1 else ''
 
+    helpers = dict(ordered_images=ordered_images, upload_slots=upload_slots,
+                   product_gallery=product_gallery, color_photo=color_photo,
+                   alternate=alternate, media=media, picture=picture)
+    request.environ['shop.images'] = helpers
+    return helpers
+
+
+@shop.app_context_processor
+def storefront():
+    from app.models import Cart
+    from app.routes.orders import total
+    from app.services.editorial import category_slot
+    cart = db.session.get(Cart, session['cart_id']) if session.get('cart_id') else None
     store = details()
     has_branches = any(value for key, value in store.items() if key.startswith("branch-"))
-    return dict(size_options=size_options, persian=persian, ordered_images=ordered_images, upload_slots=upload_slots, product_gallery=product_gallery, color_photo=color_photo, color_target=color_target, store=store, has_branches=has_branches, alternate=alternate, media=media, category_slot=category_slot, picture=picture,
+    return dict(size_options=size_options, persian=persian, color_target=color_target,
+                store=store, has_branches=has_branches, category_slot=category_slot,
                 bag_count=sum(i.quantity for i in cart.items) if cart else 0,
-                bag_total=total(cart) if cart else 0)
+                bag_total=total(cart) if cart else 0, **image_helpers())
 
 
 @shop.get('/outline.svg')

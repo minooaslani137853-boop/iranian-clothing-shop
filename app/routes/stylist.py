@@ -3,7 +3,7 @@ import json
 from random import choice
 from flask import Blueprint, abort, current_app, jsonify, render_template, request, url_for
 
-from app.routes.shop import normalize
+from app.routes.shop import image_helpers, normalize
 from app.services.catalog import FREE
 from app.services.limits import limit
 from app.services.outfits import (COMPLEMENT, NEUTRAL, compose, harmony, inventory,
@@ -55,8 +55,7 @@ def intent(q):
 
 
 def reply(mode, answer, chosen=(), looks=(), tracking=False, base=''):
-    from app.routes.shop import storefront
-    picture = storefront()['picture']
+    picture = image_helpers()['picture'] if chosen else None
     items = [dict(id=p.id, color=p.color, size=p.size, name=f'{p.name} · {p.color} {p.size}', url=url_for('shop.product_detail', product_id=p.id),
                   photo=picture(p) or url_for('shop.outline', category=p.category),
                   price=p.final_price, match=harmony(base,p.color)) for p in chosen]
@@ -69,6 +68,10 @@ def style():
         limit('style', 10)
     provider = provider_for(current_app.config)
     catalog = inventory()
+    variants = {}
+    for product in catalog:
+        variants.setdefault(product.model_key, []).append(product)
+    request.environ['shop.style_variants'] = variants
     ranked, scores, sales = ranking(catalog)
     colors = sorted(set(COMPLEMENT) | NEUTRAL | {p.color for p in ranked if p.color})
     initial, question, history = None, '', []
