@@ -124,8 +124,7 @@ def compose(ranked, scores, sales, anchor=None):
         selected = extras(best[1], options, used)
         items = [s.item for s in selected]
         used.update(p.id for p in items)
-        reason, source = reasoning(selected)
-        looks.append(dict(pieces=items, reason=reason, source=source,
+        looks.append(dict(pieces=items, reason=reasoning(selected),
                           personal=personalization(items, scores),
                           total=sum(p.final_price for p in items)))
     return looks

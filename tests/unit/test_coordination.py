@@ -1,7 +1,7 @@
 import pytest
 
 from app.models import Product
-from app.services.coordination import DATA, affinity, profile
+from app.services.coordination import DATA, affinity, occurrences, profile
 from app.services.outfits import compose
 
 pytestmark = pytest.mark.unit
@@ -28,9 +28,10 @@ def test_reference_and_pictured_outfit():
     assert sum(bag in row['pieces'] for row in looks) <= 1
     for row in looks:
         assert row['pieces'][0] is tee and all(p.category != 'کلاه' for p in row['pieces'])
-        assert row['source']['count'] == 1042 and row['source']['total'] == 17316
+        assert 'source' not in row and 'Polyvore' not in row['reason']
         assert row['total'] == 90000 * len(row['pieces'])
     assert compose(stock, {}, {}, tee) == looks
+    assert DATA['total'] == 17316 and occurrences(profile(tee), profile(light)) == 1042
     assert affinity(profile(tee), profile(light)) > 0
     assert all(0 < n <= min(DATA['counts'][key] for key in pair.split('|'))
                for pair, n in DATA['pairs'].items())
@@ -56,7 +57,7 @@ def test_whole_palette_office_and_anchor():
     ranked = [beach, shirt, pants, office]
     assert compose(ranked, {}, {}, office)[0]['pieces'] == [shirt, pants, office]
     assert not compose(ranked, {}, {}, beach)
-    assert compose([shirt, pants], {}, {}, shirt)[0]['source'] is None
+    assert affinity(profile(shirt), profile(pants)) == 0
     assert not compose([piece(5, 'تیشرت', 'قهوه ای'), pants, piece(6, 'کلاه', 'صورتی')],
                        {}, {}, piece(6, 'کلاه', 'صورتی'))
 

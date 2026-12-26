@@ -1,6 +1,5 @@
 """Local outfit rules. Historical category pair statistics are independent of colour."""
 from dataclasses import dataclass
-from itertools import combinations
 import json
 from pathlib import Path
 import re
@@ -11,7 +10,6 @@ from app.services.style_search import product_gender
 
 # Rebuilt offline with scripts/build_outfit_pairs.py. No visitor requests leave the shop.
 DATA = json.loads(Path(__file__).with_name('outfit_pairs.json').read_text(encoding='utf-8'))
-SOURCE = 'https://github.com/xthan/polyvore-dataset/tree/ba8aa71b6589e8920d172a8b5df84746be724d00#dataset'
 TYPES = (
     ('bottom', 'شلوارک', ('شلوارک',)),
     ('bottom', 'شلوار', ('شلوار', 'لگینگ')),
@@ -204,8 +202,4 @@ def reasoning(items):
         text += f' فقط {patterned.item.name} رو طرح‌دار انتخاب کردم تا ست شلوغ نشه.'
     elif b.loose and not a.loose and b.group == 'شلوار' and a.group in ('تیشرت', 'تاپ', 'بلوز'):
         text += ' جلوی بالاتنه رو کمی داخل کمر شلوار بذار تا خط کمر مشخص بمونه.'
-    pair = next(((p, q) for p, q in combinations(items, 2) if occurrences(p, q)), None)
-    if not pair:
-        return text, None
-    p, q = pair
-    return text, dict(first=p.group, second=q.group, count=occurrences(p, q), total=DATA['total'], url=SOURCE)
+    return text

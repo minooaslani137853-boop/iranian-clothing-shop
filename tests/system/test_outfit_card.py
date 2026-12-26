@@ -10,7 +10,7 @@ pytestmark = pytest.mark.system
 
 
 @pytest.mark.parametrize('width', [390, 1440])
-def test_visible_outfit_source_and_cart(live_shop, chromium_page, tmp_path, width):
+def test_outfit_card_and_cart(live_shop, chromium_page, tmp_path, width):
     app, url = live_shop
     app.config['MEDIA_ROOT'] = tmp_path
     with app.app_context():
@@ -33,11 +33,11 @@ def test_visible_outfit_source_and_cart(live_shop, chromium_page, tmp_path, widt
     expect(card).to_contain_text('شلوار واید سرمه‌ای')
     expect(card).not_to_contain_text('کلاه')
     expect(card.locator('img')).to_have_count(3)
-    card.locator('summary').click()
-    source = card.locator('.look-source p')
-    expect(source).to_be_visible()
-    expect(source).to_contain_text('۱,۰۴۲')
-    assert source.locator('a').get_attribute('href').startswith('https://github.com/xthan/polyvore-dataset/')
+    expect(card.locator('details, summary, a[href*="polyvore"]')).to_have_count(0)
+    expect(card).not_to_contain_text('این ست چطور انتخاب شده؟')
+    expect(card).not_to_contain_text('Polyvore')
+    expect(card).not_to_contain_text('۱,۰۴۲')
+    page.mouse.move(0, 0)
     page.evaluate('document.fonts.ready')
     card.evaluate('e=>e.scrollIntoView({block:"center", behavior:"instant"})')
     card.locator('img').evaluate_all('imgs=>Promise.all(imgs.map(i=>i.decode()))')
