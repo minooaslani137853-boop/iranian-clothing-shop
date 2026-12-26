@@ -294,7 +294,7 @@ async function send(question, prompt, block) {
   }
   try {
     const [response] = await Promise.all([
-      fetch('/style', {method:'POST', body:question, signal:AbortSignal.timeout(45000)}), delay(350)
+      fetch('/style', {method:'POST', headers:{Accept:'application/json'}, body:question, signal:AbortSignal.timeout(45000)}), delay(350)
     ])
     if (!response.ok) {
       if (response.status === 400) {
@@ -354,8 +354,23 @@ async function send(question, prompt, block) {
     if (document.activeElement === document.body && !mobile.matches) input.focus({preventScroll:true})
   }
 }
-// Consume once. Questions must not appear in URLs or server access logs.
-if (location.hash === '#ask') {
+// Enhance a native form response in place, without sending the question twice.
+const initial = logStyle.querySelector('article')
+if (initial) {
+  const previous = styleForm.elements.history
+  if (previous) {
+    turns.push(...JSON.parse(previous.value))
+    previous.remove()
+  }
+  input.placeholder = 'پیشنهادها رو دقیق‌تر کن…'
+  const rail = initial.querySelector('[data-items]')
+  if (rail) {
+    rail.replaceChildren(...JSON.parse(rail.dataset.items).map(item => productCard(item, false)))
+    delete rail.dataset.items
+  }
+  if (initial.previousElementSibling) refine(initial)
+} else if (location.hash === '#ask') {
+  // Consume once. Questions must not appear in URLs or server access logs.
   history.replaceState(null,'',location.pathname)
   try {
     const pending = JSON.parse(sessionStorage.getItem('poshe.pending'))

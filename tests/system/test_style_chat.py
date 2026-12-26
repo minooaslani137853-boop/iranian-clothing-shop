@@ -149,3 +149,53 @@ def test_storefront_entry(live_shop, chromium_page, width):
     expect(page.locator('.answer').last).to_contain_text('روزمره')
     page.reload()
     expect(page.locator('#answers')).to_be_empty()
+
+
+@pytest.mark.parametrize('width', [390, 1440])
+def test_direct_chat_submission(live_shop, chromium_page, width, tmp_path, monkeypatch):
+    """A late or missing chat script must never turn the tab into a JSON document."""
+    from app.services.style import OpenAIProvider
+    app, url = live_shop
+    app.config['MEDIA_ROOT'] = tmp_path
+    copyfile('app/static/images/catalog/7-1.webp', tmp_path / 'product-1.webp')
+    provider = OpenAIProvider('test-only', 'test')
+    app.config['AI_PROVIDER'] = provider
+    calls = []
+
+    def answer(context, options):
+        calls.append(context)
+        return dict(answer='برای قرار عصرانه، **مانتوی آبی** رو با شال سفید ست کن.', ids=[1])
+
+    monkeypatch.setattr(provider, 'chat', answer)
+    page = chromium_page
+    page.set_default_timeout(6000)
+    page.set_viewport_size(dict(width=width, height=800))
+    # In one case the script recovers on the response page.
+    page.route('**/static/js/style.js*', lambda route: route.abort(), times=1 if width == 1440 else 2)
+    page.goto(url + '/style')
+    field = page.locator('#style-form [name=question]')
+    question = 'برای قرار عصرانه چی بپوشم؟'
+    field.fill(question)
+    with page.expect_navigation() as navigation:
+        field.press('Enter')
+    assert navigation.value.headers['content-type'].startswith('text/html')
+    assert page.url == url + '/style'
+    expect(page.locator('.my-message')).to_have_text(question)
+    expect(page.locator('.answer')).to_contain_text('مانتوی آبی')
+    expect(page.locator('#answers .suggestion a')).to_have_attribute('href', '/products/1')
+    expect(page.locator('.entry')).to_be_in_viewport()
+    assert len(calls) == 1
+    page.evaluate('document.fonts.ready')
+    page.locator('#answers img').evaluate('img=>img.decode()')
+    page.wait_for_timeout(300)
+    page.screenshot(path=f'docs/test-reports/response-{width}.png')
+    field.fill('با چی ست کنم؟')
+    with page.expect_response(url + '/style') as followup:
+        field.press('Enter')
+    mime = 'application/json' if width == 1440 else 'text/html'
+    assert followup.value.headers['content-type'].startswith(mime)
+    assert len(calls) == 2 and question in calls[1]['previous'][0]
+    if width == 1440:
+        expect(page.locator('#answers .suggestion')).to_have_count(2)
+        page.click('#clear-style')
+        expect(page.locator('#answers')).to_be_empty()

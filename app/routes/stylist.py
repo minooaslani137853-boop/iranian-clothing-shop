@@ -60,8 +60,7 @@ def reply(mode, answer, chosen=(), looks=(), tracking=False, base=''):
     items = [dict(id=p.id, color=p.color, size=p.size, name=f'{p.name} · {p.color} {p.size}', url=url_for('shop.product_detail', product_id=p.id),
                   photo=picture(p) or url_for('shop.outline', category=p.category),
                   price=p.final_price, match=harmony(base,p.color)) for p in chosen]
-    return jsonify(mode=mode, answer=answer, items=items, tracking=tracking,
-                   looks=render_template('looks.html', looks=looks) if looks else '')
+    return dict(mode=mode, answer=answer, items=items, tracking=tracking, looks=looks)
 
 
 @stylist.route('/style', methods=['GET', 'POST'])
@@ -72,9 +71,27 @@ def style():
     catalog = inventory()
     ranked, scores, sales = ranking(catalog)
     colors = sorted(set(COMPLEMENT) | NEUTRAL | {p.color for p in ranked if p.color})
-    if request.method == 'GET':
-        return render_template('style.html', enabled=bool(provider), catalog=ranked,
-                               colors=colors, looks=compose(ranked,scores,sales))
+    initial, question, history = None, '', []
+    if request.method == 'POST':
+        initial = _answer(provider, catalog, ranked, scores, sales, colors)
+        # Native form navigation needs a page. Keep JSON for legacy fetch clients (*/*).
+        preferred = request.accept_mimetypes.best_match(['application/json', 'text/html'])
+        if request.headers.get('Sec-Fetch-Mode') != 'navigate' and preferred != 'text/html':
+            looks = initial['looks']
+            initial['looks'] = render_template('looks.html', looks=looks) if looks else ''
+            return jsonify(initial)
+        if not initial['tracking']:
+            question = request.form.get('question', '').strip()
+            history = conversation()
+            if 'در دسترس نیست' not in initial['mode']:
+                names = '، '.join(item['name'] for item in initial['items'])
+                history.append(f"{question} — {names} — {initial['answer']}"[:850])
+    return render_template('style.html', enabled=bool(provider), catalog=ranked,
+                           colors=colors, looks=compose(ranked, scores, sales),
+                           initial=initial, question=question, history=json.dumps(history[-3:], ensure_ascii=False) if history else None)
+
+
+def _answer(provider, catalog, ranked, scores, sales, colors):
     q = normalize(request.form.get('question', ''))
     if support_topic(q):
         return reply('پشتیبانی پوشه', 'پیامت را مستقیم در گفت‌وگو با تیم فروشگاه بنویس. اطلاعات بانکی نفرست.', tracking=True)

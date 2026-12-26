@@ -21,7 +21,7 @@
       <small class="mode">{{ 'با هوش مصنوعی' if enabled else 'حالت نمایشی' }}</small>
     </div>
     <div class="thread" tabindex="0" aria-label="گفتگو">
-      <div class="intro">
+      <div class="intro"{% if initial %} hidden{% endif %}>
         <div class="welcome">
           <small>دستیار استایل پوشه</small>
           <strong>امروز چی بپوشم؟</strong>
@@ -50,13 +50,41 @@
       {% endif %}
       {% if looks %}<details id="inspiration"><summary>ست‌های پیشنهادی پوشه</summary>{% include 'looks.html' %}</details>{% endif %}
       </div>
-      <div id="answers" role="log" aria-live="polite"></div>
+      <div id="answers" role="log" aria-live="polite">
+        {%- if initial %}
+        {% if question %}<div class="my-message">{{ question }}</div>{% endif %}
+        <article>
+          <small>{{ initial.mode }}</small>
+          <div class="answer">
+            {% for line in initial.answer.splitlines() if line.strip() %}
+            <p>{% for part in line.lstrip('# ').split('**') %}{% if loop.index is even %}<strong>{{ part }}</strong>{% else %}{{ part }}{% endif %}{% endfor %}</p>
+            {% endfor %}
+          </div>
+          {% if initial.tracking %}<a href="/orders">دیدن سفارش‌های من</a>{% endif %}
+          {% if initial['items'] %}
+          <div class="selection-title">انتخاب‌های پوشه<a href="/products">همهٔ محصولات ‹</a></div>
+          <div class="products-rail" tabindex="0" data-items='{{ initial["items"]|tojson }}'>
+            {% for item in initial['items'] %}
+            <div class="suggestion">
+              <img src="{{ item.photo }}" alt="{{ item.name }}">
+              <strong><a href="{{ item.url }}">{{ item.name }}</a></strong>
+              <small>{{ item.match }}</small>
+              <b>{{ persian('{:,}'.format(item.price)) }} تومان</b>
+            </div>
+            {% endfor %}
+          </div>
+          {% endif %}
+          {% with looks=initial.looks %}{% include 'looks.html' %}{% endwith %}
+        </article>
+        {% endif -%}
+      </div>
     </div>
     <div class="write">
       <button id="attached" class="button-quiet" hidden></button>
       <div class="entry">
         <button id="attach" class="button-quiet" aria-label="پیوست محصول" aria-haspopup="dialog">{{ icon('M3 3h13v5 M3 3v18h18V11 M3 18l6-6 4 4 3-3 5 5 M18 5h5 M20.5 2.5v5 M7 8h1') }}</button>
-        <form id="style-form" method="post">
+        <form id="style-form" method="post" action="/style">
+          {% if history %}<input type="hidden" name="history" value="{{ history }}">{% endif %}
           <input type="hidden" name="csrf_token" value="{{ session.csrf_token }}">
           <input name="question" maxlength="400" aria-label="سؤال شما" placeholder="لباسی که تو ذهنته رو توصیف کن…" autocomplete="off">
           <button aria-label="ارسال">↑</button>
@@ -120,5 +148,5 @@
     </div>
   </template>
 </section>
-<script defer src="/static/js/style.js?v=27"></script>
+<script defer src="/static/js/style.js?v=28"></script>
 {% endblock %}
