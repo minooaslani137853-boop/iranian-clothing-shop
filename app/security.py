@@ -18,6 +18,9 @@ def install(app):
         if request.method == 'POST':
             if request.endpoint in ('shop.login', 'shop.register'):
                 limit('auth', 12, 300)
+            if request.endpoint in ('support.customer', 'support.respond') and request.mimetype == 'multipart/form-data':
+                # Set before the CSRF form is parsed. Other routes retain their usual limit.
+                request.max_content_length = 4 * 1024 * 1024 + 65536
             if request.endpoint == 'support.customer':
                 limit('support', 30)
 
