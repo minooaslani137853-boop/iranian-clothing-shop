@@ -1,10 +1,36 @@
-<section class="panel" id="conversation">
-<h3 id="chat-status">گفتگو</h3>
-<div role="log" id="messages"></div>
-<form id="send" class="stack">
-<input name="csrf_token" type="hidden" value="{{ session.csrf_token }}">
-<label>پیام<input name="body" required maxlength="1000" autocomplete="off"></label>
-<button>ارسال</button></form>
-{% if request.endpoint=='support.inbox' %}<button id="state">بستن</button>{% endif %}
-<p id="chat-error" role="alert"></p>
+{% set desk = request.endpoint == 'support.inbox' %}
+<section class="panel" id="conversation" aria-label="گفتگو با پشتیبانی">
+  {% if desk %}<h3 id="chat-status">گفتگو</h3>{% endif %}
+  <div class="support-feed">
+    <div role="log" aria-label="پیام‌ها" aria-live="polite" id="messages" tabindex="0"></div>
+    {% if not desk %}
+    <div class="support-signature">
+      گفتگوی آنلاین
+      <svg viewBox="0 0 24 24" aria-hidden="true"><use href="/static/images/ui.svg#chat"/></svg>
+      <strong>پوشه</strong>
+    </div>
+    {% endif %}
+  </div>
+  <p id="chat-error" role="alert"></p>
+  <form id="send" method="post" enctype="multipart/form-data">
+    <input name="csrf_token" type="hidden" value="{{ session.csrf_token }}">
+    <div class="support-compose">
+      <input name="body" aria-label="پیام" placeholder="پیامی بنویسید..." maxlength="1000" autocomplete="off" dir="auto">
+      <button class="support-submit" type="submit" aria-label="ارسال" title="ارسال" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 3 2 12l19 9-4-9 4-9ZM17 12H3"/></svg>
+      </button>
+      <button id="support-smile" type="button" aria-label="شکلک‌ها" aria-controls="support-emojis" aria-expanded="false" title="شکلک‌ها">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M8 14a4.5 4.5 0 0 0 8 0M9 9h.01M15 9h.01"/></svg>
+      </button>
+      <button id="support-clip" type="button" aria-label="پیوست عکس" title="پیوست عکس تا ۴ مگابایت">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 7v9a6 6 0 0 1-12 0V6a4 4 0 0 1 8 0v10a2 2 0 0 1-4 0V7"/></svg>
+      </button>
+      <input name="photo" type="file" accept="image/jpeg,image/png,image/webp" hidden aria-label="انتخاب عکس">
+    </div>
+    <div id="support-emojis" hidden role="group" aria-label="انتخاب شکلک"></div>
+    <div id="support-preview" hidden>
+      <span></span><button type="button" aria-label="حذف عکس">حذف عکس</button>
+    </div>
+  </form>
+  {% if desk %}<button id="state">بستن</button>{% endif %}
 </section>
