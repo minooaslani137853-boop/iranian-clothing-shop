@@ -1,0 +1,107 @@
+/* Only the expanded panel changes. Keep each page's existing launcher. */
+body:has(#widget[open]) .up{display:none}
+body #widget[open]{
+  --head:80px;
+  position:fixed;z-index:550;right:clamp(12px,2vw,32px);left:auto;
+  bottom:max(16px,env(safe-area-inset-bottom));width:min(390px,calc(100vw - 24px));
+  height:min(656px,calc(100dvh - 40px));max-width:none;max-height:none;
+  padding:0;border:0;border-radius:16px;box-shadow:0 10px 42px #0003,0 1px 5px #0001;
+  background:var(--paper);overflow:hidden;isolation:isolate
+}
+body #widget[open] summary{
+  display:block;position:relative;z-index:1;list-style:none;padding:0;
+  background:#161616;color:#fff;text-align:right;height:var(--head);
+  box-shadow:0 2px 6px #0002;outline-offset:-4px
+}
+#widget summary::-webkit-details-marker,#widget[open] summary>.ui,
+#widget:not([open]) .support-heading,#widget[open] summary::after{display:none}
+.support-heading{height:100%;display:flex;align-items:center;gap:12px;padding:0 16px 0 11px}
+.support-heading img{width:44px;height:44px;border-radius:50%;flex:none}
+.support-copy{display:grid;gap:1px;line-height:1.75}
+.support-copy strong{font-size:16px;font-weight:700}
+.support-copy #chat-status{font-size:13px;font-weight:400;color:#eee}
+.support-close{display:grid;place-items:center;margin-right:auto;width:34px;height:34px;
+  border-radius:50%;background:#ffffff1a;transition:background .15s}
+.support-close:hover{background:#ffffff38}
+.support-heading svg,#conversation svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.support-close svg{width:19px;height:19px}
+#conversation{--accent:#e62020;--chat-bg:#f5f5f5;--surface:#fff;--text:#161616;--faint:#767676;--rule:#e9e9e9}
+.dark #conversation{--chat-bg:#202022;--surface:#151515;--text:#fff;--faint:#c4c4c4;--rule:#39393a}
+#widget[open] #conversation{
+  position:absolute;inset:var(--head) 0 0;height:auto;display:flex;flex-direction:column;
+  border:0;border-radius:0;padding:0;margin:0;background:var(--surface);color:var(--text);min-height:0
+}
+#conversation .support-feed{
+  flex:1;min-height:0;display:flex;flex-direction:column;
+  background:var(--chat-bg) url('/static/images/support-pattern.svg') repeat
+}
+#conversation #messages{
+  display:flex;flex-direction:column;flex:1;min-height:0;height:auto;max-height:none;
+  background:transparent;padding:16px 14px;gap:9px;margin:0;overflow:auto;
+  scrollbar-width:thin;overscroll-behavior:contain;outline-offset:-4px
+}
+#conversation .support-signature{
+  margin:2px auto 15px;padding:3px 14px;display:flex;align-items:center;gap:5px;
+  background:#0000000c;border-radius:30px;font-size:12px;line-height:1.65;color:#696969
+}
+.dark #conversation .support-signature{color:#ccc;background:#ffffff13}
+#conversation .support-signature svg{width:16px;height:16px;color:var(--accent);stroke-width:2}
+#conversation #messages .bubble{
+  display:flex;flex-direction:column;align-self:flex-end;gap:3px;margin:0;max-width:83%;
+  padding:8px 12px 5px;border-radius:15px 15px 4px 15px;box-shadow:0 1px 3px #0001;
+  background:var(--surface);color:var(--text);font-size:14px;line-height:1.8;overflow-wrap:anywhere
+}
+#conversation #messages .bubble.mine{align-self:flex-start;border-radius:15px 15px 15px 4px;background:#1a1a1a;color:white}
+.dark #conversation #messages .mine{background:#48484b}
+#conversation .bubble time{align-self:flex-end;opacity:.72;font-size:11px;line-height:1.5}
+#conversation .bubble span{white-space:pre-wrap;text-align:start}
+#conversation .bubble img{display:block;width:208px;max-width:100%;max-height:210px;object-fit:contain;border-radius:10px}
+#conversation #chat-error:not(:empty){padding:6px 12px;margin:0;color:#ac1717;background:#fff0ee;font-size:13px}
+#conversation #send{display:flex;flex-direction:column-reverse;align-items:stretch;gap:0;
+  margin:0;padding:0;flex:none;background:var(--surface);border-top:1px solid var(--rule)}
+#conversation [hidden],#widget #conversation #send[hidden]{display:none}
+#conversation .support-compose{display:flex;width:100%;align-items:center;gap:0;min-height:56px;padding:4px 13px 4px 5px}
+#conversation #send input[name=body]{
+  color:var(--text);background:transparent;flex:1;min-width:0;border:0;box-shadow:none;
+  padding:6px 0;text-align:right;font-size:15px;line-height:1.8;margin:0;outline-offset:1px
+}
+#conversation #send input::placeholder{color:var(--faint);opacity:.85}
+#conversation #send button{
+  display:grid;place-items:center;flex:none;padding:0;width:38px;height:38px;margin:0;
+  background:transparent;border:0;border-radius:50%;box-shadow:none;color:var(--faint);line-height:1;min-width:0
+}
+#conversation #send button[hidden]{display:none}
+#conversation #send button:hover,#conversation #send button[aria-expanded=true]{color:var(--text);background:var(--chat-bg)}
+#conversation #send .support-submit{background:var(--accent);color:white;margin-inline:6px}
+#conversation #send .support-submit:hover{background:#bf1919;color:#fff}
+#conversation #send .support-submit svg{width:20px;height:20px}
+#conversation #send .support-submit:disabled{opacity:.55}
+#conversation #support-emojis:not([hidden]){display:grid;grid-template-columns:repeat(6,1fr);justify-items:center;
+  padding:7px;max-height:23dvh;overflow:auto;border-bottom:1px solid var(--rule)}
+#conversation #support-emojis button{font-size:21px}
+#conversation #support-preview:not([hidden]){display:flex;gap:8px;align-items:center;padding:8px 14px;
+  font-size:13px;border-bottom:1px solid var(--rule)}
+#support-preview span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1}
+#conversation #send #support-preview button{width:auto;padding-inline:8px;border-radius:8px;font-size:13px;color:var(--text)}
+#threads ~ #conversation{margin-top:16px}
+#threads ~ #conversation .support-feed{height:45dvh}
+#conversation #state{margin-top:10px}
+@media(max-width:520px){
+  body #widget[open],body:has(main>.product-detail) #widget[open]{
+    right:7px;bottom:max(7px,env(safe-area-inset-bottom));
+    width:calc(100vw - 14px);height:min(90dvh,680px);border-radius:14px
+  }
+  #conversation #send input[name=body]{font-size:16px}
+}
+@media(max-height:520px){
+  body #widget[open]{--head:60px}
+  #conversation .support-signature{display:none}
+}
+#conversation #send input[name=body]:focus{
+  outline:none;box-shadow:inset 0 -2px var(--accent);border-radius:0
+}
+@media(max-width:350px){
+  #widget .support-heading{gap:8px;padding:0 10px}
+  .support-copy #chat-status{font-size:12px}
+  #conversation #send button{width:34px;height:34px}
+}
