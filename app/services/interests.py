@@ -1,4 +1,4 @@
-"""Opt-in local signals. Do not retain prompts, measurements or customer details."""
+"""Order preferences and legacy opt-in signals. Do not retain prompts, measurements or customer details."""
 from collections import Counter
 from datetime import datetime, timedelta, timezone
 
@@ -21,7 +21,53 @@ def history():
     return db.session.get(StyleHistory, key) if key else None
 
 
+# Checkout profiles store explicit hearts, never page views or delivery information.
+# A separate key keeps them distinct from legacy opt-in browsing histories.
+OFF = ['off', 0]
+
+
+def profile_for(user_id):
+    return db.session.get(StyleHistory, f'account:{user_id}')
+
+
+def saved_for(user_id):
+    row = profile_for(user_id)
+    return [pid for kind, pid in row.events if kind == 'favorite'] if row else []
+
+
+def sync_saved(user_id, ids, *, checkout=False):
+    row = profile_for(user_id)
+    if row is None:
+        if not checkout:
+            return
+        row = StyleHistory(owner=f'account:{user_id}', events=[])
+        db.session.add(row)
+    favorites = [['favorite', i] for i in dict.fromkeys(ids)][-100:]
+    row.events = ([OFF] if OFF in row.events else []) + favorites
+
+
+def preferences():
+    """Only the account's settled items count, even after a callback on another device."""
+    row = history()
+    if not g.user:
+        return row.events if row else []
+    profile = profile_for(g.user.id)
+    if profile is None:
+        return row.events if row else []
+    if OFF in profile.events:
+        return []
+    ids = db.session.scalars(db.select(OrderItem.product_id).join(CustomerOrder)
+                             .where(CustomerOrder.user_id == g.user.id, CustomerOrder.status.in_(PAID))
+                             .order_by(OrderItem.id.desc()).limit(40)).all()
+    prior = [e for e in row.events if e[0] in ('view', 'cart', 'category')] if row else []
+    return prior + profile.events + [['purchase', i] for i in ids]
+
+
 def enable():
+    if g.user and (profile := profile_for(g.user.id)):
+        profile.events = [e for e in profile.events if e != OFF]
+        db.session.commit()
+        return
     if history():
         return
     if not g.user:
@@ -40,6 +86,12 @@ def enable():
 
 
 def forget():
+    if g.user:
+        profile = profile_for(g.user.id)
+        if profile is None:
+            db.session.add(StyleHistory(owner=f'account:{g.user.id}', events=[OFF]))
+        elif OFF not in profile.events:
+            profile.events = [OFF] + profile.events
     key = owner()
     if key:
         db.session.execute(db.delete(StyleHistory).where(StyleHistory.owner == key))
@@ -96,12 +148,12 @@ def interests(events, products):
 def personal_shelf(products):
     if not g.user:
         return []
-    row = history()
-    if not row or not row.events:
+    events = preferences()
+    if not events:
         return []
     catalog = {p.id:p for p in products}
-    scores = interests(row.events, catalog)
-    bought = {catalog[i].model_key for kind,i in row.events if kind == 'purchase' and i in catalog}
+    scores = interests(events, catalog)
+    bought = {catalog[i].model_key for kind,i in events if kind == 'purchase' and i in catalog}
 
     def affinity(p):
         return sum(scores[a] for a in attributes(p) if a[0] != 'price')

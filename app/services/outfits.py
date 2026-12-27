@@ -8,7 +8,7 @@ from app.extensions import db
 from app.models import Category, CustomerOrder, OrderItem, Product
 from app.services.catalog import FREE, hidden
 from app.services.coordination import affinity, compatible, extras, garment_type, profile
-from app.services.interests import PAID, attributes, history, interests
+from app.services.interests import PAID, attributes, interests, preferences
 from app.services.product import item_info
 from app.services.sizes import DIGITS
 from app.services.style import estimate
@@ -40,8 +40,7 @@ def inventory():
 
 
 def ranking(catalog):
-    row = history()
-    scores = interests(row.events if row else [], {p.id:p for p in catalog})
+    scores = interests(preferences(), {p.id:p for p in catalog})
     sales = dict(db.session.query(OrderItem.product_id, db.func.sum(OrderItem.quantity))
                  .join(CustomerOrder).filter(CustomerOrder.status.in_(PAID))
                  .group_by(OrderItem.product_id).all())

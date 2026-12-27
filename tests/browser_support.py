@@ -85,10 +85,13 @@ def add_to_cart(browser, base_url, quantity='2'):
     browser.wait_path('/cart')
 
 
-def complete_checkout(browser, base_url):
+def complete_checkout(browser, base_url, guest=False):
     browser.visit(base_url + '/checkout')
     assert '700,000 تومان' in browser.text()
     assert 'هیچ اطلاعات کارت' in browser.text()
+    if guest:
+        browser.fill('#email', 'buyer@example.org')
+        browser.fill('#password', 'checkout-test')
     browser.fill('#recipient_name', 'گیرنده آزمایشی')
     browser.fill('#phone', '۰۹۱۲۳۴۵۶۷۸۹')
     browser.fill('#address', 'نشانی ساختگی آزمون')

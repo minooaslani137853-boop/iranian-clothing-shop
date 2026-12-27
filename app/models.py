@@ -188,7 +188,7 @@ class SpecificationList(db.Model):
 
 
 class StyleHistory(db.Model):
-    """Existence of this record represents explicit consent."""
+    """Legacy opt-in browsing signals or checkout favorites, keyed by namespace."""
     owner = db.Column(db.Text, primary_key=True)
     events = db.Column(db.JSON, nullable=False, default=list)
     updated = db.Column(db.Text, nullable=False, default=utc_now, onupdate=utc_now)

@@ -17,6 +17,8 @@ def test_discounted_purchase(chromium_page, live_shop):
     page.locator('[action="/discount"] button').click()
     page.locator('[href="/checkout"]').click()
     expect(page.locator('main')).to_contain_text('630,000')
+    page.fill('#email', 'buyer@example.org')
+    page.fill('#password', 'checkout-test')
     page.fill('#recipient_name', 'خریدار')
     page.fill('#address', 'نشانی تست')
     page.fill('#phone', '09123456789')

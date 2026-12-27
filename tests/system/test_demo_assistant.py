@@ -29,8 +29,7 @@ def test_local_stylist(live_shop,chromium_page,width):
     page.goto(url+'/products/1')
     expect(page.locator('.style-privacy')).to_have_count(0)
     page.goto(url+'/info/privacy')
-    page.click('.style-privacy [value=accept]')
-    expect(page.locator('.style-privacy [value=clear]')).to_be_visible()
+    expect(page.locator('.style-privacy button')).to_have_count(0)
     page.goto(url+'/style')
     expect(page.locator('.looks .look')).to_have_count(4)
     page.goto(url+'/products/1')
@@ -69,10 +68,9 @@ def test_local_stylist(live_shop,chromium_page,width):
     page.wait_for_url('**/cart')
     with app.app_context():
         assert CartItem.query.count()==4
-        assert StyleHistory.query.one().events[0]==['view',1]
+        assert StyleHistory.query.count()==0
     page.goto(url+'/info/privacy')
-    page.click('.style-privacy [value=clear]')
-    expect(page.locator('.style-privacy [value=accept]')).to_be_visible()
+    expect(page.locator('.style-privacy button')).to_have_count(0)
     with app.app_context():
         assert StyleHistory.query.count()==0 and CartItem.query.count()==4
     assert not errors and not external

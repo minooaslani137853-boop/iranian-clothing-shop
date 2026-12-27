@@ -58,6 +58,8 @@ def test_us03_complete_checkout(browser, live_shop):
     application, url = live_shop
     add_to_cart(browser, url)
     browser.visit(url + '/checkout')
+    browser.fill('#email', 'buyer@example.org')
+    browser.fill('#password', 'checkout-test')
     browser.fill('#recipient_name', 'گیرنده آزمایشی')
     browser.fill('#phone', '123')
     browser.fill('#address', 'نشانی ساختگی آزمون')
@@ -66,10 +68,10 @@ def test_us03_complete_checkout(browser, live_shop):
     with application.app_context():
         assert db.session.query(CustomerOrder).count() == 0
         assert db.session.get(Product, 1).stock == 3
-    complete_checkout(browser, url)
+    complete_checkout(browser, url, guest=True)
     with application.app_context():
         purchase = db.session.query(CustomerOrder).one()
-        assert purchase.user_id is None and purchase.total_toman == 700000
+        assert purchase.user_id is not None and purchase.total_toman == 700000
         assert purchase.phone == '09123456789'
         assert db.session.get(Product, 1).stock == 1
         assert db.session.query(CartItem).count() == 0
